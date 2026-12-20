@@ -91,16 +91,28 @@ else:
   assert entity_uuid(e)==expected
   assert e['Health']>0
   print('Persistent mother',expected,e['Pos'],e.get('MotherMode'),e['Health'])
-chests=([(x,75,509,'hall') for x in (-781,-739)]
+legacy_chests=([(x,75,509,'hall') for x in (-781,-739)]
         +[(x,66,z,'crypt') for x in (-787,-733) for z in (538,548)]
         +[(x,68,597,'arena') for x in (-794,-726)])
+# A generated world may still have the original R6 layout. Identify it by
+# its cage location rather than the mod version that last saved the world.
+legacy_cages=[(-779,73,503,'zombie'),(-741,73,516,'skeleton'),(-787,65,536,'skeleton'),(-733,65,553,'zombie')]
+if (be(-779,73,503) or {}).get('id')=='minecraft:mob_spawner':
+ chests,cages=legacy_chests,legacy_cages
+else:
+ from build_black_crown import VAULTS, SPAWNERS
+ ax,ay,az=anchor
+ chests=[(ax+k*x,ay+y,az+z,'hall') for k in (-1,1) for x,y,z in [(21,2,19),(27,-6,43),(27,-6,62)]]
+ chests.extend((ax+x,ay-3,az+z,'arena') for x,z in VAULTS)
+ cages=[(ax+x,ay+y,az+z,mob) for (x,y,z),mob in SPAWNERS.items()]
 if args.expect=='fresh':
  seeds=[]
  for x,y,z,tier in chests:
   data=be(x,y,z)
-  assert data['LootTable']=='drakebond:chests/black_crown/'+tier,data
+  assert data and data['LootTable']=='drakebond:chests/black_crown/'+tier,(x,y,z,data)
   seeds.append(data['LootTableSeed'])
- assert len(set(seeds))==8
-for x,y,z,species in [(-779,73,503,'zombie'),(-741,73,516,'skeleton'),(-787,65,536,'skeleton'),(-733,65,553,'zombie')]:
- assert be(x,y,z)['SpawnData']['entity']['id']=='minecraft:'+species
-print(f'Checks passed: {args.expect}, egg state={stage}, {len(mothers)} saved mother entities, all 4 original cage types.')
+ assert len(set(seeds))==len(chests)
+for x,y,z,species in cages:
+ data=be(x,y,z)
+ assert data and data['SpawnData']['entity']['id']=='minecraft:'+species,(x,y,z,data)
+print(f'Checks passed: {args.expect}, egg state={stage}, {len(mothers)} saved mother entities, {len(cages)} cages, {len(chests) if args.expect=="fresh" else 0} loot seeds checked.')

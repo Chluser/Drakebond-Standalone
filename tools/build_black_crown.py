@@ -92,12 +92,6 @@ def obelisk(x,z,base,height,w,accent=GOLD):
     put(x,base+height,z,BLACK)
     put(x,base+height+1,z,"iron_bars")
 
-def pier(x,z,y,low=-27):
-    fill(x-1,x+1,max(low,y-17),y,z-1,z+1,stone)
-    for dx in (-1,0,1):
-        for dz in (-1,0,1):
-            foundation(x+dx,z+dz,max(low,y-17)-1,12)
-
 def path(z_min,z_max,width,height):
     for z in range(z_min,z_max+1):
         y=height(z)
@@ -144,16 +138,21 @@ def tower(cx,cz,base,height,r):
             for dz in range(-shell,shell+1):
                 d = hypot(dx,dz)
                 if d > shell+.2: continue
-                if d < shell-1.6 and n not in (0,1,height-7): continue
+                if d < shell-1.6 and n not in (0,1,height-7,height-1):
+                    if get(cx+dx,base+n,cz+dz) is None: put(cx+dx,base+n,cz+dz,AIR)
+                    continue
                 if n%8 in (2,3,4) and ((abs(dx)<=1 and abs(dz)>=shell-1) or (abs(dz)<=1 and abs(dx)>=shell-1)):
                     if n%8 in (2,3):
-                        put(cx+dx,base+n,cz+dz,"iron_bars" if abs(dx)+abs(dz)==shell else AMBER)
+                        put(cx+dx,base+n,cz+dz,"orange_stained_glass" if max(abs(dx),abs(dz))==shell else AMBER)
+                    else:
+                        put(cx+dx,base+n,cz+dz,CARVED)
                     continue
                 block=SMOOTH if n in (7,height-6,height-5) else stone(cx+dx,base+n,cz+dz)
                 put(cx+dx,base+n,cz+dz,block)
     for k in (-1,1):
         for dx,dz in ((k*r,0),(0,k*r),(k*(r-2),k*(r-2)),(k*(r-2),-k*(r-2))):
             spike = max(2,6-abs(dx)%3)
+            fill(cx+dx,cx+dx,base+height-5,base+height-4,cz+dz,cz+dz,SMOOTH)
             for upper in range(spike):
                 put(cx+dx,base+height+upper-3,cz+dz,BASALT)
             if (dx==0 and k>0) or (dz==0 and k<0):
@@ -185,6 +184,7 @@ def facade():
                 if hypot(x,max(0,y-8)) < (9.5 if z in (2,3,8,9) else 8.5):
                     put(x,y,z,AIR)
     arch(2,2,0,9,1,7,2,SMOOTH)
+    arch(5,5,0,9,1,6,1,SMOOTH)
     arch(5,5,0,8,1,6,1,GOLD)
     arch(8,8,0,8,1,6,1,BASALT)
     for x in range(-6,7):
@@ -198,113 +198,371 @@ def facade():
             put(x,y,5,CHAIN)
         lantern(x,14 if x else 15,5,soul=x!=0,hanging=True)
 
+# Blue copper patina marks the route. Gold is reserved for the crown and vaults.
+CUT="waxed_cut_copper"
+CARVED="chiseled_polished_blackstone"
+PATINA="waxed_oxidized_cut_copper"
+GLOW="ochre_froglight"
+STEP="polished_blackstone_brick_stairs"
+TOP="polished_blackstone_brick_slab:type=top"
+SLAB="polished_blackstone_brick_slab:type=bottom"
+
+def wall_eye(cx,cy,z):
+    # A slit pupil with light behind the red glass and copper eyelids.
+    for dx in range(-6,7):
+        r=abs(dx)
+        lid=3 if r<=2 else 2 if r<=4 else 1 if r==5 else 0
+        for y in range(-lid,lid+1):
+            frame=abs(y)==lid
+            block=GOLD if frame else OBSIDIAN if dx==0 else "orange_stained_glass" if r==1 else "red_stained_glass"
+            put(cx+dx,cy+y,z,block)
+            if not frame: put(cx+dx,cy+y,z+1,AMBER)
+        for k in (-1,1):
+            put(cx+dx,cy+k*(lid+1),z,CARVED if r in (0,5) else BLACK)
+
+def pendant(x,y,z,length,warm=False):
+    fill(x,x,y-length+1,y,z,z,CHAIN)
+    put(x,y-length,z,CUT if warm else GOLD)
+    lantern(x,y-length-1,z,not warm,True)
+
+def relief(z,top,design):
+    # Inlaid insignia set into the backs of the arches.
+    palette={'b':BLACK,'g':GOLD,'c':CUT,'s':'sea_lantern','o':GLOW,'p':PATINA,'r':RED,'a':'amethyst_block'}
+    for row,line in enumerate(design):
+        for i,key in enumerate(line):
+            if key!=' ':
+                put(i-len(line)//2,top-row,z,palette[key])
+
+def threshold_trim():
+    for k in (-1,1):
+        for x in range(6,10):
+            fill(k*x,k*x,-3,0,0,2,stone)
+            for z in range(3): foundation(k*x,z,-4,16)
+        # Layered shoulders around the arch; continuous, attached crown tips.
+        for x in (9,12,16,27,32,36):
+            high=21 if x in (9,12) else 12
+            fill(k*x,k*x,0,high,1,2,BASALT)
+            for y in (1,high-1):
+                fill(k*x-1,k*x+1,y,y,1,2,SMOOTH)
+                put(k*x,y,1,CARVED)
+            if x!=9:
+                put(k*x,high-2,0,CARVED)
+                pendant(k*x,high-3,0,3,True)
+        for x in (14,18,26,30,34):
+            for y in range(2,12):
+                put(k*x,y,3,"orange_stained_glass" if 3<=y<10 else CARVED)
+                put(k*x,y,4,AMBER)
+                if y in (3,9): put(k*x,y,2,"iron_bars:east=true,west=true")
+                for edge in (-1,1):
+                    put(k*x+edge,y,3,RED if y<10 else BLACK)
+        for x in range(10):
+            cap=23+int(5*(x/9)**2)+(4 if x==0 else 0)
+            for y in range(22,cap+1):
+                fill(k*x,k*x,y,y,2,6,BASALT if y==cap else stone)
+            put(k*x,cap,2,GOLD if x%3==0 else CUT)
+    wall_eye(0,20,1)
+    arch(1,1,0,9,1,7,1,SMOOTH)
+    arch(1,1,0,8,1,7,1,CUT)
+    for x in (-5,0,5):
+        fill(x,x,17,19,5,5,CHAIN)
+        put(x,20,5,SMOOTH)
+
+def pillar(k,x,z,base,top):
+    # Load-bearing pier with recessed bands, splayed base and corbelled capital.
+    for y in range(base,top+1):
+        band=y in (base,base+3,top-2,top)
+        for dx in (-1,0,1):
+            for dz in (-1,0,1):
+                b=SMOOTH if band else BASALT if dx*dz else BRICK
+                if dx==-k and dz==0: b=CARVED if band else RED
+                put(k*x+dx,y,z+dz,b)
+        if y in (base,top):
+            for dx,dz in ((2,0),(-2,0),(0,2),(0,-2)):
+                put(k*x+dx,y,z+dz,STEP+':facing='+('west' if dx>0 else 'east' if dx<0 else 'north' if dz>0 else 'south')+(',half=top' if y==top else ''))
+    for y in (base+3,top-2):
+        put(k*(x-1),y,z,GOLD if y==base+3 else CUT)
+    for y in range(base+5,top-3):
+        put(k*(x-1),y,z,BLACK if y%3 else CARVED)
+
 def hall():
-    for z in range(9,35):
+    threshold_trim()
+    # Close both gables all the way to the vault, including the side aisles.
+    for z in range(8,35):
         for x in range(-23,24):
-            roof=16+round(6*(1-(abs(x)/23)**1.4))
-            foundation(x,z,-3,15 if abs(x) in (0,18,21) else 7)
-            f=GOLD if (abs(x) in (3,8) and z%8 in (0,1,2)) else TILE if abs(x)<9 else DEEP
+            r=abs(x)
+            roof=16+round(6*(1-(r/23)**1.4))
+            foundation(x,z,-3,17)
             fill(x,x,-2,-1,z,z,stone)
+            edge=z in (8,34)
+            f=DEEP if r>=10 else TILE
+            if r<=2: f=RED if r<2 else BLACK
+            if r==3: f=CUT if z%6 else CARVED
+            if r in (8,19): f=SMOOTH
+            if (r+abs((z-9)%8-4))==2: f=GOLD
+            if r==0 and z%8==5: f=CARVED
             put(x,0,z,f)
-            if abs(x)>=22:
+            if r>=22:
                 fill(x,x,1,roof,z,z,stone)
+                for y in (1,5,12): put(x,y,z,SMOOTH)
             else:
                 fill(x,x,1,roof-1,z,z,AIR)
-            for y in range(roof,roof+3):
-                if z not in (17,18) or abs(x)<4 or abs(x)>12:
-                    put(x,y,z,stone(x,y,z) if y>roof else TILE)
-    # Long bridge in the nave, flanked by ornamental ember trenches and tall slanted buttresses.
-    for z in range(11,33):
-        for k in (-1,1):
-            for x1 in range(10,14):
-                x=k*x1
-                put(x,0,z,"iron_bars:north=true,south=true,east=true,west=true" if z%5!=0 else BASALT)
-                put(x,-1,z,AMBER if (z+x1)%4!=0 else "magma_block")
-                if x1 in (10,13):
-                    put(x,0,z,RED)
-            if z in (12,18,24,30):
-                for x1 in (16,20):
-                    x=k*x1
-                    fill(x-1,x+1,1,3,z-1,z+1,SMOOTH)
-                    fill(x,x,4,14,z-1,z+1,BASALT)
-                    fill(x-1,x+1,15,16,z-1,z+1,stone)
-                    put(x-k,10,z,GOLD)
-                    put(x-k,9,z,CRY)
-                for n in range(9):
-                    x=k*(16-n*2)
-                    y=15+round(6*sin(n*pi/16))
-                    for dz in (-1,0,1):
-                        fill(x-1,x+1,y,y+1,z+dz,z+dz,SMOOTH if dz==0 else BRICK)
-            if z in (13,22,31):
-                lantern(k*7,1,z,soul=z==22)
-    for z in (15,23,31):
-        for k in (-1,1):
-            x=k*5
-            fill(x,x,12,20,z,z,CHAIN)
-            put(x,11,z,GOLD)
-            lantern(x,10,z,soul=z==23,hanging=True)
-    # Two accessible storerooms in the aisles and a clean line of sight toward the stair.
+                if edge: fill(x,x,y_arch(x,z),roof,z,z,stone)
+            fill(x,x,roof,roof+2,z,z,stone)
+            put(x,roof,z,RED if r in (3,11,19) else TILE)
+            roof_trim(x,z,roof,23,10,6)
     for k in (-1,1):
-        for z in (15,21,28):
-            x=k*21
-            put(x,1,z,TILE)
-            put(x,2,z,RED)
-            if z==21:
-                chest(x,3,z,"west" if k==1 else "east")
-            else:
-                lantern(x,3,z,soul=True)
-    fill(-21,21,1,10,34,35,stone)
-    fill(-7,7,1,8,34,35,AIR)
-    arch(34,35,0,7,1,5,2,SMOOTH)
+        # Ember channels are flush with the aisle. Leave the far side of the piers dark.
+        for z in range(9,34):
+            for r in (7,9): put(k*r,0,z,SMOOTH)
+            if z%6 in (0,1,5):
+                put(k*8,0,z,'orange_stained_glass')
+                put(k*8,-1,z,"magma_block")
+            else: put(k*8,0,z,CARVED if z%6==3 else RED)
+        for z in (10,16,22,28,32):
+            pillar(k,14,z,1,15)
+            # Structural ribs rise to a central ridge, with hooked copper joints.
+            for r in range(0,15):
+                high=15+round(6*(1-(r/14)**1.8))
+                for dz in (-1,0,1):
+                    fill(k*r,k*r,high-1,high+1,z+dz,z+dz,SMOOTH if dz==0 else BRICK)
+                put(k*r,high-2,z,GOLD if r in (0,6,12) else CARVED if r%3==0 else RED)
+            for r in range(16,23):
+                fill(k*r,k*r,13,16,z,z,BRICK)
+                put(k*r,12,z,CARVED if r==19 else BASALT)
+        # Tall recessed clerestory, crimson glass and a dark, navigable arcade below.
+        for z in range(9,34):
+            for y in range(2,15):
+                if z%6==4:
+                    put(k*21,y,z,BASALT)
+                elif abs(z%6-1)<=1 and 8<=y<=13-abs(z%6-1):
+                    put(k*22,y,z,"red_stained_glass")
+                    put(k*23,y,z,AMBER if y==12 else RED)
+            if z%6==4: put(k*21,1,z,SMOOTH)
+        for z in (13,25,31):
+            pendant(k*5,21,z,12,True)
+        for z in (10,16,22,28,32):
+            put(k*13,12,z,GLOW)
+            put(k*12,9,z,CARVED)
+            lantern(k*12,8,z,True,True)
+        for z in (18,20):
+            put(k*21,3,z,TOP)
+        put(k*22,4,19,CRY)
+        for z in (13,25):
+            for r in (5,6):
+                put(k*r,1,z,SLAB)
+                put(k*6,1,z,CARVED)
+            lantern(k*6,2,z)
+        fill(k*21,k*21,1,1,18,20,SMOOTH)
+        put(k*21,1,19,CARVED)
+        chest(k*21,2,19,"west" if k==1 else "east")
+        put(k*21,1,18,CUT)
+        put(k*21,1,20,CUT)
+    for z in (16,28):
+        fill(0,0,12,19,z,z,CHAIN)
+        fill(-2,2,11,11,z,z,CUT)
+        fill(0,0,11,11,z-2,z+2,CUT)
+        put(0,11,z,GLOW)
+        for x,dz in ((2,0),(-2,0),(0,2),(0,-2)):
+            lantern(x,10,z+dz,True,True)
+        pendant(0,10,z,2,True)
+    arch(33,34,0,7,1,5,2,SMOOTH)
+    arch(33,33,0,7,1,5,1,CUT)
+    for z in (10,18,26,32):
+        put(0,0,z,"orange_stained_glass")
+        put(0,-1,z,AMBER)
+    relief(33,21,[
+        "      o      ",
+        " o   coc   o ",
+        " cc  crc  cc ",
+        " bcoocacoocb ",
+        "  cccrcrccc  ",
+        "  bgggogggb  ",
+        "   bbbbbbb   ",
+    ])
+
+def roof_trim(x,z,y,width,start,period):
+    """Stone ribs across a slate roof. Copper seams run up to the lantern ridge."""
+    r=abs(x)
+    span=(z-start)%period
+    put(x,y+2,z,TILE if span else SMOOTH)
+    if span==0:
+        put(x,y+3,z,CARVED if r%5==0 else ASH)
+    elif span in (1,period-1):
+        put(x,y+2,z,RED)
+    if r==0:
+        put(x,y+3,z,GLOW if span==0 else GOLD)
+        put(x,y+4,z,SLAB if span else "orange_stained_glass")
+    elif r==1:
+        put(x,y+3,z,CUT)
+    elif r==width:
+        put(x,y+3,z,CARVED if span==0 else BRICK)
+    elif abs(r-width//2)+abs(span-period//2)<=2:
+        gem=abs(r-width//2)+abs(span-period//2)
+        put(x,y+2,z,[GLOW,CUT,PATINA][gem])
+
+def buttresses(wall,z0,z1,bottom,top,interval):
+    for k in (-1,1):
+        for z in range(z0,z1+1):
+            span=(z-z0)%interval
+            edge=min(span,interval-span)
+            middle=abs(span-interval//2)
+            # Solid foundation down to natural terrain, with a projecting foot
+            # and progressively shallower steps under the cornice.
+            depth=4 if edge==0 else 3 if edge==1 else 1
+            for dx in range(1,depth+1):
+                x=k*(wall+dx)
+                foundation(x,z,bottom-1,21)
+                cap=top-max(0,dx-1)*3
+                fill(x,x,bottom,cap,z,z,stone)
+                for y in range(bottom,cap+1):
+                    if y in (bottom+2,bottom+4,cap-1):
+                        put(x,y,z,SMOOTH)
+                    elif dx>1:
+                        put(x,y,z,BASALT if edge==0 else BLACK)
+                put(x,cap,z,CARVED if not edge else ASH)
+                if dx>1: put(x,cap+1,z,CUT if edge==0 else SLAB)
+            x=k*(wall+1)
+            if middle<=1:
+                # Tall slit windows share the interior's warm/cool colour split.
+                for y in range(bottom+6,top-3-middle):
+                    put(k*wall,y,z,AMBER if y>=top-6 or y==bottom+6 else RED)
+                    put(x,y,z,'orange_stained_glass' if middle==0 else 'red_stained_glass')
+                put(x,top-3-middle,z,GOLD)
+                put(x,bottom+5,z,CARVED)
+            put(x,top-2,z,RED)
+            put(x,top,z,CARVED)
+            if edge==0:
+                fill(x,x,top+1,top+3,z,z,BASALT)
+                put(x,top+4,z,GOLD)
+                put(x,top+5,z,"lightning_rod:facing=up")
+
+def y_arch(x,z):
+    rad=8 if z==8 else 7
+    return (7 if z==8 else 5)+round(max(0,rad**2-x*x)**.5) if abs(x)<rad else 1
+
+def crypt_floor(z):
+    if z<=36: return 0
+    if z<54: return max(-8,-((z-35)//2))
+    if z<=60: return -8
+    return min(-5,-8+(z-60)//2)
 
 def ossuary():
-    def h(z):
-        if z <= 36: return 0
-        if z < 54: return max(-8,-((z-35)//2))
-        if z <= 60: return -8
-        return min(-5,-8+(z-60)//2)
-    for z in range(35,70):
+    # A continuous barrel vault encloses the crypt. The entire descending
+    # staircase is supported down to the crypt floor. No open terrain behind it.
+    for z in range(35,68):
         for x in range(-33,34):
-            if abs(x)<24+min(9,(z-35)//2) or z>54:
-                for y in range(-6,8):
-                    put(x,y,z,AIR)
-                fill(x,x,-11,-9,z,z,stone)
-                put(x,-8,z,TILE if abs(x)<12 else ASH)
-                put(x,-7,z,AIR)
-                if abs(x)>6 and noise(x,-8,z,1)<8:
-                    put(x,-8,z,RED if abs(x)<19 else BLACK)
-                foundation(x,z,-12,9)
-            if abs(x)>30:
-                for y in range(-7,3+(abs(x)-30)//2):
-                    put(x,y,z,stone(x,y,z))
-    path(35,69,5,h)
-    # Tread-side supports and braziers frame the descent and rise, without blocking cross aisles.
-    for z in (39,46,53,60,67):
+            r=abs(x)
+            roof=7+round(8*(1-(min(30,r)/30)**1.5))
+            foundation(x,z,-12,14)
+            fill(x,x,-11,-9,z,z,stone)
+            f=TILE if r<12 else DEEP
+            if r in (10,18,29) or z in (38,54,65): f=SMOOTH
+            if r in (11,28) and z%4==0: f=CARVED
+            put(x,-8,z,f)
+            fill(x,x,-7,roof-1,z,z,AIR)
+            if r>=31 or z in (35,36,66,67):
+                start=-7 if r>6 else (y_arch(x,34) if z<40 else 6)
+                fill(x,x,start,roof,z,z,stone)
+                for y in (-7,-4,2,6):
+                    if y>=start: put(x,y,z,SMOOTH)
+            fill(x,x,roof,roof+2,z,z,stone)
+            put(x,roof,z,TILE)
+            roof_trim(x,z,roof,33,35,8)
+    path(35,67,5,crypt_floor)
+    for z in range(35,68):
+        h=crypt_floor(z)
         for k in (-1,1):
-            x=k*7
-            pier(x,z,h(z)-1)
-            put(x,h(z),z,SMOOTH)
-            put(x,h(z)+1,z,SMOOTH)
-            lantern(x,h(z)+2,z,soul=z in (46,53,60))
+            fill(k*5,k*5,-8,h-1,z,z,BRICK)
+            if h>-7:
+                fill(k*6,k*6,-8,h,z,z,SMOOTH)
+                put(k*6,h+1,z,SLAB)
+            if h==crypt_floor(z-1)==crypt_floor(z+1):
+                for r in (-3,3): put(r,h,z,CUT if z%2 else CARVED)
+            if z in (38,44,50,62,66):
+                fill(k*6,k*6,-8,h+1,z,z,CARVED)
+                lantern(k*6,h+2,z,True)
+            if z in (53,57,60):
+                put(k*4,h,z,"light_blue_stained_glass")
+                put(k*4,h-1,z,"sea_lantern")
+    # Two arcades of vertebrae grow into the masonry. Successive sections
+    # overlap vertically, so there are no floating bone fragments.
     for k in (-1,1):
-        # Exposed rib cages look toward the walkway; light at their bases.
-        for z in (44,49,54,59):
-            for n in range(7):
-                x=k*(22-n)
-                y=-7+round(10*sin(n*pi/15))
-                fill(x,x,y,y+1,z,z,BONE+(":axis=x" if n>=4 else ":axis=y"))
-                if n<=2:
-                    fill(x,x,-7,y,z,z,BONE)
-        # Side crypt: floor minus two steps, decorated niche and two supply caches.
-        for z in (50,60):
+        for z in (39,46,54,62,65):
+            pillar(k,14,z,-7,12)
+            for r in range(15,32):
+                y=5+round(3*sin(pi*(r-15)/16))
+                fill(k*r,k*r,y,y+2,z,z,BRICK)
+                put(k*r,y-1,z,CARVED if r%4==0 else RED)
+            for r in range(14,-1,-1):
+                y=5+round(7*(1-(r/14)**2))
+                fill(k*r,k*r,y,y+1,z,z,BONE+(':axis=x' if r<10 else ':axis=y'))
+                put(k*r,y+2,z,BASALT)
+                if r%4==0: put(k*r,y-1,z,CUT)
+        for z in (41,48,55,62):
+            for r in range(23,16,-1):
+                y=-5+round(9*sin((23-r)*pi/14))
+                low=-7 if r==23 else -5+round(9*sin((22-r)*pi/14))
+                fill(k*r,k*r,low,y+1,z,z,BONE+(':axis=x' if r<=19 else ':axis=y'))
+            for dz in (-1,1):
+                put(k*23,-7,z+dz,RED)
+                put(k*23,-6,z+dz,CARVED)
+        for z in range(37,66):
+            if z%4==1:
+                fill(k*30,k*30,-7,6,z,z,BASALT)
+                put(k*30,-4,z,CUT)
+            elif z%4==3:
+                for y in (-5,-2,1):
+                    put(k*31,y,z,CARVED)
+                    put(k*31,y-1,z,RED)
+                    put(k*31,y+1,z,BLACK)
+            for y in (-7,4): put(k*31,y,z,SMOOTH)
+        for z in (43,62):
             x=k*27
-            fill(x-2,x+2,-8,-8,z-2,z+2,SMOOTH)
-            fill(x-1,x+1,-7,-7,z-1,z+1,DEEP)
+            fill(x-1,x+1,-7,-7,z-1,z+1,SMOOTH)
+            put(x,-7,z,CUT)
             chest(x,-6,z,"west" if k==1 else "east")
-            lantern(x,-6,z+1,soul=True)
-            fill(k*30,k*30,-7,4,z-3,z+3,stone)
-            for dz in (-3,3):
-                obelisk(k*29,z+dz,-7,5,1,CRY)
+            for dz in (-2,2):
+                fill(x+k,x+k,-7,-5,z+dz,z+dz,CARVED)
+                put(x+k,-4,z+dz,BONE)
+            lantern(x,-6,z-1)
+        for z in (42,49,57,64):
+            pendant(k*4,15,z,11,True)
+        for z in (39,46,54,62,65):
+            put(k*12,1,z,CARVED)
+            lantern(k*12,0,z,True,True)
+            put(k*13,5,z,'sea_lantern')
+        for z in (41,48,55,62):
+            put(k*19,3,z,CRY)
+            put(k*23,-4,z,CRY)
+        for z in (43,54,62):
+            put(k*30,1,z,CARVED)
+            lantern(k*30,0,z,True,True)
+            put(k*31,3,z,'sea_lantern')
+        for z in (41,51,60):
+            for y in (0,1,2): put(k*14,y,z,"cobweb")
+            fill(k*14,k*14,3,13,z,z,CHAIN)
+    # A lit keystone frames the last landing.
+    arch(65,66,0,6,-6,0,2,SMOOTH)
+    arch(65,65,0,6,-6,0,1,GOLD)
+    relief(65,13,[
+        "     g     ",
+        "p   gsg   p",
+        "gsg gag gsg",
+        " psggsggsp ",
+        "   pgagp   ",
+        "     g     ",
+    ])
+    buttresses(23,10,34,-3,18,6)
+    buttresses(33,35,67,-9,10,8)
+    # Tie the two different widths together across the exposed end faces.
+    for k in (-1,1):
+        for r in range(24,34):
+            for z in (35,67):
+                for y in range(-7,8):
+                    if r in (24,27,32): put(k*r,y,z,BASALT)
+                    elif y in (0,6): put(k*r,y,z,CARVED)
+                    elif y==4 and r in (25,29,30): put(k*r,y,z,AMBER)
+                    elif 1<=y<=5: put(k*r,y,z,RED)
 
 def arena():
     az=105
@@ -337,10 +595,16 @@ def arena():
                 h=15+round(5*cos(12*theta)+4*sin(7*theta)) + (3 if r<1.005 else 0)
                 fill(x,x,h+1,48,z,z,AIR)
                 for y in range(-9,h+1):
-                    fill_open = y>6 and noise(x,y,z,1)<12 and (abs(x)+z)%6==0
-                    if not fill_open:
-                        b=SMOOTH if y in (-3,0,9) else stone(x,y,z)
-                        put(x,y,z,b)
+                    b=SMOOTH if y in (-3,0,9,h) else stone(x,y,z)
+                    # Fluted pilasters and ember slits give a rhythm to the inner wall.
+                    panel=abs(sin(18*theta))
+                    if y==h-1: b=CARVED
+                    elif y in (-2,8): b=RED
+                    elif y==1: b=CUT if panel<.43 else BLACK
+                    elif panel<.23: b=BASALT
+                    elif panel<.43 and 1<y<8: b=CARVED if y in (2,7) else RED
+                    elif panel>.977 and 2<y<7: b=GLOW if y in (4,5) else CUT
+                    put(x,y,z,b)
                 foundation(x,z,-10,11)
     # Main approach preserves the stairs and continues onto the arena floor (no drops).
     path(68,83,5,lambda z:-5 if z<=75 else -6)
@@ -384,60 +648,114 @@ def arena():
                 put(x,floor_y+1,z,CRY)
     fill(-2,2,-2,-2,121,125,BRICK)
     fill(-1,1,-1,-1,122,124,OBSIDIAN)
+    # A continuous collar joins the crypt to the arena throat.
+    for z in range(68,76):
+        for k in (-1,1):
+            for r in range(6,9):
+                fill(k*r,k*r,-10,-5,z,z,BRICK)
+                if z<=72: fill(k*r,k*r,-4,9,z,z,AIR)
+                put(k*r,-4,z,SLAB)
+            if z<=71:
+                fill(min(k*8,k*10),max(k*8,k*10),-8,6,z,z,stone)
+        if z<=71:
+            fill(-9,9,7,9,z,z,BRICK)
+            for x in (-5,0,5): put(x,7,z,RED if x else CARVED)
+    # The central circle stays flush. Ember veins and four directional
+    # diamond motifs meet the eye without obstructing the Mother's landing.
+    for x in range(-32,33):
+        for dz in range(-25,26):
+            d=hypot(x/46,dz/36)
+            if d>=.71: continue
+            r=abs(x); h=abs(dz)
+            tile=None
+            if .56<d<.59: tile=CUT
+            if .46<d<.49: tile=BLACK
+            if .315<d<.35: tile=RED
+            if d>.31 and (r==2 or h==2) and min(r,h)<=2: tile=CARVED if (r+h)%3==0 else RED
+            if d>.32 and abs(r*4-h*5)<=2: tile=GOLD
+            lens=r/14+(h/7)**1.5
+            if lens<=1.17: tile=GOLD if lens>1.0 else OBSIDIAN
+            if lens<.87: tile=BLACK
+            if r<=6 and r+h<=6: tile=CUT if r+h>=5 else "amethyst_block"
+            if r<=1 and h<=5-r: tile=CRY if r==1 else OBSIDIAN
+            if r==0 and h<2: tile=GLOW
+            if tile: put(x,-6,105+dz,tile)
     for k in (-1,1):
-        # Arena side platforms with treasure chests and ember accents.
-        for z in (90,109,126):
-            x=k*(34 if z!=126 else 28)
-            fill(x-2,x+2,-5,-5,z-2,z+2,SMOOTH)
-            if z==109:
-                chest(x,-4,z,"west" if k==1 else "east")
-            else:
-                for dz in (-1,1):
-                    put(x,-4,z+dz,RED)
-                    lantern(x,-3,z+dz,soul=z!=126)
-        for x,z in ((k*18,91),(k*21,107),(k*16,122),(k*12,129)):
-            put(x,-5,z,RED)
-            lantern(x,-4,z,soul=z!=122)
+        for x,z in ((k*22,105),(0,105+k*17)):
+            for dx in range(-3,4):
+                for dz in range(-3,4):
+                    ring=abs(dx)+abs(dz)
+                    if ring<=3: put(x+dx,-6,z+dz,[GLOW, CARVED, RED, CUT][ring])
+    # Decorated shrines with inward-facing stairs and unobstructed lids.
+    for x,z in VAULTS: vault(x,z)
+    for k in (-1,1):
+        # Paired lamps either side of the egg. The pole and steps stay clear.
+        for r,dz in ((5,2),(8,-2)):
+            x,z=k*r,123+dz
+            fill(x,x,-6,-2,z,z,SMOOTH)
+            put(x,-1,z,CARVED)
+            put(x,0,z,GOLD)
+            lantern(x,1,z,True)
+        for z in range(117,121):
+            r=3*k
+            y=max(j for j in range(-6,0) if get(r,j,z)!=AIR)
+            if 'stairs' not in get(r,y,z): put(r,y,z,CUT)
+    for x in (-2,2):
+        for z in (121,125): put(x,-2,z,GOLD)
 
-# Vanilla spawners: two opposite hall corners and two off the ossuary descent.
-# These anchors are also dispatched by BlackCrownPiece; deliberately no cage in the entrance or arena.
-SPAWNERS = {(-19,1,15): "zombie", (19,1,28): "skeleton",
-            (-27,-7,48): "skeleton", (27,-7,65): "zombie"}
+# Six embedded cages: the aisle-facing stones of two load-bearing piers
+# in each hall, and a recessed stone on each of the deep outer walls.
+SPAWNERS={
+    (-13,2,16):'zombie', (13,2,28):'skeleton',
+    (13,-6,46):'spider', (-13,-6,62):'stray',
+    (-31,-6,54):'cave_spider', (31,-6,54):'wither_skeleton',
+}
+VAULTS=[(k*x,z) for k in (-1,1) for x,z in ((25,92),(32,105),(25,116),(17,124))]
 
-def dark_alcove(x,y,z):
-    k = 1 if x>0 else -1
-    crypt = y<0
-    inner, outer = (23,31) if crypt else (15,22)
-    front = -1 if x>0 else 1
-    for ax in range(inner,outer+1):
-        for dz in range(-4,5):
-            # A broad canopy and an opaque baffle keep noon light and the hall braziers
-            # out of the spawning pocket. The end opening remains at least 2x3.
-            put(k*ax,y+4,z+dz,BRICK if abs(dz)==4 else TILE)
-            for py in range(y,y+4):
-                wall = ax in (inner,outer) or abs(dz)==4
-                entry = dz==4*front and (outer-4 <= ax <= outer-2) and py<y+3
-                previous = get(k*ax,py,z+dz)
-                if previous == CRY:
-                    put(k*ax,py,z+dz,OBSIDIAN)
-                elif (previous or "").startswith(("soul_lantern", "lantern")):
-                    put(k*ax,py,z+dz,"chiseled_polished_blackstone")
-                if wall and not entry:
-                    put(k*ax,py,z+dz,BASALT if ax in (inner,outer) and abs(dz)==4 else BRICK)
-                elif entry:
-                    put(k*ax,py,z+dz,AIR)
-            if abs(dz)==4 and ax in (inner,outer):
-                put(k*ax,y+5,z+dz,GILD)
-    if crypt and x<0:
-        # Move the old left-side niche lamp outside the baffle. Its original chests
-        # and both platforms remain, and the chamber is now lightable from inside.
-        put(x,-6,51,CRACK)
-        lantern(x,-7,43,soul=True)
+def vault(x,z):
+    k=1 if x>0 else -1
+    def p(depth,y,dz,block):
+        put(x+k*depth,y,z+dz,block)
+    face="west" if k>0 else "east"
+    for depth in range(-2,3):
+        for dz in range(-3,4):
+            if abs(dz)==3 and depth<0: continue
+            p(depth,-6,dz,BRICK)
+            p(depth,-5,dz,STEP+":facing="+("east" if k>0 else "west")
+              if depth==-2 else CUT if abs(dz)==3 or depth==2 else SMOOTH)
+    for dz in range(-2,3):
+        height=2-abs(dz)
+        for y in range(-4,height+1):
+            p(2,y,dz,BASALT if abs(dz)==2 else RED)
+        p(2,height,dz,CUT)
+        p(2,height+1,dz,SLAB)
+        p(0,-4,dz,CARVED if dz else GILD)
+    p(1,-2,0,GLOW if z in (92,116) else 'sea_lantern')
+    p(1,-1,0,GOLD if z in (92,116) else 'amethyst_block')
+    p(1,0,0,CARVED)
+    p(1,1,0,TOP)
+    for end in (-1,1):
+        for y in range(-4,1):
+            p(1,y,2*end,BASALT if y<-1 else GOLD if y==-1 else CARVED)
+        lantern(x+k,1,z+end*2,True)
+        p(0,-3,end*2,CUT)
+        p(0,-2,end*2,SLAB)
+        p(0,-3,end,STEP+":facing="+("south" if end==1 else "north"))
+        p(-1,-4,end*2,SLAB)
+    chest(x,-3,z,face)
 
 def fixtures():
-    for x,y,z in SPAWNERS:
-        dark_alcove(x,y,z)
-        put(x,y,z,"spawner")
+    for (x,y,z),species in SPAWNERS.items():
+        assert get(x,y,z) not in (AIR,None), (x,y,z)
+        k=1 if x>0 else -1
+        put(x,y,z,"spawner:"+species)
+        put(x,y-1,z,CARVED)
+        put(x,y+1,z,CARVED)
+        for dz in (-1,1):
+            put(x,y,z+dz,RED)
+            put(x,y+1,z+dz,SMOOTH)
+        # Keep a clear front even at the edge of a buttress.
+        fill(x-k,x-k,y-1,y+1,z,z,AIR)
 
 def verify():
     assert len(CLAWS)==10
@@ -447,18 +765,35 @@ def verify():
         for dx,dy,dz in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
             assert get(x+dx,y+dy,z+dz)==BASALT
         assert all(get(x,h,z)==AIR for h in range(1,y-3))
+    # Traverse the walking layer. Require room for feet and head at each
+    # step, including the side aisles and the approaches to the eight vaults.
+    reachable={(0,1,1)}
+    pending=list(reachable)
+    while pending:
+        x,y,z=pending.pop()
+        for u,w in ((x+1,z),(x-1,z),(x,z+1),(x,z-1)):
+            for v in (y,y-1,y+1):
+                if (u,v,w) in reachable: continue
+                if get(u,v-1,w) in (None,AIR) or get(u,v,w)!=AIR or get(u,v+1,w)!=AIR: continue
+                reachable.add((u,v,w))
+                pending.append((u,v,w))
+    assert (0,-5,105) in reachable and any(abs(x)<=1 and z==120 for x,y,z in reachable)
     placed=Counter(v.split(':')[0] for col in C.values() for v in col.values())
-    assert placed["chest"]==8, placed
-    assert placed["spawner"] == len(SPAWNERS) == 4, placed
+    assert placed["chest"]==6+len(VAULTS), placed
+    assert placed["spawner"] == len(SPAWNERS) == 6, placed
     assert not any("egg" in b for b in placed)
     for x,y,z in SPAWNERS:
-        assert get(x,y,z)=="spawner"
+        assert get(x,y,z)=="spawner:"+SPAWNERS[x,y,z]
         assert get(x,y-1,z) not in (None,AIR)
         assert any(get(x,w,z) not in (None,AIR) for w in range(y+3,23)), (x,y,z)
         assert (get(x-(1 if x>0 else -1),y,z) in (None,AIR)), (x,y,z)
     for (x,z),col in C.items():
         for y,b in col.items():
+            if b.startswith(("lantern:","soul_lantern:")):
+                assert get(x,y+(1 if "hanging=true" in b else -1),z) not in (None,AIR), (x,y,z)
             if b.startswith("chest:"):
+                front=x-1 if 'west' in b else x+1
+                assert any((front,v,z) in reachable for v in range(y-1,y+2)), (x,y,z)
                 assert get(x,y-1,z) not in (None,AIR) and get(x,y+1,z) in (None,AIR),(x,y,z)
     # Center-line continuous floor, at least two blocks clear, max 1 whole block change.
     last=None

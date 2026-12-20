@@ -35,7 +35,6 @@ final class BlackCrownPiece extends StructurePiece {
     static final int MIN_X = -58, MAX_X = 58, MIN_Z = 0, MAX_Z = 148, MIN_Y = -40, MAX_Y = 48;
     private static final String BLUEPRINT = "/assets/drakebond/worldgen/black_crown.bin";
     private static final ResourceLocation HALL_LOOT = new ResourceLocation("drakebond", "chests/black_crown/hall");
-    private static final ResourceLocation CRYPT_LOOT = new ResourceLocation("drakebond", "chests/black_crown/crypt");
     private static final ResourceLocation ARENA_LOOT = new ResourceLocation("drakebond", "chests/black_crown/arena");
     private final BlockPos anchor;
 
@@ -74,15 +73,13 @@ final class BlackCrownPiece extends StructurePiece {
                         if (run.foundation() ? previous.isSolid() : previous.isAir()) continue;
                     }
                     boolean chest = run.state().is(Blocks.CHEST);
-                    boolean spawner = run.state().is(Blocks.SPAWNER);
                     if (level.setBlock(pos, run.state(), Block.UPDATE_CLIENTS)) {
                         if (chest && level.getBlockEntity(pos) instanceof ChestBlockEntity cache) {
-                            ResourceLocation loot = column.z() < 35 ? HALL_LOOT : column.z() < 70 ? CRYPT_LOOT : ARENA_LOOT;
+                            ResourceLocation loot = column.z() < 70 ? HALL_LOOT : ARENA_LOOT;
                             cache.setLootTable(loot, fixtureSeed(level.getSeed(), pos.asLong()));
                             cache.setChanged();
-                        } else if (spawner && level.getBlockEntity(pos) instanceof SpawnerBlockEntity cage) {
-                            boolean skeleton = (column.x() > 0) == (column.z() < 35);
-                            cage.setEntityId(skeleton ? EntityType.SKELETON : EntityType.ZOMBIE,
+                        } else if (run.guard() != null && level.getBlockEntity(pos) instanceof SpawnerBlockEntity cage) {
+                            cage.setEntityId(run.guard(),
                                     RandomSource.create(fixtureSeed(level.getSeed(), pos.asLong())));
                             cage.setChanged();
                         }
@@ -104,7 +101,7 @@ final class BlackCrownPiece extends StructurePiece {
         return value == 0 ? 1 : value;
     }
 
-    private record Run(int lo, int hi, BlockState state, boolean foundation) {}
+    private record Run(int lo, int hi, BlockState state, boolean foundation, EntityType<?> guard) {}
     private record Column(int x, int z, List<Run> runs) {}
 
     /** Read once before the first chunk pass; no resource parsing or inter-chunk writes during placement. */
@@ -118,9 +115,18 @@ final class BlackCrownPiece extends StructurePiece {
                 if (in.readInt() != 0x44424331) throw new IOException("Unknown blueprint format");
                 int size = in.readUnsignedShort();
                 BlockState[] palette = new BlockState[size];
+                EntityType<?>[] guards = new EntityType<?>[size];
                 boolean[] foundation = new boolean[size];
                 for (int i = 0; i < size; i++) {
                     String token = in.readUTF();
+                    // The blueprint identifies the guard explicitly, independent of coordinates.
+                    if (token.startsWith("spawner:")) {
+                        var id=ResourceLocation.fromNamespaceAndPath("minecraft",token.substring(8));
+                        guards[i]=BuiltInRegistries.ENTITY_TYPE.getOptional(id)
+                                .orElseThrow(() -> new IOException("Unknown Crown guard " + id));
+                        palette[i]=Blocks.SPAWNER.defaultBlockState();
+                        continue;
+                    }
                     foundation[i] = token.startsWith("@");
                     palette[i] = parse(foundation[i] ? token.substring(1) : token);
                 }
@@ -134,7 +140,7 @@ final class BlackCrownPiece extends StructurePiece {
                         int lo = in.readByte(), hi = in.readByte(), state = in.readUnsignedByte();
                         if (lo < MIN_Y || hi > MAX_Y || lo > hi || state >= palette.length)
                             throw new IOException("Invalid block run");
-                        runs.add(new Run(lo, hi, palette[state], foundation[state]));
+                        runs.add(new Run(lo, hi, palette[state], foundation[state], guards[state]));
                     }
                     // Anchor is (8,8) in its own chunk, one chunk north of the vanilla start.
                     long key = ChunkPos.asLong(Math.floorDiv(x + 8, 16), Math.floorDiv(z + 8, 16));

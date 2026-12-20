@@ -65,22 +65,26 @@ final class BlackCrownApproachPiece extends StructurePiece {
                 pos.set(worldX, y, z);
                 if (!chunkBounds.isInside(pos)) continue;
                 BlockState underfoot = level.getBlockState(pos);
-                // Keep actual terrain and plants at the edges; only the narrow walking center may replace a plant/liquid.
-                if (!underfoot.isAir() && (Math.abs(x) > 1 || !underfoot.canBeReplaced())) continue;
+                // Grass and snow on the shoulders used to leave missing treads.
+                // Preserve solid banks and keep the full width of the deck walkable.
+                if (!underfoot.isAir() && !underfoot.canBeReplaced()) continue;
                 pos.setY(y + 1);
                 if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
                 pos.setY(y);
                 BlockState tread = stair ? STAIR : (x == 0 && row % 6 < 2)
-                        ? Blocks.WAXED_WEATHERED_CUT_COPPER.defaultBlockState() : BRICK;
+                        ? Blocks.WAXED_WEATHERED_CUT_COPPER.defaultBlockState()
+                        : Math.abs(x) == width ? Blocks.POLISHED_BLACKSTONE.defaultBlockState()
+                        : Math.abs(x) == 3 ? Blocks.DEEPSLATE_TILES.defaultBlockState() : BRICK;
                 level.setBlock(pos, tread, Block.UPDATE_CLIENTS);
 
                 // A short bed ties neighbouring treads together. Narrow piers reach the actual ground at intervals.
-                int depth = (Math.abs(x) <= 1 && (row % 4 == 1 || rest == 0)) ? SUPPORT_DEPTH : 2;
+                int depth = ((Math.abs(x) == width || Math.abs(x) <= 1)
+                        && (row % 4 == 1 || rest == 0)) ? SUPPORT_DEPTH : 2;
                 for (int down = 1; down <= depth; down++) {
                     pos.setY(y - down);
                     if (level.isOutsideBuildHeight(pos) || !chunkBounds.isInside(pos)) break;
                     BlockState below = level.getBlockState(pos);
-                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    if (!below.isAir() && !below.canBeReplaced()) break;
                     level.setBlock(pos, down < 3 ? BRICK : Blocks.SMOOTH_BASALT.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
 

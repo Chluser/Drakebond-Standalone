@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.3
+# Mother of Dragons — Drakebond 2.0.4
 
 The Mother borrows the six dragon sigil effects without the tamed-dragon owner, recipes, cooldowns or cargo code. The listed damage is raw maximum before equipment or other player mitigation. Nothing places fire, changes blocks, or targets observers.
 

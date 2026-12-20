@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and validate the three R5 chest tiers. Run with --vanilla /path/to/1.20.1.jar to compare."""
+"""Build the two Black Crown loot tiers and a fallback for unopened R5 crypt chests."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -20,39 +20,44 @@ def item(name, weight, count=None, ench=None, levels=None, potion=None):
     return entry
 def pool(rolls, *entries):
     return {'rolls': rolls, 'entries': entries}
-def reliquary(chance, *alternatives):
-    """One separate roll; total weight 100, so unmodified survival chest odds are explicit."""
-    remaining = 100 - chance - sum(a['weight'] for a in alternatives)
+def bonus(total, *entries):
+    remaining = total - sum(e['weight'] for e in entries)
     assert remaining > 0
-    return pool(1, item('enchanted_golden_apple', chance),
-                *alternatives, {'type': MC+'empty', 'weight': remaining})
+    return pool(1, *entries, {'type': MC+'empty', 'weight': remaining})
+
+GEAR = ('helmet','chestplate','leggings','boots','sword','pickaxe','axe','shovel')
 def table(*pools):
     return {'type': MC+'chest', 'pools': pools}
 
 TABLES = {
+  # Provisions for the approach, with an occasional upgrade.
   'hall': table(
-    pool(span(3,4), item('gold_ingot',18,(4,9)), item('experience_bottle',15,(3,6)),
-         item('diamond',9,(1,3)), item('golden_apple',8,(1,2)), item('echo_shard',9,(1,3)),
-         item('book',8,ench=['silk_touch','unbreaking','protection','feather_falling','power']),
-         item('amethyst_shard',7,(4,10)), item('crossbow',5,levels=(20,28)),
-         item('potion',6,potion='long_night_vision')),
-    reliquary(4,item('music_disc_otherside',2),item('ward_armor_trim_smithing_template',5))),
-  'crypt': table(
-    pool(span(4,5), item('diamond',17,(1,4)), item('echo_shard',15,(2,4)), item('golden_apple',12,(1,2)),
-         item('gold_ingot',11,(5,10)), item('experience_bottle',12,(4,9)),
-         item('book',10,ench=['swift_sneak','mending','fortune','looting','feather_falling','silk_touch']),
-         item('disc_fragment_5',6,(1,3)), item('potion',5,potion='strong_regeneration')),
-    reliquary(9,item('music_disc_otherside',3),item('silence_armor_trim_smithing_template',2),
-              item('ward_armor_trim_smithing_template',5))),
+    pool(span(2,3), item('arrow',24,(6,15)), item('cooked_beef',18,(2,5)),
+         item('iron_ingot',18,(2,5)), item('gold_ingot',12,(1,4)), item('torch',13,(5,12)),
+         item('experience_bottle',8,(2,4)), item('golden_carrot',7,(1,3))),
+    pool(span(1,2), item('ender_pearl',34,(1,2)), item('blaze_powder',32,(1,3)),
+         item('obsidian',17,(1,3)), item('ender_eye',4),
+         item('potion',7,potion='healing'), item('potion',6,potion='fire_resistance')),
+    bonus(100, item('golden_apple',12), item('diamond',6),
+          item('bow',8,levels=(8,16)), item('iron_sword',8,levels=(9,16)),
+          item('book',10,ench=['power','protection','unbreaking','feather_falling']))),
   'arena': table(
-    pool(span(4,6), item('diamond',21,(2,5)), item('echo_shard',14,(2,5)), item('golden_apple',12,(1,3)),
-         item('gold_ingot',8,(7,14)), item('experience_bottle',10,(5,12)), item('emerald',8,(4,9)),
-         item('potion',5,potion='strong_regeneration')),
-    pool(1, item('diamond_chestplate',8,levels=(30,42)), item('diamond_pickaxe',9,levels=(30,42)),
-         item('diamond_sword',8,levels=(30,42)), item('diamond_boots',7,levels=(30,42)),
-         item('book',8,ench=['swift_sneak','mending','fortune','looting','feather_falling'])),
-    reliquary(22,item('silence_armor_trim_smithing_template',3),item('music_disc_otherside',4),
-              item('ward_armor_trim_smithing_template',7),item('disc_fragment_5',5,(2,4)))),
+    pool(span(2,3), item('ender_pearl',25,(1,3)), item('blaze_powder',21,(2,5)),
+         item('ender_eye',8,(1,2)), item('magma_cream',9,(2,4)),
+         item('potion',11,potion='long_fire_resistance'), item('potion',10,potion='strong_healing'),
+         item('golden_apple',16,(1,2))),
+    pool(span(2,3), item('diamond',24,(1,3)), item('gold_ingot',21,(3,8)),
+         item('experience_bottle',23,(4,9)), item('golden_carrot',17,(3,6)),
+         item('spectral_arrow',15,(6,14))),
+    bonus(100, item('book',24,ench=['mending','fortune','looting','power','protection','unbreaking']),
+          item('diamond_sword',6,levels=(21,30)), item('diamond_pickaxe',6,levels=(21,30)),
+          item('diamond_boots',6,levels=(21,30)), item('diamond_chestplate',5,levels=(21,30)),
+          item('crossbow',7,levels=(22,30)), item('enchanted_golden_apple',2),
+          item('netherite_upgrade_smithing_template',4),item('rib_armor_trim_smithing_template',5)),
+    # One mutually exclusive roll. Eight equal gear entries together weigh 3%.
+    bonus(800, item('netherite_scrap',112,(1,2)),item('netherite_ingot',24),
+          *(item('netherite_'+slot,3,levels=(24,30)) for slot in GEAR))),
+  'crypt': table(pool(1,{'type': MC+'loot_table','name':'drakebond:chests/black_crown/hall'})),
 }
 
 def roll_bounds(r):
@@ -72,28 +77,38 @@ def odds(data,name):
             expected += ((lo+hi)/2)*e_prob*(sum(roll_bounds(count))/2)
         miss *= sum((1-chance)**n for n in range(lo,hi+1))/(hi-lo+1)
     return 1-miss,expected
-def print_metrics(name, data):
-    print(name, '|', ', '.join(f'{item}: {odds(data,item)[0]:.2%}, E={odds(data,item)[1]:.3f}'
-                               for item in ('enchanted_golden_apple','diamond','echo_shard','golden_apple')))
+def check_balance():
+    outside, arena = TABLES['hall'], TABLES['arena']
+    assert 'echo_shard' not in json.dumps(TABLES)
+    assert 'netherite' not in json.dumps(outside)
+    for name in ('hall','arena'):
+        data=TABLES[name]
+        assert 0 < odds(data,'ender_eye')[0] < odds(data,'ender_pearl')[0]
+        assert odds(data,'blaze_powder')[0]>0
+        print(name,', '.join(f'{k} {odds(data,k)[0]:.1%}' for k in
+              ('ender_pearl','blaze_powder','ender_eye','diamond','netherite_scrap','netherite_ingot')))
+    assert odds(outside,'diamond')[1]<odds(arena,'diamond')[1]
+    gear=[e for e in arena['pools'][-1]['entries'] if e.get('name','').split('_')[-1] in GEAR]
+    assert len(gear)==len(GEAR)
+    assert all(any(f['function']==MC+'enchant_with_levels' for f in e['functions']) for e in gear)
+    assert abs(sum(odds(arena,'netherite_'+k)[0] for k in GEAR)-.03)<1e-8
+    assert abs(odds(arena,'netherite_scrap')[0]-.14)<1e-8 and abs(odds(arena,'netherite_ingot')[0]-.03)<1e-8
 
 if __name__ == '__main__':
     a=ArgumentParser()
     a.add_argument('--check', action='store_true')
-    a.add_argument('--vanilla', type=Path)
+    a.add_argument('--vanilla', type=Path, help='Validate item ids against Minecraft client item models')
     args=a.parse_args()
+    check_balance()
+    if args.vanilla:
+        with ZipFile(args.vanilla) as jar:
+            for data in TABLES.values():
+                for group in data['pools']:
+                    for e in group['entries']:
+                        if e['type']==MC+'item':
+                            assert 'assets/minecraft/models/item/'+e['name'].split(':')[1]+'.json' in jar.namelist(),e
     for name,value in TABLES.items():
         p=DEST/f'{name}.json'
         content=json.dumps(value,ensure_ascii=True,indent=2)+'\n'
         if args.check: assert p.read_text()==content,p
-        else: p.write_text(content)
-        print_metrics(name,value)
-    if args.vanilla:
-        with ZipFile(args.vanilla) as jar:
-            vanilla=json.loads(jar.read('data/minecraft/loot_tables/chests/ancient_city.json'))
-        print_metrics('ancient_city',vanilla)
-        assert odds(TABLES['hall'],'diamond')[0]>odds(vanilla,'diamond')[0]
-        assert odds(TABLES['arena'],'enchanted_golden_apple')[0]>2.5*odds(vanilla,'enchanted_golden_apple')[0]
-        assert all(odds(v,'echo_shard')[1]>odds(vanilla,'echo_shard')[1] for v in TABLES.values())
-    apple=lambda k: odds(TABLES[k],'enchanted_golden_apple')[0]
-    assert .03 < apple('hall') < apple('crypt') < apple('arena') < .25
-    print(f'At least one EGA across 2 hall + 4 crypt + 2 arena: {1-(1-apple("hall"))**2*(1-apple("crypt"))**4*(1-apple("arena"))**2:.2%}')
+        else: p.write_bytes(content.encode())
