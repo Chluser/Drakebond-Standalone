@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": { "item": "minecraft:dragon_egg" },
+    "title": { "translate": "advancements.drakebond.defeat_dragon_mother.title" },
+    "description": { "translate": "advancements.drakebond.defeat_dragon_mother.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": { "defeat_mother": { "trigger": "minecraft:impossible" } }
+}

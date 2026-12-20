@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/dragon_egg",
+  "textures": {
+    "particle": "drakebond:block/nether_dragon_egg",
+    "all": "drakebond:block/nether_dragon_egg"
+  }
+}

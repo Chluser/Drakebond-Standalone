@@ -1,0 +1,30 @@
+{
+  "abilities": [
+    {
+      "type": "drakebond:frost_walker",
+      "radius_multiplier": 3.0
+    },
+    {
+      "type": "drakebond:snow_stepper"
+    }
+  ],
+  "habitats": [
+    {
+      "type": "drakebond:nearby_blocks",
+      "block_tag": "drakebond:ice_dragon_habitat_blocks"
+    }
+  ],
+  "hatch_particles": {
+    "type": "minecraft:snowflake"
+  },
+  "immunities": [
+    "minecraft:drown",
+    "minecraft:freeze",
+    "minecraft:cactus",
+    "minecraft:sweet_berry_bush",
+    "minecraft:dragon_breath"
+  ],
+  "primary_color": "ffffff",
+  "reproduction_limit": "config:ice",
+  "secondary_color": "e1ff"
+}

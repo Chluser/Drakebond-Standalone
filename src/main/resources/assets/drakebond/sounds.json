@@ -1,0 +1,56 @@
+{
+  "entity.dragon.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cow/say2",
+        "volume": 0.5,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:mob/cow/say4",
+        "volume": 0.5,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.ambient"
+  },
+  "entity.dragon.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.step",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.step"
+  },
+  "entity.dragon.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.death"
+  },
+  "entity.dragon.ambient.ghost": {
+    "sounds": [
+      {
+        "name": "drakebond:entity.dragon.ambient",
+        "type": "event"
+      },
+      {
+        "name": "minecraft:entity.skeleton.ambient",
+        "volume": 0.35,
+        "pitch": 0.5,
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.dragon.ambient.ghost"
+  }
+}

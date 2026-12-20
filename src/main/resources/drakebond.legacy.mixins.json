@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "ru.drakebond.legacy.mixins",
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "drakebond.legacy.refmap.json",
+  "mixins": [
+    "EnsureSafeFlyingVehicleMixin",
+    "ReplenishDragonEggMixin"
+  ],
+  "client": [
+    "client.ModelPartMixin"
+  ]
+}

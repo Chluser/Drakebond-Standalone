@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "drakebond:block/egg0"
+    },
+    "stage=1": {
+      "model": "drakebond:block/egg1"
+    },
+    "stage=2": {
+      "model": "drakebond:block/egg2"
+    },
+    "stage=3": {
+      "model": "drakebond:block/egg3"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "abilities": [
+    {
+      "type": "drakebond:hydro_step"
+    }
+  ],
+  "habitats": [
+    {
+      "type": "drakebond:in_fluid",
+      "fluid_tag": "minecraft:water",
+      "point_multiplier": 1.0
+    },
+    {
+      "type": "drakebond:nearby_blocks",
+      "block_tag": "drakebond:water_dragon_habitat_blocks"
+    }
+  ],
+  "hatch_particles": {
+    "type": "minecraft:dripping_water"
+  },
+  "immunities": [
+    "minecraft:drown",
+    "minecraft:cactus",
+    "minecraft:sweet_berry_bush",
+    "minecraft:dragon_breath"
+  ],
+  "primary_color": "62ff",
+  "reproduction_limit": "config:water",
+  "secondary_color": "5999ff"
+}

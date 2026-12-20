@@ -1,0 +1,76 @@
+Drakebond · End Drake · 1.20.1 Forge 47.4.20
+d6a97017ea6bbc43a784f578c84111b7f21f1219653d5a06a4da1c03120e841d
+
+Полный прогон до корректировки камеры и здоровья
+PASS independent registry
+PASS activate vanilla egg
+PASS stage 1 tick 300
+PASS stage 2 tick 600
+PASS stage 3 tick 900
+hatch 1200 -1199 0.33 7.5
+PASS hatch exactly 1200
+PASS hatchling
+PASS tame fish
+PASS baby saddle locked
+age 150 raw -1049 scale 0.41375002 canFly false hp 9.375 max 9.375
+age 300 raw -899 scale 0.4975 canFly false hp 18.75 max 18.75
+age 450 raw -749 scale 0.58125 canFly false hp 28.125 max 28.125
+PASS under half growth
+age 600 raw -599 scale 0.665 canFly true hp 37.5 max 37.5
+PASS juvenile
+PASS juvenile saddle
+PASS shear
+age 750 raw -449 scale 0.74875003 canFly true hp 46.875 max 46.875
+age 900 raw -299 scale 0.8325 canFly true hp 56.25 max 56.25
+age 1050 raw -149 scale 0.91625 canFly true hp 65.625 max 65.625
+age 1200 raw 0 scale 1.0 canFly true hp 75.0 max 75.0
+PASS full size and 75 HP
+PASS heal meat
+PASS sit
+PASS mounted
+age 1350 raw 0 scale 1.0 canFly true hp 57.0 max 75.0
+PASS flight height 20.323737672086352
+age 1500 raw 0 scale 1.0 canFly true hp 57.0 max 75.0
+PASS land
+PASS breed active egg
+PASS G menu
+age 1650 raw 5860 scale 1.0 canFly true hp 57.0 max 75.0
+PASS follow player
+PASS assist melee
+FINISH
+
+Перезагрузка
+PASS persisted owner saddle uuid
+PASS persisted growth
+PASS flight log persisted
+RELOADED
+
+Финальный JAR, контрольные точки роста выставлялись тестом
+PASS independent registry
+PASS juvenile health round trip
+PASS under half growth
+age 600 raw -600 scale 0.665 canFly true hp 37.5 max 37.5
+PASS juvenile
+PASS juvenile saddle
+PASS shear
+age 1200 raw 0 scale 1.0 canFly true hp 75.0 max 75.0
+PASS full size and 75 HP
+PASS heal meat
+PASS sit
+PASS mounted
+age 1350 raw 0 scale 1.0 canFly true hp 57.0 max 75.0
+PASS flight height 20.323737672086352
+age 1500 raw 0 scale 1.0 canFly true hp 57.0 max 75.0
+PASS land
+PASS breed active egg
+PASS G menu
+age 1650 raw 5860 scale 1.0 canFly true hp 57.0 max 75.0
+PASS follow player
+PASS assist melee
+FINISH
+
+Перезагрузка финального JAR
+PASS persisted owner saddle uuid
+PASS persisted growth
+PASS flight log persisted
+RELOADED

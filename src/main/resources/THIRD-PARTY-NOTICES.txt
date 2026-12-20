@@ -1,0 +1,45 @@
+Drakebond 2.0.0-alpha.2 — private, modified source build, 2026-12-19.
+Drakebond Alpha 1: Clauzer, GPL-3.0-only. Local changes: integrated, relocated dragon engine, stable save format migration and menu integration.
+Dragon Mounts: Legacy 1.20.1-1.2.3-beta (Kay9 and contributors):
+https://github.com/MWall541/Dragon-Mounts-Legacy/tree/526bb796d303d48e0edbe26947d8760aa574942b
+Source of geometry, animator, AI/controls, breed logic, and assets; base Dragon Mounts by Nico Bergemann (BarracudaATA); updated textures by 13SunRaes and Kingdomall. Original @author comments are retained.
+Root LICENSE.md is GPL-3.0; the official version on Modrinth specifies GPL-3.0-only. Upstream mods.toml says MIT, inconsistently: no reliance on a permissive-only grant.
+Private integration marked modified: moved package and resource namespace, selected original engine hooks, registered the existing Drakebond entity, added Alpha 1 save migration. GPL-3.0-only accompanies this binary and its matching source.
+Original Dragon Mounts: https://github.com/ata4/dragon-mounts (Unlicense).
+Seven bundled sound files were deliberately omitted: upstream credits Mojang for sounds. The integration points to Minecraft-owned assets by identifier. Both original breath clips match the exact bytes of minecraft:mob/cow/say2 and minecraft:mob/cow/say4 per the official Minecraft 1.20.1 asset index; original weights, pitch and volume are preserved. Four footstep clips and the death clip use alternate built-in events and will sound different. No Mojang binary or resource-pack assets are redistributed.
+No example_addon (its metadata says All rights reserved), logos of the upstream mod, or Mandala assets included.
+Gradient, skill, menus and other original Drakebond assets: see Alpha 1 documentation.
+2026-12-19 Original Breed Atlas edition: the 24 dragon body, glow and saddle maps and the shared dissolve map below are historical entries, replaced by newly authored art. The new pixels were made from a clean geometry-derived UV map; no old pixel, alpha mask, reference raster or traced silhouette is sampled. The listed dragon egg art, existing Alpha 1 legacy assets and upstream geometry/code keep their prior attribution. This art update does not change the inherited model or its GPL terms. New assets and hashes: assets/drakebond/dragon-art-origins.json. Authoring source: tools/dragon_art.
+Historic upstream art: source paths and original SHA-256 values follow. Only entries outside textures/entity/dragon/ remain active in this edition.
+f2f741e8ed6bd8cd0b25906bdbd69e71a9d9fa524726a7760b71cbca86c56ee0  assets/dragonmounts/textures/block/aether_dragon_egg.png
+5d1fb2b837fe53e39d9555c8d2cd4e3e76ddc5f7a63872934bcd943f02613729  assets/dragonmounts/textures/block/fire_dragon_egg.png
+2bd8cd9fc7b37bcd85a49d992219e7504c719e2182ad8731dc3ae42e732b5966  assets/dragonmounts/textures/block/forest_dragon_egg.png
+b6c8f5b0bf32e95426946ead081e6128c6ae03436c0fb5cea4b34abfa5fedacf  assets/dragonmounts/textures/block/ghost_dragon_egg.png
+4eb104494dedf53a2bc5f733315400a752e33738ff9f32358ea97e728dcf48c9  assets/dragonmounts/textures/block/ice_dragon_egg.png
+ec00fbe231bda3691f1673fcf6289af294e877a822c25ea5f087fe1439901b84  assets/dragonmounts/textures/block/nether_dragon_egg.png
+46d7ca0e43d74640eda09bf6f40ff5467fab3b0a0268d3e82b241a9e9df4ed1b  assets/dragonmounts/textures/block/water_dragon_egg.png
+b442ad248d1a8a8ba55cfd9e961a9f3bec4e2e3664fbe0f710bdcd808a40a42a  assets/dragonmounts/textures/entity/dragon/aether/body.png
+f4cca8c63037941cc954aa42944c47420db4105407e94b22edb379ce083add6f  assets/dragonmounts/textures/entity/dragon/aether/glow.png
+6d9364e370a5914246a618ca2b402ddb6ebb2b7c929ada999740541eaf669419  assets/dragonmounts/textures/entity/dragon/aether/saddle.png
+af50e86110a1d778b38f16e403e104ca9f9136c7741a658d607f5c0e56725e2b  assets/dragonmounts/textures/entity/dragon/dissolve.png
+0dc0035b769fe5e99ab515e70ae2b2152e8fac25cce8e302f3f0c5dae303c83a  assets/dragonmounts/textures/entity/dragon/end/body.png
+a5b088c4fa9568a8ff58eb443922ff209adfc36f0f3ae832f721f106b43e1de1  assets/dragonmounts/textures/entity/dragon/end/glow.png
+eec330786c0c5d808e3c42707d0ad26655cb50b56f0afda12cde318ee57e2bb1  assets/dragonmounts/textures/entity/dragon/end/saddle.png
+3591db6ebd5bf1b5749c0ca484f12d998b85b683e1f5ba79d632d3b95287df95  assets/dragonmounts/textures/entity/dragon/fire/body.png
+fea3b06ed7a3b8a74fcbbd27adcbf50db827ba95da3f7fd6735d8793a4f7f384  assets/dragonmounts/textures/entity/dragon/fire/glow.png
+187a47c1d3aa3041315d720d7d90cb0610b52f8839f773ac9ac64481045cab5e  assets/dragonmounts/textures/entity/dragon/fire/saddle.png
+9633eef0def926efcab8827ed7cdb865d99c243665ce0fc0db35781fcd74bc11  assets/dragonmounts/textures/entity/dragon/forest/body.png
+24b6425a406c6e30628257d9d438b99a8a0f6ee6218254a8ba2c9f085b6c9f98  assets/dragonmounts/textures/entity/dragon/forest/glow.png
+a0af80f39c565ee2b1d107732a5598ccec3301ecc5175f837e4c3641f3de98e3  assets/dragonmounts/textures/entity/dragon/forest/saddle.png
+3b51cbf1da6f1b8ea5b123ce1245fd57fc6deb764769b8a1e161c0c0ad7e6c80  assets/dragonmounts/textures/entity/dragon/ghost/body.png
+5a70443ee58e111e46d34f870c64322f3416ffcc157386b134ed04287b3c4cb8  assets/dragonmounts/textures/entity/dragon/ghost/glow.png
+b2c1d4f587061a7a66ceaae5ccae6c009bd3a6f0c74b65338c3456de927ca2dc  assets/dragonmounts/textures/entity/dragon/ghost/saddle.png
+b1e8c18833e695151d4305e225ddc0f0b20623cc4b1aad9f1f73a751dcadeb1b  assets/dragonmounts/textures/entity/dragon/ice/body.png
+600ada8b378bd12356e219f992592dcbfe26cd0f025abcb3eb4746a014486fc3  assets/dragonmounts/textures/entity/dragon/ice/glow.png
+1455887b11a94a7f8c2e538d419612a3e5ccb0931eb275431b6ee147855e7ebc  assets/dragonmounts/textures/entity/dragon/ice/saddle.png
+7fa8189cc6191a0a58e35b747781cf1faae4aa0cd829409f207b8c4b9d1b49fc  assets/dragonmounts/textures/entity/dragon/nether/body.png
+03a12073fa9396ac26b213cae3c99704d3d1dc5e753b59863b1111f94d0eb139  assets/dragonmounts/textures/entity/dragon/nether/glow.png
+48a94c0d049bd6d47b49a6fa2c815b71a519f99932d2b0e9c9179c86f70a1bb9  assets/dragonmounts/textures/entity/dragon/nether/saddle.png
+51ded382b0db3ec5d16a6266c2c247d80a5e308c71408e1a0e8f7a4e9b17e661  assets/dragonmounts/textures/entity/dragon/water/body.png
+2a3abedc655d82eb0d755d52975d2923d479a1b9dc4df382fce7edb506405103  assets/dragonmounts/textures/entity/dragon/water/glow.png
+b24c53d7c986bf20390e40e0c70761f8e5068880fbb147ac35df3c2f2878e0b3  assets/dragonmounts/textures/entity/dragon/water/saddle.png

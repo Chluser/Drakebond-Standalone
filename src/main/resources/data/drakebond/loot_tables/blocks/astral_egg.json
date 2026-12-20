@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "drakebond:astral_egg",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "drakebond:astral_egg",
+              "properties": [
+                "stage"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "pearl": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:ender_pearl"
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "drakebond:gate_staff"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "pearl",
+      "recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "drakebond:gate_staff"
+    ]
+  }
+}

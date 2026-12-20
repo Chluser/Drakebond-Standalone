@@ -1,0 +1,23 @@
+CURRENT SHARED MODEL: see tools/dragon_art/SHARED-MODEL.md for current verification.
+
+CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/dragon_art/FIRE-PILOT.md. The notes below are historical checks of the predecessor and must not be interpreted as Minecraft verification of the new Fire geometry.
+
+Alpha 2 verification entry points:
+1. ./gradlew clean build (includes checkBalance and reobfJar).
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.0-alpha.2.jar
+3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
+This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
+
+Original Breed Atlas edition (additional checks):
+4. Python 3 + Pillow: python3 tools/dragon_art/verify_art.py --rebuild --base-zip <original-Ghost-fix-source.zip>.
+5. Python 3 + Pillow + NumPy: python3 tools/dragon_art/model_preview.py --out <proof.png> creates 24 labelled 3D fixed-pose frames. These are not live Forge screenshots.
+6. In Forge compare all breeds in daylight, darkness, saddle on/off, folded, gliding and flapping. Compare translucent Ghost/Ice wings against background entities. No old build or save is overwritten.
+
+R5 generated loot data and balance comparison: python3 tools/build_black_crown_loot.py --check --vanilla /path/to/1.20.1.jar
+
+R6: python3 tools/check_black_crown_boss_space.py checks the full-size flight/landing hull against the authored dungeon.
+R6 actual Forge 47.4.20 QA, normal world seed 2193118321:
+- Natural structure locate [-760, ~, 488]; one naturally registered dormant Mother and a sealed egg. Raw demo NBT audit: 8 legacy loot chests, 4 legacy vanilla cages, 17 traversable natural approach rows, far wall matches the R5 blueprint.
+- Spectator, Creative, high Survival and Survival behind the existing plinth did not trigger awakening. A Survival player walked from outside into the arena and did trigger it. Observed real flight to y=77.83 and the return to y=67.
+- Verified all six casts, including +10 HP self-heal. Regular Survival arrows during flight and sword hits on the ground both caused actual HP loss. The real final sword hit awarded Heir to the Black Crown. Test gear and camera/approach positioning were set from the console; damage and the egg interactions were normal player controls, not commands.
+- Right-click before the victory gave no item. After victory a normal click granted precisely one hatchable Nether egg, and a repeated click gave nothing. Normal placement/activation hatched one Nether Dragon with negative Age. Only default random ticking was accelerated 3 to 600 for the wait, then restored to 3; no hatch stages were injected.

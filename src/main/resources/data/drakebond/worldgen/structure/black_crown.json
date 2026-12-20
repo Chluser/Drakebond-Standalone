@@ -1,0 +1,7 @@
+{
+  "type": "drakebond:black_crown",
+  "biomes": "#drakebond:has_structure/black_crown",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

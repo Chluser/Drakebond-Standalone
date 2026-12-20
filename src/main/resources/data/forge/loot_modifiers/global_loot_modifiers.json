@@ -1,0 +1,13 @@
+{
+  "entries": [
+    "drakebond:drakebond/aether/chests/simple_dungeon",
+    "drakebond:drakebond/ghost/chests/woodland_mansion",
+    "drakebond:drakebond/water/chests/buried_treasure",
+    "drakebond:drakebond/fire/chests/desert_pyramid",
+    "drakebond:drakebond/forest/chests/jungle_temple",
+    "drakebond:drakebond/ghost/chests/abandoned_mineshaft",
+    "drakebond:drakebond/ice/chests/igloo_chest",
+    "drakebond:drakebond/nether/chests/bastion_treasure"
+  ],
+  "replace": false
+}

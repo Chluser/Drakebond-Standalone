@@ -1,0 +1,36 @@
+{
+  "abilities": [
+    {
+      "type": "drakebond:reaper_step"
+    }
+  ],
+  "ambient_sound": "drakebond:entity.dragon.ambient.ghost",
+  "habitats": [
+    {
+      "type": "drakebond:picky",
+      "required_habitats": [
+        {
+          "type": "drakebond:world_height",
+          "below": true,
+          "height": 0,
+          "points": 1
+        },
+        {
+          "type": "drakebond:light",
+          "below": true,
+          "light": 3,
+          "points": 2
+        }
+      ]
+    }
+  ],
+  "immunities": [
+    "minecraft:drown",
+    "minecraft:cactus",
+    "minecraft:sweet_berry_bush",
+    "minecraft:dragon_breath"
+  ],
+  "primary_color": "c4c4c4",
+  "reproduction_limit": "config:ghost",
+  "secondary_color": "c2f8ff"
+}

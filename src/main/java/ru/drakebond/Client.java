@@ -1,0 +1,88 @@
+package ru.drakebond;
+
+import static ru.drakebond.L10n.tr;
+
+import net.minecraft.client.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+import java.util.*;
+
+@Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT)
+public final class Client {
+    static final KeyMapping KEY=new KeyMapping("key.drakebond.open",GLFW.GLFW_KEY_G,"category.drakebond");
+    static UUID pending;
+    private static int wait;
+    private static boolean hinted;
+    private Client(){}
+    @Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Keys {
+        @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
+            e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(CargoMenu.TYPE.get(),CargoScreen::new));
+        }
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(KEY);}
+    }
+    @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
+        hinted=false;pending=null;wait=0;
+    }
+    static String name(EndDrake d){return d.getName().getString();}
+    static void message(String text){
+        var p=Minecraft.getInstance().player;
+        if(p!=null)p.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD),true);
+    }
+    static boolean available(Minecraft mc){
+        return mc.hasSingleplayerServer() || mc.getConnection()!=null && Net.CH.isRemotePresent(mc.getConnection().getConnection());
+    }
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
+        if(e.phase!=TickEvent.Phase.END)return;
+        var mc=Minecraft.getInstance();
+        var p=mc.player;
+        if(p==null||mc.level==null)return;
+        if(wait>0 && --wait==0 && pending!=null){ pending=null;message(tr("drakebond.error.timeout")); }
+        if(mc.screen!=null)return;
+        if(!hinted && p.tickCount>30 && p.tickCount%10==0 && (p.getVehicle() instanceof EndDrake
+                || mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndDrake d && d.isTamedFor(p))
+                && available(mc)){
+            message(tr("drakebond.hint.open", KEY.getTranslatedKeyMessage().getString()));
+            hinted=true;
+        }
+        while(KEY.consumeClick()){
+            if(pending!=null||p.isSpectator())continue;
+            if(!available(mc)){message(tr("drakebond.error.unavailable"));continue;}
+            EndDrake target;
+            if(p.getVehicle() instanceof EndDrake d)target=d;
+            else if(mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndDrake d)target=d;
+            else target=mc.level.getEntitiesOfClass(EndDrake.class,p.getBoundingBox().inflate(10),
+                    x->x.isAlive() && x.isTamedFor(p) && x.distanceToSqr(p)<=100)
+                    .stream().min(Comparator.comparingDouble(x->x.distanceToSqr(p))).orElse(null);
+            if(target==null){message(tr("drakebond.error.nearby"));continue;}
+            if(!target.isTamedFor(p)){message(tr("drakebond.error.owner"));continue;}
+            open(target.getUUID());
+        }
+    }
+    static void open(UUID id){
+        pending=id;wait=100;
+        Net.CH.sendToServer(new Net.Request(id,Net.OPEN,0,null));
+    }
+    static void receive(Net.View view){
+        var mc=Minecraft.getInstance();
+        if(mc.player==null||mc.level==null)return;
+        if(view.action()==Net.OPEN){
+            if(!view.id().equals(pending))return;
+            pending=null;
+            if(mc.screen!=null)return;
+            if(view.result()!=Net.OK){message(tr("drakebond.error.away"));return;}
+            for(var entity:mc.level.entitiesForRendering())if(entity instanceof EndDrake d && view.id().equals(d.getUUID())){
+                mc.setScreen(new BondScreen(name(d),view));return;
+            }
+            message(tr("drakebond.error.closer"));
+        } else if(mc.screen instanceof BondScreen screen && view.id().equals(screen.v.id()))screen.update(view);
+    }
+}

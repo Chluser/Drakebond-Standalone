@@ -1,0 +1,172 @@
+package ru.drakebond;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.*;
+import net.minecraftforge.network.*;
+import java.util.*;
+import static ru.drakebond.Art.*;
+import static ru.drakebond.Net.CH;
+
+final class Sigils {
+    static final int BUY=1,EQUIP=2,CAST=3,OPEN_CARGO=4;
+    static final String[] CD={"BlastUntil","ArcaneUntil","RoarUntil","FlameUntil","FrostUntil","GraceUntil"};
+    static final int RITUAL=100;
+    static CompoundTag get(EndDrake d){
+        var t=Drakebond.data(d);
+        if(!t.contains("Abilities",10))t.put("Abilities",new CompoundTag());
+        return t.getCompound("Abilities");
+    }
+    static int[] ranks(CompoundTag a){
+        int[] r=a.getIntArray("Levels");
+        return Rules.abilityRanks(r);
+    }
+    static int slot(CompoundTag a,int s){
+        int i=a.getInt(s==0?"Primary":"Secondary")-1;return i>=0&&i<CARGO?i:-1;
+    }
+    static void slot(CompoundTag a,int s,int i){a.putInt(s==0?"Primary":"Secondary",i+1);}
+    static int left(CompoundTag a,String key,long t){
+        long dt=a.getLong(key)-t;
+        return dt>0&&dt<=12000?(int)dt:0;
+    }
+    static int lock(CompoundTag a,long tick){return Math.max(left(a,"RitualUntil",tick),left(a,"GlobalUntil",tick));}
+    static void register(){
+        CH.registerMessage(2,Action.class,Action::write,Action::read,(msg,s)->{
+            var ctx=s.get();var p=ctx.getSender();
+            if(p!=null)ctx.enqueueWork(()->act(p,msg));
+            ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(3,Book.class,Book::write,Book::read,(msg,s)->{
+            var ctx=s.get();ctx.enqueueWork(()->Rider.book(msg));ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(4,Bar.class,Bar::write,Bar::read,(msg,s)->{
+            var ctx=s.get();ctx.enqueueWork(()->Rider.bar(msg));ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(5,Flash.class,Flash::write,Flash::read,(msg,s)->{
+            var ctx=s.get();ctx.enqueueWork(()->Aura.accept(msg));ctx.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+    record Action(UUID id,int op,int index,int value,int rev){
+        void write(FriendlyByteBuf b){b.writeUUID(id);b.writeByte(op);b.writeByte(index);b.writeByte(value);b.writeInt(rev);}
+        static Action read(FriendlyByteBuf b){return new Action(b.readUUID(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readInt());}
+    }
+    record Ingredient(Item icon,String key,int count,int stock){}
+    record Page(int rank,int level,int seconds,int cd,Ingredient[] recipe){
+        boolean enough(){for(var c:recipe)if(c.stock<c.count)return false;return true;}
+    }
+    record Book(UUID id,int revision,int primary,int secondary,Page[] pages,int ritual,boolean blocks,boolean autoBreak,boolean auto,boolean broken,String notice) {
+        void write(FriendlyByteBuf b){
+            b.writeUUID(id);b.writeInt(revision);b.writeByte(primary);b.writeByte(secondary);
+            b.writeInt(ritual);b.writeBoolean(blocks);b.writeBoolean(autoBreak);b.writeBoolean(auto);b.writeBoolean(broken);b.writeUtf(notice,180);
+            for(var p:pages){
+                b.writeByte(p.rank);b.writeByte(p.level);b.writeShort(p.seconds);b.writeShort(p.cd);
+                b.writeByte(p.recipe.length);
+                for(var c:p.recipe){ b.writeVarInt(Item.getId(c.icon));b.writeUtf(c.key,120);b.writeByte(c.count);b.writeByte(c.stock); }
+            }
+        }
+        static Book read(FriendlyByteBuf b){
+            var id=b.readUUID();int rev=b.readInt(),one=b.readByte(),two=b.readByte(),rit=b.readInt();
+            boolean blocks=b.readBoolean(),autoB=b.readBoolean(),auto=b.readBoolean(),broken=b.readBoolean();String notice=b.readUtf(180);
+            Page[] pages=new Page[N];
+            for(int i=0;i<N;i++){
+                int rank=b.readUnsignedByte(),level=b.readUnsignedByte(),sec=b.readUnsignedShort(),cd=b.readUnsignedShort();
+                Ingredient[] recipe=new Ingredient[b.readUnsignedByte()];
+                for(int j=0;j<recipe.length;j++)recipe[j]=new Ingredient(Item.byId(b.readVarInt()),b.readUtf(120),b.readUnsignedByte(),b.readUnsignedByte());
+                pages[i]=new Page(rank,level,sec,cd,recipe);
+            }
+            return new Book(id,rev,one,two,pages,rit,blocks,autoB,auto,broken,notice);
+        }
+    }
+    record Bar(int id,int first,int second,int r1,int r2,int left1,int left2,int ritual,boolean pvp,boolean friends){
+        void write(FriendlyByteBuf b){
+            b.writeInt(id);b.writeByte(first);b.writeByte(second);b.writeByte(r1);b.writeByte(r2);
+            b.writeShort(left1);b.writeShort(left2);b.writeShort(ritual);b.writeBoolean(pvp);b.writeBoolean(friends);
+        }
+        static Bar read(FriendlyByteBuf b){return new Bar(b.readInt(),b.readByte(),b.readByte(),b.readByte(),b.readByte(),b.readShort(),b.readShort(),b.readShort(),b.readBoolean(),b.readBoolean());}
+    }
+    record Flash(int dragon,int spell,int rank,int type,Vec3 pos,Vec3 vec){
+        void write(FriendlyByteBuf b){
+            b.writeInt(dragon);b.writeByte(spell);b.writeByte(rank);b.writeByte(type);
+            b.writeDouble(pos.x);b.writeDouble(pos.y);b.writeDouble(pos.z);
+            b.writeFloat((float)vec.x);b.writeFloat((float)vec.y);b.writeFloat((float)vec.z);
+        }
+        static Flash read(FriendlyByteBuf b){
+            return new Flash(b.readInt(),b.readByte(),b.readByte(),b.readByte(),new Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new Vec3(b.readFloat(),b.readFloat(),b.readFloat()));
+        }
+    }
+    static boolean accepts(ServerPlayer p){return p.connection.connection.isMemoryConnection()||CH.isRemotePresent(p.connection.connection);}
+    static void fx(ru.drakebond.legacy.dragon.TameableDragon d,int i,int rank,int type,Vec3 pos,Vec3 vec){
+        var msg=new Flash(d.getId(),i,rank,type,pos,vec);
+        for(var p:((ServerLevel)d.level()).players())
+            if((p.distanceToSqr(pos)<4096 || d.getControllingPassenger()==p) && accepts(p))CH.send(PacketDistributor.PLAYER.with(()->p),msg);
+    }
+    static void sendBar(EndDrake d,ServerPlayer p){
+        if(!accepts(p))return;
+        var a=get(d);int[] r=ranks(a);int l=slot(a,0),h=slot(a,1);
+        long now=d.level().getGameTime();
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Bar(d.getId(),l,h,l<0?0:r[l],h<0?0:r[h],
+            l<0?0:Math.max(left(a,CD[l],now),lock(a,now)),h<0?0:Math.max(left(a,CD[h],now),lock(a,now)),
+            left(a,"RitualUntil",now),config.hurtOtherPlayers,config.friendlyFire));
+    }
+    static void menu(ServerPlayer p,UUID id,String notice){
+        if(!(p.serverLevel().getEntity(id) instanceof EndDrake d)|| !Drakebond.pet(d)||!d.isTamedFor(p))return;
+        var a=get(d);int[] r=ranks(a);long t=d.level().getGameTime();
+        Page[] pages=new Page[N];
+        for(int i=0;i<N;i++){
+            Spec spec=specs[i];Tier next=spec.tiers().get(Math.min(2,r[i]));
+            var list=r[i]==3?List.<Cost>of():next.cost();
+            Payment pay=new Payment(p,list); Ingredient[] recipe=new Ingredient[list.size()];
+            for(int j=0;j<list.size();j++)recipe[j]=new Ingredient(pay.samples[j],list.get(j).key(),list.get(j).count(),pay.have[j]);
+            pages[i]=new Page(r[i],next.level(),spec.seconds(),i==CARGO?0:left(a,CD[i],t),recipe);
+        }
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Book(id,a.getInt("Revision"),slot(a,0),slot(a,1),pages,
+            left(a,"RitualUntil",t),config.breakBlocks,config.autoBreakBlocks,config.autoCast,broken,notice));
+    }
+    private static final Map<ServerPlayer,Long> cooldown=new WeakHashMap<>();
+    static void act(ServerPlayer p,Action msg){
+        if(!p.isAlive()||p.isSpectator()||p.isRemoved()||msg.op<1||msg.op>OPEN_CARGO || p.containerMenu!=p.inventoryMenu)return;
+        long now=p.serverLevel().getGameTime();
+        if(Objects.equals(cooldown.put(p,now),now))return;
+        if(!(p.serverLevel().getEntity(msg.id) instanceof EndDrake d)||!Drakebond.pet(d)||!d.isTamedFor(p)
+          ||(p.getVehicle()!=d&&p.distanceToSqr(d)>144))return;
+        if(msg.op==OPEN_CARGO){
+            CargoMenu.open(p,d);
+            return;
+        }
+        if(msg.op==CAST){
+            if(msg.index>1||d.getControllingPassenger()!=p)return;
+            SpellEngine.manual(p,d,msg.index);
+            sendBar(d,p);return;
+        }
+        String report=modify(d,p,msg);
+        menu(p,msg.id,report);
+        if(d.getControllingPassenger()==p)sendBar(d,p);
+    }
+    static String modify(EndDrake d,ServerPlayer p,Action msg){
+        CompoundTag a=get(d);int i=msg.index,rev=a.getInt("Revision");
+        int[] r=ranks(a);long t=d.level().getGameTime();
+        if(i<0||i>=N||rev!=msg.rev)return "drakebond.status.refresh";
+        if(Drakebond.combat(d,Drakebond.data(d))>0)return "drakebond.status.wait";
+        if(msg.op==EQUIP){
+            int slot=msg.value;
+            if(i==CARGO||r[i]==0||slot<0||slot>1)return "drakebond.status.learn";
+            int prev=slot(a,slot);
+            if(slot(a,1-slot)==i)slot(a,1-slot,prev);
+            slot(a,slot,prev==i?-1:i);
+            a.putInt("Revision",rev+1);
+            return prev==i?"drakebond.status.cleared":"drakebond.status.equipped";
+        }
+        if(msg.op!=BUY||broken||r[i]>=3||r[i]!=msg.value)return "drakebond.status.locked";
+        if(left(a,"RitualUntil",t)>0)return "drakebond.status.ritual";
+        Tier tier=specs[i].tiers().get(r[i]);
+        if(Rules.level(Drakebond.xp(Drakebond.data(d)))<tier.level())return "drakebond.status.level";
+        if(!new Payment(p,tier.cost()).pay())return "drakebond.status.cost";
+        r[i]++;
+        a.putIntArray("Levels",r);a.putInt("Revision",rev+1);a.putLong("RitualUntil",t+RITUAL);
+        fx(d,i,r[i],0,d.position(),Vec3.ZERO);
+        return "drakebond.status.learned";
+    }
+}

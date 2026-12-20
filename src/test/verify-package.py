@@ -1,0 +1,36 @@
+import json, struct, sys, zipfile
+from pathlib import Path
+from hashlib import sha256
+p=Path(sys.argv[1])
+with zipfile.ZipFile(p) as z:
+ files=set(z.namelist()); assert z.testzip() is None
+ def read(k): return z.read(k).decode('utf-8')
+ def obj(k): return json.loads(read(k))
+ assert 'ru/drakebond/EndDrake.class' in files
+ for k in ['client/DragonModel','client/DragonAnimator','client/DragonRenderer','dragon/TameableDragon','dragon/ai/DragonMoveController','dragon/egg/HatchableEggBlock','client/KeyMappings']:
+  assert 'ru/drakebond/legacy/'+k+'.class' in files, k
+ for k in ['Drakebond','Rider','Gates','GateStaff','CargoMenu','Net','BondScreen','Sigils']:
+  assert 'ru/drakebond/'+k+'.class' in files, k
+ meta=read('META-INF/mods.toml');assert '2.0.0-alpha.2' in meta and 'modId=\"dragonmounts\"' not in meta
+ assert 'drakebond.legacy.mixins.json' in read('META-INF/MANIFEST.MF')
+ assert len(obj('drakebond.legacy.refmap.json')['mappings'])>0
+ assert not any(n.endswith(('.ogg','.jar')) or n.startswith(('assets/dragonmounts/','example_addon/')) for n in files)
+ assert all(p in files for p in ['LICENSE-Dragon-Mounts-Legacy.txt','THIRD-PARTY-NOTICES.txt'])
+ breeds=('aether','end','fire','forest','ghost','ice','nether','water')
+ root='assets/drakebond/textures/entity/dragon/'
+ expected={name+'/'+layer+'.png' for name in breeds for layer in ('body','glow','saddle')}|{'dissolve.png'}
+ assets=obj('assets/drakebond/dragon-art-origins.json')['textures']
+ assert set(assets)==expected and len(set(assets.values()))==25
+ assert {n.removeprefix(root) for n in files if n.startswith(root) and n.endswith('.png')}==expected
+ for k, digest in assets.items():
+  b=z.read(root+k)
+  assert sha256(b).hexdigest()==digest,k
+  assert b[:16].hex()=='89504e470d0a1a0a0000000d49484452',k
+  assert struct.unpack('>IIBB',b[16:26])==(256,256,8,6),k
+ for name in breeds:
+  assert obj('data/drakebond/drakebond/dragon_breeds/'+name+'.json')
+  for lang in ['ru_ru','en_us']:
+   assert 'dragon_breed.drakebond.'+name in obj('assets/drakebond/lang/'+lang+'.json')
+ for n in files:
+  if n.endswith('.json'): obj(n)
+ print('OK: 8 breeds; 24 original atlas layers plus dissolve; model/animator/flight/eggs; bond skills, cargo and staff; JSON and mixin refmap; no nested JAR or original OGG.')

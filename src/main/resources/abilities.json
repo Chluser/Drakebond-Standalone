@@ -1,0 +1,65 @@
+{
+  "breakBlocks": true,
+  "autoBreakBlocks": true,
+  "friendlyFire": false,
+  "hurtOtherPlayers": false,
+  "autoCast": true,
+  "skills": {
+    "blast": {
+      "levels": [12, 24, 40], "cooldown": 14,
+      "recipes": [
+        {"minecraft:gunpowder": 6, "minecraft:fire_charge": 2},
+        {"minecraft:tnt": 3, "minecraft:blaze_rod": 2},
+        {"minecraft:tnt": 6, "minecraft:diamond": 2, "minecraft:ghast_tear": 1}
+      ]
+    },
+    "arcane": {
+      "levels": [10, 20, 36], "cooldown": 16,
+      "recipes": [
+        {"minecraft:amethyst_shard": 6, "minecraft:ender_pearl": 1},
+        {"minecraft:lapis_lazuli": 12, "minecraft:spider_eye": 4, "minecraft:ender_pearl": 2},
+        {"minecraft:ender_eye": 3, "minecraft:amethyst_block": 4, "minecraft:diamond": 2}
+      ]
+    },
+    "roar": {
+      "levels": [1, 8, 23], "cooldown": 28,
+      "recipes": [
+        {"minecraft:bone": 4, "minecraft:leather": 2},
+        {"minecraft:bone_block": 2, "minecraft:iron_ingot": 4},
+        {"minecraft:gold_ingot": 6, "minecraft:amethyst_shard": 8, "minecraft:diamond": 1}
+      ]
+    },
+    "flame": {
+      "levels": [4, 12, 26], "cooldown": 8,
+      "recipes": [
+        {"minecraft:coal": 8, "minecraft:magma_block": 2},
+        {"minecraft:blaze_powder": 4, "minecraft:magma_cream": 2},
+        {"minecraft:blaze_rod": 5, "minecraft:fire_charge": 6, "minecraft:diamond": 1}
+      ]
+    },
+    "frost": {
+      "levels": [6, 15, 28], "cooldown": 10,
+      "recipes": [
+        {"minecraft:snowball": 12, "minecraft:lapis_lazuli": 4},
+        {"minecraft:snow_block": 8, "minecraft:prismarine_shard": 3},
+        {"minecraft:packed_ice": 3, "minecraft:amethyst_shard": 8, "minecraft:diamond": 1}
+      ]
+    },
+    "grace": {
+      "levels": [8, 17, 32], "cooldown": 35,
+      "recipes": [
+        {"minecraft:honeycomb": 4, "minecraft:golden_carrot": 2},
+        {"minecraft:golden_apple": 1, "minecraft:glowstone_dust": 6},
+        {"minecraft:ghast_tear": 2, "minecraft:golden_apple": 2, "minecraft:diamond": 1}
+      ]
+    },
+    "cargo": {
+      "levels": [1, 10, 25],
+      "recipes": [
+        {"minecraft:chest": 1, "minecraft:leather": 4},
+        {"minecraft:chest": 1, "minecraft:iron_ingot": 4, "minecraft:leather": 4},
+        {"minecraft:chest": 2, "minecraft:gold_ingot": 4, "minecraft:diamond": 1}
+      ]
+    }
+  }
+}
