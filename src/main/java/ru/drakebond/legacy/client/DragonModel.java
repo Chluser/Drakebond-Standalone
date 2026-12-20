@@ -319,7 +319,8 @@ public class DragonModel extends EntityModel<TameableDragon>
     public void renderWings(PoseStack ps, VertexConsumer vertices, int packedLight, int packedOverlay, float pRed, float pGreen, float pBlue, float pAlpha)
     {
         ps.pushPose();
-        ps.scale(1.1f, 1.1f, 1.1f);
+        float wingScale = ru.drakebond.worldgen.boss.CrownPose.WING_SCALE;
+        ps.scale(wingScale, wingScale, wingScale);
         wingArms[0].render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
         wingArms[1].render(ps, vertices, packedLight, packedOverlay, pRed, pGreen, pBlue, pAlpha);
         ps.popPose();

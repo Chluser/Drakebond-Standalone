@@ -3,6 +3,15 @@ package ru.drakebond;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.BlockHitResult;
+import ru.drakebond.worldgen.boss.CrownPose;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,62 +31,101 @@ public final class CrownBossSpells {
     private CrownBossSpells() {}
 
     public enum Skill {
-        BLAST(Art.BLAST), ARC(Art.ARC), ROAR(Art.ROAR),
-        FIRE(Art.FIRE), FROST(Art.FROST), GRACE(Art.GRACE);
+        BLAST(Art.BLAST,24,112), ARC(Art.ARC,21,116), ROAR(Art.ROAR,22,146),
+        FIRE(Art.FIRE,20,90), FROST(Art.FROST,22,98), GRACE(Art.GRACE,34,540),
+        BITE(-1,12,55), BUFFET(-1,9,30);
 
         private final int art;
-        Skill(int art) { this.art = art; }
+        public final int windup, cooldown;
+        Skill(int art,int windup,int cooldown) {
+            this.art=art;
+            this.windup=windup;
+            this.cooldown=cooldown;
+        }
+        public boolean ranged() { return this==BLAST || this==ARC || this==FIRE || this==FROST; }
     }
 
-    /** The caller supplies the visible windup and commits aim once the warning begins. */
-    public static void warn(CrownMotherEntity boss, Skill skill, Vec3 origin, Vec3 direction) {
-        if (!(boss.level() instanceof ServerLevel level) || !boss.activeEncounter()) return;
-        Vec3 forward = direction.normalize();
-        // Reuse the sigil's own sound/color; use small, clipped aiming tracers rather
-        // than a premature full-size impact. No warning ever touches a target.
-        Sigils.fx(boss, skill.art, 1, 1, origin, forward);
-        if (skill == Skill.GRACE || skill == Skill.ROAR) return;
-        double range = skill == Skill.FIRE ? 13 : skill == Skill.FROST ? 12 : 17;
-        Vec3 tip = clip(level, boss, origin, origin.add(forward.scale(range))).getLocation();
-        var spark = switch (skill) {
-            case BLAST -> ParticleTypes.FLAME;
-            case ARC -> ParticleTypes.END_ROD;
-            case FIRE -> ParticleTypes.SMALL_FLAME;
-            case FROST -> ParticleTypes.SNOWFLAKE;
-            default -> ParticleTypes.CRIT;
+    private static void sound(CrownMotherEntity boss, Vec3 point, SoundEvent voice, float volume, float pitch) {
+        boss.level().playSound(null,point.x,point.y,point.z,voice,SoundSource.HOSTILE,volume,pitch);
+    }
+
+    public static void warn(CrownMotherEntity boss,Skill skill,Vec3 mouth) {
+        var voice=switch(skill) {
+            case BITE -> SoundEvents.RAVAGER_ATTACK;
+            case BUFFET -> SoundEvents.ENDER_DRAGON_FLAP;
+            case BLAST -> SoundEvents.RESPAWN_ANCHOR_CHARGE;
+            case ARC -> SoundEvents.EVOKER_PREPARE_ATTACK;
+            case FIRE -> SoundEvents.BLAZE_AMBIENT;
+            case FROST -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case GRACE -> SoundEvents.BEACON_ACTIVATE;
+            case ROAR -> SoundEvents.ENDER_DRAGON_GROWL;
         };
-        Vec3 delta = tip.subtract(origin);
-        for (int i = 1; i < 10; i++) {
-            Vec3 p = origin.add(delta.scale(i / 10.0));
-            level.sendParticles(spark, p.x, p.y, p.z, 1, .055, .055, .055, 0);
-        }
+        sound(boss,mouth,voice,2.4f,skill==Skill.FROST?1.34f:.83f);
     }
 
-    /** Release the selected ability; continue ticking the returned effect on the logical server. */
-    public static Active release(CrownMotherEntity boss, Skill skill, Vec3 origin, Vec3 direction,
-                                 ServerPlayer chosenTarget) {
+    public static Active release(CrownMotherEntity boss,Skill skill,CrownPose rig,ServerPlayer target) {
         if (!(boss.level() instanceof ServerLevel level) || !boss.activeEncounter()) return null;
-        if (skill == Skill.GRACE) {
-            boss.heal(10);
-            Sigils.fx(boss, skill.art, 1, 1, boss.position().add(0, 1.1, 0), Vec3.ZERO);
+        Vec3 mouth=rig.mouth(), center=boss.position().add(0,1.1,0);
+        if (skill==Skill.BITE || skill==Skill.BUFFET) {
+            melee(level,boss,rig,skill==Skill.BITE);
             return null;
         }
-        if (skill == Skill.ROAR) {
-            Vec3 center = boss.position().add(0, 1.1, 0);
-            for (ServerPlayer p : level.players()) {
-                if (!boss.validVictim(p) || p.position().distanceToSqr(center) > 100 || !clear(level, boss, center, p)) continue;
-                effect(p, MobEffects.MOVEMENT_SLOWDOWN, 65, 1, boss);
-                effect(p, MobEffects.WEAKNESS, 75, 0, boss);
+        if (skill==Skill.GRACE || skill==Skill.ROAR) {
+            if (skill==Skill.GRACE) boss.heal(10);
+            else for (ServerPlayer p:level.players()) {
+                if (!boss.validVictim(p) || p.position().distanceToSqr(center)>100 || !clear(level,boss,center,p)) continue;
+                effect(p,MobEffects.MOVEMENT_SLOWDOWN,65,1,boss);
+                effect(p,MobEffects.WEAKNESS,75,0,boss);
             }
-            Sigils.fx(boss, skill.art, 1, 1, center, Vec3.ZERO);
+            Sigils.fx(boss,skill.art,1,1,center,Vec3.ZERO);
             return null;
         }
-        if (direction.lengthSqr() < 1E-8) return null;
-        level.playSound(null, boss.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.62f, 1.4f);
-        return new Active(skill, origin, direction.normalize(), chosenTarget);
+
+        Vec3 point=target.getBoundingBox().getCenter();
+        Vec3 direction=point.subtract(mouth).normalize();
+        var voice=switch(skill) {
+            case ARC -> SoundEvents.EVOKER_CAST_SPELL;
+            case FIRE -> SoundEvents.BLAZE_SHOOT;
+            case FROST -> SoundEvents.GLASS_BREAK;
+            default -> SoundEvents.ENDER_DRAGON_SHOOT;
+        };
+        sound(boss,mouth,voice,2.55f,skill==Skill.ARC?1.32f:.84f);
+        sound(boss,mouth,skill==Skill.FROST ? SoundEvents.POWDER_SNOW_BREAK : SoundEvents.FIRECHARGE_USE,1.65f,.67f);
+        Sigils.fx(boss,skill.art,1,6,mouth,direction);
+        return new Active(skill,mouth,point,target);
     }
 
-    private static HitResult clip(ServerLevel level, CrownMotherEntity boss, Vec3 from, Vec3 to) {
+    private static void melee(ServerLevel level,CrownMotherEntity boss,CrownPose rig,boolean bite) {
+        Vec3 from=bite ? rig.world(rig.neck[5].point()) : boss.position().add(0,1.45,0);
+        Vec3 mouth=rig.mouth();
+        Vec3 end=mouth.add(mouth.subtract(from).normalize().scale(.72));
+        if (bite) {
+            sound(boss,mouth,SoundEvents.PHANTOM_BITE,1.65f,.68f);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK,mouth.x,mouth.y,mouth.z,1,0,0,0,0);
+        } else {
+            sound(boss,from,SoundEvents.ENDER_DRAGON_FLAP,2.1f,.68f);
+            sound(boss,from,SoundEvents.PLAYER_ATTACK_SWEEP,1.6f,.63f);
+            Sigils.fx(boss,Art.ROAR,1,7,from,Vec3.ZERO);
+        }
+        for (ServerPlayer p:level.players()) {
+            if (!boss.validVictim(p) || !clear(level,boss,from,p)) continue;
+            if (bite) {
+                AABB box=p.getBoundingBox().inflate(.87,.75,.87);
+                if (!box.contains(from) && box.clip(from,end).isEmpty()) continue;
+            } else if (p.getBoundingBox().distanceToSqr(from)>7.3*7.3) continue;
+            if (p.hurt(level.damageSources().mobAttack(boss),bite?(float)boss.getAttributeValue(Attributes.ATTACK_DAMAGE):7)) {
+                shove(p,boss.position(),bite?.70:1.55);
+                level.sendParticles(ParticleTypes.CRIT,p.getX(),p.getY()+1,p.getZ(),9,.32,.28,.32,.14);
+            }
+        }
+    }
+
+    private static void shove(ServerPlayer p,Vec3 from,double strength) {
+        p.knockback(strength,from.x-p.getX(),from.z-p.getZ());
+        p.hurtMarked=true;
+    }
+
+    private static BlockHitResult clip(ServerLevel level, CrownMotherEntity boss, Vec3 from, Vec3 to) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
     }
 
@@ -90,88 +138,99 @@ public final class CrownBossSpells {
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true), boss);
     }
 
+    private static final ResourceKey<DamageType> ARC_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath("drakebond","crown_magic"));
+
+    // An arena-safe explosion. The outward face normal prevents a block impact from
+    // starting its visibility tests on the wrong side of the contacted surface.
+    private static void explode(ServerLevel level,CrownMotherEntity boss,Vec3 center) {
+        double radius=4.5;
+        sound(boss,center,SoundEvents.GENERIC_EXPLODE,2.6f,.87f);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,center.x,center.y,center.z,1,0,0,0,0);
+        Sigils.fx(boss,Art.BLAST,1,7,center,Vec3.ZERO);
+        for (ServerPlayer p:level.players()) {
+            if (!boss.validVictim(p)) continue;
+            double distance=Math.sqrt(p.getBoundingBox().distanceToSqr(center));
+            if (distance>radius || !clear(level,boss,center,p)) continue;
+            float damage=(float)(11*(1-.65*distance/radius));
+            if (p.hurt(level.damageSources().explosion(boss,boss),damage))
+                shove(p,center,.95-.6*distance/radius);
+        }
+    }
+
     public static final class Active {
         private final Skill skill;
-        private final Vec3 origin;
-        private final Vec3 forward;
+        private final Vec3 aimPoint;
         private final ServerPlayer target;
-        private final Set<Integer> hitByBreath = new HashSet<>();
+        private final Set<Integer> hitByBreath=new HashSet<>();
         private Vec3 pos;
-        private Vec3 heading;
+        private final Vec3 direction;
         private double traveled;
         private int age;
 
-        private Active(Skill skill, Vec3 origin, Vec3 forward, ServerPlayer target) {
-            this.skill = skill;
-            this.origin = origin;
-            this.forward = forward;
-            this.target = target;
-            this.pos = origin;
-            this.heading = forward;
+        private Active(Skill skill,Vec3 origin,Vec3 point,ServerPlayer target) {
+            this.skill=skill;
+            aimPoint=point;
+            this.target=target;
+            pos=origin;
+            direction=point.subtract(origin).normalize();
         }
 
-        /** True only while this cast should remain queued; never touches unloaded chunks intentionally. */
         public boolean tick(CrownMotherEntity boss) {
-            if (!(boss.level() instanceof ServerLevel level) || !boss.isAlive() || !boss.activeEncounter()) return false;
+            if (!(boss.level() instanceof ServerLevel level) || !boss.activeEncounter()) return false;
             age++;
-            return skill == Skill.FIRE || skill == Skill.FROST ? breathe(level, boss) : fly(level, boss);
+            return skill==Skill.FIRE || skill==Skill.FROST ? breathe(level,boss) : fly(level,boss);
         }
 
-        private boolean fly(ServerLevel level, CrownMotherEntity boss) {
-            boolean blast = skill == Skill.BLAST;
-            double range = blast ? 35 : 29;
-            double step = Math.min(range - traveled, blast ? 1.18 : .90);
-            if (step < 1e-5 || age > 44) return false;
-            if (!blast && target != null && target.level() == level && boss.validVictim(target)
-                    && clear(level, boss, pos, target)) {
-                Vec3 toward = target.getBoundingBox().getCenter().subtract(pos).normalize();
-                Vec3 turn = heading.scale(.91).add(toward.scale(.09));
-                if (turn.lengthSqr() > 1e-6) heading = turn.normalize();
-            }
-            Vec3 next = pos.add(heading.scale(step));
-            BlockPos block = BlockPos.containing(next);
-            if (!level.getChunkSource().hasChunk(block.getX() >> 4, block.getZ() >> 4)) return false;
-            HitResult wall = clip(level, boss, pos, next);
-            Vec3 end = wall.getLocation();
-            double closest = pos.distanceToSqr(end) + 1e-8;
-            ServerPlayer direct = null;
-            for (ServerPlayer p : level.players()) {
-                if (!boss.validVictim(p)) continue;
-                AABB box = p.getBoundingBox().inflate(blast ? .26 : .18);
+        private boolean fly(ServerLevel level,CrownMotherEntity boss) {
+            boolean blast=skill==Skill.BLAST;
+            if (!blast && (!boss.validVictim(target) || age>96)) return false;
+            // Seek the live centre every tick and clamp the last step. The arc can
+            // neither orbit a player at point-blank range nor transfer to a bystander.
+            // Fuse at the locked point if the player sidesteps. A shallow missed shot
+            // should not travel another ten blocks behind them before hitting the floor.
+            double remaining=blast ? aimPoint.distanceTo(pos) : 0;
+            Vec3 delta=blast ? direction.scale(Math.min(1.3,remaining))
+                    : target.getBoundingBox().getCenter().subtract(pos);
+            if (!blast && delta.length()>1.12) delta=delta.normalize().scale(1.12);
+            Vec3 next=pos.add(delta);
+            if (!level.hasChunkAt(BlockPos.containing(next))) return false;
+            BlockHitResult wall=clip(level,boss,pos,next);
+            Vec3 end=wall.getLocation();
+            ServerPlayer direct=null;
+            for (ServerPlayer p:level.players()) {
+                if ((!blast && p!=target) || !boss.validVictim(p)) continue;
+                AABB box=p.getBoundingBox().inflate(blast?.32:.20);
                 if (box.contains(pos)) {
-                    direct = p;
-                    end = pos;
+                    direct=p;
+                    end=pos;
                     break;
                 }
-                var cross = box.clip(pos, end);
-                if (cross.isPresent() && pos.distanceToSqr(cross.get()) < closest) {
-                    direct = p;
-                    end = cross.get();
-                    closest = pos.distanceToSqr(end);
+                var cross=box.clip(pos,end);
+                if (cross.isPresent()) {
+                    direct=p;
+                    end=cross.get();
                 }
             }
-            Sigils.fx(boss, skill.art, 1, 2, pos, end.subtract(pos));
-            traveled += step;
-            pos = end;
-            if (direct == null && wall.getType() == HitResult.Type.MISS && traveled < range) return true;
+            Sigils.fx(boss,skill.art,1,2,pos,end.subtract(pos));
+            traveled+=delta.length();
+            pos=end;
+            boolean blocked=direct==null && wall.getType()!=HitResult.Type.MISS;
+            if (direct==null && !blocked && (!blast || remaining>1.3 && traveled<42)) return true;
+            if (blocked) pos=pos.add(Vec3.atLowerCornerOf(wall.getDirection().getNormal()).scale(.10));
             if (blast) {
-                // Visual impact and an entity-only damage pulse. Offset away from the contacted face
-                // for visibility rays, so players on the opposite side of the wall remain protected.
-                Vec3 center = end.subtract(heading.scale(.06));
-                for (ServerPlayer p : level.players()) {
-                    if (!boss.validVictim(p)) continue;
-                    double radius = 3.8;
-                    double distance = p.getBoundingBox().getCenter().distanceTo(center);
-                    if (distance > radius || !clear(level, boss, center, p)) continue;
-                    p.hurt(level.damageSources().mobAttack(boss), (float) (11 * (1 - .63 * distance / radius)));
+                explode(level,boss,pos);
+            } else {
+                if (direct!=null && clear(level,boss,pos,direct)) {
+                    DamageSource magic=new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                            .getHolderOrThrow(ARC_DAMAGE),boss,boss);
+                    if (direct.hurt(magic,7)) {
+                        effect(direct,MobEffects.POISON,55,0,boss);
+                        effect(direct,MobEffects.WEAKNESS,75,0,boss);
+                    }
                 }
-            } else if (direct != null && clear(level, boss, end.subtract(heading.scale(.07)), direct)) {
-                if (direct.hurt(level.damageSources().indirectMagic(boss, boss), 7)) {
-                    effect(direct, MobEffects.POISON, 55, 0, boss);
-                    effect(direct, MobEffects.WEAKNESS, 75, 0, boss);
-                }
+                Sigils.fx(boss,skill.art,1,3,pos,Vec3.ZERO);
             }
-            Sigils.fx(boss, skill.art, 1, 3, end, Vec3.ZERO);
             return false;
         }
 
@@ -179,9 +238,11 @@ public final class CrownBossSpells {
             boolean fire = skill == Skill.FIRE;
             int duration = fire ? 10 : 14;
             double range = fire ? 13 : 11.5;
-            // Fire is a stationary expanding cone. Ice sweeps left to right with a
-            // deliberately narrow band so stepping across the earlier section is safe.
-            Vec3 ray = fire ? forward : forward.yRot((float) Math.toRadians(-24 + 48.0 * (age - 1) / (duration - 1)));
+            Vec3 origin=boss.rig().mouth();
+            if (clip(level,boss,boss.rig().world(boss.rig().head.point()),origin).getType()!=HitResult.Type.MISS)
+                return false;
+            Vec3 ray=aimPoint.subtract(origin).normalize();
+            if (!fire) ray=ray.yRot(-CrownPose.frostYaw(age));
             double growth = fire ? Math.min(1, age / 4.0) : 1;
             Vec3 end = clip(level, boss, origin, origin.add(ray.scale(range * growth))).getLocation();
             double length = origin.distanceTo(end);
@@ -190,7 +251,7 @@ public final class CrownBossSpells {
                 if (!boss.validVictim(p) || hitByBreath.contains(p.getId())) continue;
                 AABB box = p.getBoundingBox();
                 double along = box.getCenter().subtract(origin).dot(ray);
-                if (along < .12 || along > length + .3) continue;
+                if (along < -.35 || along > length + .3) continue;
                 double spread = fire ? .43 + 1.68 * along / range : .55 + .75 * along / range;
                 if (box.distanceToSqr(origin.add(ray.scale(Math.min(length, along)))) > spread * spread
                         || !clear(level, boss, origin, p)) continue;

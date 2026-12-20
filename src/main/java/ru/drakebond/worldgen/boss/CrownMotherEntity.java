@@ -39,13 +39,19 @@ import ru.drakebond.legacy.dragon.breed.BreedRegistry;
 import ru.drakebond.legacy.dragon.breed.DragonBreed;
 
 import java.util.Arrays;
+import java.util.ArrayList;
+import org.joml.Vector3f;
 
 public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
     private static final float MAX_HEALTH=164;
     private static final int GROUND_TIME=142, AIR_TIME=206, ABANDON=180;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Boolean> TELEGRAPH = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> STRIKE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Vector3f> FOCUS = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> BODY = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.FLOAT);
+    private static final double STANDOFF=11.6;
     private static final Skill[] SKILLS=Skill.values();
     // Clockwise oval stays well inside the hooked ribs. The south part never descends over the altar.
     private static final double ORBIT_X=17, ORBIT_Z=14;
@@ -57,11 +63,14 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private double angle;
     private Vec3 landing;
     @Nullable private Skill winding;
-    @Nullable private CrownBossSpells.Active activeSpell;
+    private final ArrayList<CrownBossSpells.Active> spells=new ArrayList<>();
+    private final CrownPart[] parts;
+    private CrownPose rig;
+    private long poseTime;
+    private Vec3 focus=new Vec3(0,0,16), lastFocus=focus;
+    private float sit=1,lastSit=1,air,lastAir;
+    @Nullable private Vec3 breathPoint;
     @Nullable private ServerPlayer attackTarget;
-    private Vec3 aim=Vec3.ZERO;
-    private int windup;
-    private boolean biting;
     @Nullable private java.util.UUID lastAttacker;
     private long lastAttackedTick;
 
@@ -69,6 +78,9 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         super(type, level);
         setPersistenceRequired();
         setNoGravity(true);
+        parts=CrownPart.create(this);
+        // Reserve a contiguous id range as Forge does for the Ender Dragon.
+        setId(ENTITY_COUNTER.getAndAdd(parts.length+1)+1);
         xpReward=100;
         bar.setVisible(false);
     }
@@ -86,7 +98,10 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(MODE,DORMANT);
-        entityData.define(TELEGRAPH,false);
+        entityData.define(ACTION,-1);
+        entityData.define(STRIKE,0L);
+        entityData.define(FOCUS,new Vector3f(0,0,16));
+        entityData.define(BODY,180f);
     }
 
     public void bindCrown(BlockPos anchor) {
@@ -108,7 +123,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         if (health!=null && health.getBaseValue()!=MAX_HEALTH) health.setBaseValue(MAX_HEALTH);
     }
 
-    @Override public float getScale() { return 1.5f; }
+    @Override public float getScale() { return CrownPose.SCALE; }
     @Override protected Component getTypeName() { return Component.translatable("entity.drakebond.crown_mother"); }
     @Override public boolean isSaddleable() { return false; }
     @Override public boolean canBeLeashed(Player player) { return false; }
@@ -124,7 +139,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     public boolean isMotherFlying() { int s=mode();return s==ASCEND||s==AIR||s==DESCEND||s==RETURN; }
     @Override public boolean shouldFly() { return isMotherFlying(); }
     @Override public boolean isFlying() { return isMotherFlying(); }
-    public boolean isTelegraphing() { return entityData.get(TELEGRAPH); }
+    public boolean isTelegraphing() { return action()!=null && untilImpact()>0; }
     public boolean activeEncounter() { return isAlive()&&arena!=null&&!isDormant()&&mode()!=RETURN; }
 
     private void setMode(int s) {
@@ -152,9 +167,72 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
                 .getType()==HitResult.Type.MISS;
     }
 
-    private boolean sees(ServerPlayer p) { return clear(mouth(),p.getBoundingBox().getCenter()); }
-    private Vec3 mouth() {
-        return position().add(0,isInSittingPose()?2.45:3.05,0);
+    @Override public boolean isMultipartEntity() { return true; }
+    @Override public net.minecraftforge.entity.PartEntity<?>[] getParts() { return parts; }
+
+    @Override public void setId(int id) {
+        super.setId(id);
+        if (parts!=null) for (int i=0;i<parts.length;i++) parts[i].setId(id+i+1);
+    }
+
+    public float untilImpact() { return entityData.get(STRIKE)-level().getGameTime(); }
+    @Nullable public Skill action() {
+        int id=entityData.get(ACTION);
+        return id<0 || id>=SKILLS.length ? null : SKILLS[id];
+    }
+
+    public CrownPose rig() { return rig; }
+    public float sittingBlend(float partial) { return Mth.lerp(partial,lastSit,sit); }
+
+    public CrownPose pose(float partial) {
+        // ClientLevel advances its clock between entity ticks and rendering. Sample
+        // the flap at the same instant as the interpolated part boxes.
+        float timeLeft=(entityData.get(STRIKE)-poseTime)+1-partial;
+        float phase=(float)((poseTime%36000+partial-1)*(2*Math.PI/28.8));
+        return new CrownPose(getPosition(partial),Mth.rotLerp(partial,yBodyRotO,yBodyRot),
+                lastFocus.lerp(focus,partial),sittingBlend(partial),
+                Mth.lerp(partial,lastAir,air),phase,action(),timeLeft);
+    }
+
+    private void updatePose() {
+        poseTime=level().getGameTime();
+        lastSit=sit; lastAir=air; lastFocus=focus;
+        sit=Mth.approach(sit,isDormant()?1:0,.085f);
+        air=Mth.approach(air,isMotherFlying()?1:0,.1f);
+        var f=entityData.get(FOCUS);
+        focus=new Vec3(f.x,f.y,f.z);
+        rig=pose(1);
+        for (CrownPart part:parts) part.follow(rig);
+    }
+
+    /** Rotation of the torso follows travel on the orbit. Track the target independently from the shoulders. */
+    private void steer(@Nullable ServerPlayer player) {
+        Vec3 movement=getDeltaMovement();
+        float yaw=getYRot();
+        if (isMotherFlying() && movement.horizontalDistanceSqr()>.002) {
+            yaw=Mth.approachDegrees(yaw,bearing(movement),8);
+        } else if (player!=null && !isMotherFlying()) {
+            yaw=Mth.approachDegrees(yaw,bearing(player.position().subtract(position())),12);
+        }
+        setYRot(yaw);
+        Vec3 shoulder=position().add(new Vec3(0,3.19,3).yRot(-yaw*Mth.DEG_TO_RAD));
+        Vec3 point=player==null ? shoulder.add(Vec3.directionFromRotation(0,yaw).scale(14))
+                : player.getBoundingBox().getCenter();
+        if (breathPoint!=null) point=breathPoint;
+        Vec3 delta=point.subtract(shoulder);
+        float relative=Mth.clamp(Mth.wrapDegrees(bearing(delta)-yaw),-119,119);
+        float pitch=(float)Math.atan2(-delta.y,delta.horizontalDistance());
+        float turn=Mth.approach((float)focus.x,relative*Mth.DEG_TO_RAD,.235f);
+        float nod=Mth.approach((float)focus.y,Mth.clamp(pitch,-.85f,1.20f),.14f);
+        entityData.set(FOCUS,new Vector3f(turn,nod,(float)Mth.clamp(delta.length(),3,70)));
+        setYHeadRot(yaw+turn*Mth.RAD_TO_DEG);
+    }
+
+    private static float bearing(Vec3 v) { return (float)Math.toDegrees(Math.atan2(-v.x,v.z)); }
+
+    private boolean sees(ServerPlayer p) {
+        Vec3 start=position().add(0,isDormant()?2.45:3.05,0);
+        return clear(start,p.getBoundingBox().getCenter()) || clear(start,p.getEyePosition());
     }
 
     private ServerPlayer findPlayer(ServerLevel level, boolean requireSight) {
@@ -168,6 +246,12 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         return best;
     }
 
+    // At one position update per tick, vanilla three-step interpolation can continually
+    // replace an unfinished turn with a position-only packet. Interpolate at render time.
+    @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport) {
+        super.lerpTo(x,y,z,yaw,pitch,1,teleport);
+    }
+
     @Override public void tick() {
         if (level() instanceof ServerLevel server && isAlive()) {
             installBreed();
@@ -175,6 +259,13 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             else setDeltaMovement(Vec3.ZERO);
         }
         super.tick();
+        if (level().isClientSide) {
+            float yaw=entityData.get(BODY);
+            setYRot(yaw);
+            yBodyRot=yaw;
+        } else entityData.set(BODY,yBodyRot);
+        updatePose();
+        if (level() instanceof ServerLevel server && isAlive() && arena!=null) attacks(server);
     }
 
     @Override public void travel(Vec3 ignored) {
@@ -194,12 +285,13 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         ServerPlayer p=findPlayer(level,s==DORMANT||s==RETURN);
         if (s==DORMANT) {
             drift(c,.18,.15);
+            steer(null);
             if (p!=null) {
                 setMode(WAKE);
                 bar.setVisible(true);
                 attackWait=30;
                 emptyTicks=0;
-                look(p.getEyePosition());
+                steer(p);
                 level.playSound(null,blockPosition(),SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,1.35f,.86f);
                 level.sendParticles(ParticleTypes.ASH,getX(),getY()+1.1,getZ(),24,1.5,.9,1.5,.035);
             }
@@ -215,6 +307,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             Vec3 up=c.add(0,7,0);
             Vec3 to=Math.hypot(getX()-c.x,getZ()-c.z)>1.1?up:c;
             drift(to,.43,.27);
+            steer(null);
             if (position().distanceToSqr(c)<.29 || ++phaseTime>155) {
                 if (level.noCollision(this,getBoundingBox().move(c.subtract(position())))) setPos(c);
                 setHealth(getMaxHealth());
@@ -234,15 +327,10 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         } else {
             emptyTicks=0;
         }
-        if (p!=null) look(p.getEyePosition());
-        if (activeSpell!=null&&!activeSpell.tick(this)) activeSpell=null;
-        handleWindup(level);
-        if (attackWait>0) attackWait--;
-
         switch (s) {
             case WAKE -> {
                 drift(c,.17,.13);
-                if (phaseTime>=37) setMode(ASCEND);
+                if (phaseTime>=37 && winding==null) setMode(ASCEND);
             }
             case ASCEND -> {
                 drift(c.add(Math.cos(angle)*2.8,11,Math.sin(angle)*2.8),.37,.30);
@@ -251,12 +339,13 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             case AIR -> {
                 angle+=.0205;
                 Vec3 dest=c.add(Math.cos(angle)*ORBIT_X,10.4+Math.sin(angle*1.6)*2.2,Math.sin(angle)*ORBIT_Z);
-                drift(dest,winding==null?.55:.29,.23);
-                if (p!=null&&attackWait==0&&windup==0&&phaseTime>19&&phaseTime<AIR_TIME-28) choose(p,false);
-                if (phaseTime>=AIR_TIME+(getHealthFraction()<.45?15:0)&&windup==0) setMode(DESCEND);
+                drift(dest,.55,.23);
+                if (phaseTime>=AIR_TIME+(getHealthFraction()<.45?15:0)&&winding==null) setMode(DESCEND);
             }
             case DESCEND -> {
-                if (landing==null) landing=groundPoint(p,c);
+                if (landing==null || (p!=null && phaseTime<80 && phaseTime%6==0
+                        && landing.subtract(p.position()).horizontalDistance()<8.5))
+                    landing=groundPoint(p,c);
                 Vec3 approach=landing.add(0,4.0,0);
                 double horiz=Math.hypot(getX()-landing.x,getZ()-landing.z);
                 drift(horiz>1.45?approach:landing,.48,.29);
@@ -270,12 +359,20 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             }
             case LAND -> {
                 Vec3 walk=p==null?c:chasePoint(p,c);
-                if (windup>0) walk=position();
-                drift(walk,.32,.11);
-                if (p!=null&&attackWait==0&&windup==0&&phaseTime<GROUND_TIME-30) choose(p,true);
-                if (phaseTime>=GROUND_TIME&&windup==0) setMode(ASCEND);
+                boolean crowded=p!=null && position().subtract(p.position()).horizontalDistance()<8.35;
+                if (!crowded && (winding!=null || breathPoint!=null)) walk=position();
+                boolean lunging=winding==Skill.BITE && p!=null && untilImpact()<=5 && distanceToSqr(p)>8.95*8.95;
+                if (lunging) {
+                    Vec3 lunge=position().add(Vec3.directionFromRotation(0,getYRot()).scale(.55));
+                    Vec3 step=safeGround(lunge,c);
+                    if (step!=null) walk=step;
+                }
+                double speed=lunging?.55:winding==Skill.BUFFET?.09:crowded?.36:.29;
+                drift(walk,speed,.11);
+                if (phaseTime>=GROUND_TIME&&winding==null) setMode(ASCEND);
             }
         }
+        steer(attackTarget!=null && validVictim(attackTarget)?attackTarget:p);
         // External block placement or portals must never drag a live encounter out of the ring.
         if (Math.hypot(getX()-c.x,getZ()-c.z)>30||getY()>c.y+21||getY()<c.y-5) {
             clearAttack();
@@ -285,21 +382,39 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     }
 
     private Vec3 groundPoint(@Nullable ServerPlayer p,Vec3 c) {
-        return p==null?c:safeGround(p.position(),c);
+        if (p==null) return c;
+        // Approach from our current side, then try alternate arcs at the arena boundary.
+        Vec3 away=position().subtract(p.position()).multiply(1,0,1);
+        if (away.horizontalDistanceSqr()<.01) away=Vec3.directionFromRotation(0,getYRot()).reverse();
+        Vec3 best=c;
+        double score=Double.MAX_VALUE;
+        for (int i=0;i<12;i++) {
+            Vec3 offset=away.normalize().yRot(i*Mth.PI/6).scale(STANDOFF);
+            Vec3 dest=safeGround(p.position().add(offset),c);
+            if (dest==null) continue;
+            double error=Math.abs(dest.subtract(p.position()).horizontalDistance()-STANDOFF);
+            double cost=error*5+dest.subtract(position()).horizontalDistance();
+            if (cost<score) { score=cost; best=dest; }
+        }
+        return best;
     }
 
     private Vec3 chasePoint(ServerPlayer p,Vec3 c) {
-        Vec3 fromPlayer=new Vec3(getX()-p.getX(),0,getZ()-p.getZ());
-        if (fromPlayer.lengthSqr()<12) return position();
-        return safeGround(p.position().add(fromPlayer.normalize().scale(3.35)),c);
+        Vec3 away=position().subtract(p.position()).multiply(1,0,1);
+        double distance=away.length();
+        if (distance<.01) away=Vec3.directionFromRotation(0,getYRot()).reverse();
+        if (distance>STANDOFF-.4 && distance<STANDOFF+.4) return position();
+        if (distance<STANDOFF) return groundPoint(p,c);
+        Vec3 dest=safeGround(p.position().add(away.normalize().scale(STANDOFF)),c);
+        return dest!=null ? dest : position();
     }
 
-    private Vec3 safeGround(Vec3 target,Vec3 c) {
+    @Nullable private Vec3 safeGround(Vec3 target,Vec3 c) {
         double x=Mth.clamp(target.x-c.x,-17.0,17.0);
         double z=Mth.clamp(target.z-c.z,-10.5,8.0);
         Vec3 result=c.add(x,0,z);
         var standing=getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(result);
-        return level().noCollision(this,standing)?result:c;
+        return level().noCollision(this,standing)?result:null;
     }
 
     private void drift(Vec3 goal,double horizontal,double vertical) {
@@ -312,90 +427,128 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         setDeltaMovement(step);
     }
 
-    private void look(Vec3 target) {
-        Vec3 to=target.subtract(mouth());
-        if (to.horizontalDistanceSqr()<.004) return;
-        float yaw=(float)Math.toDegrees(Math.atan2(-to.x,to.z));
-        setYRot(Mth.approachDegrees(getYRot(),yaw,8.0f));
-        setYBodyRot(Mth.approachDegrees(yBodyRot,yaw,9.0f));
-        setYHeadRot(Mth.approachDegrees(getYHeadRot(),yaw,15.0f));
-        setXRot(Mth.clamp((float)-Math.toDegrees(Math.atan2(to.y,to.horizontalDistance())),-45,45));
+    private void attacks(ServerLevel level) {
+        if (!activeEncounter()) return;
+        ServerPlayer p=findPlayer(level,false);
+        if (p==null) return;
+        if (attackWait>0) attackWait--;
+        spells.removeIf(cast -> !cast.tick(this));
+        if (untilImpact()<-18) {
+            breathPoint=null;
+            if (action()!=null) entityData.set(ACTION,-1);
+        }
+
+        double gap=p.position().subtract(position()).horizontalDistance();
+        boolean grounded=mode()==LAND || mode()==WAKE || (mode()==DESCEND && getY()-home().y<2);
+        // Never allow camping below the chest, even during a ranged windup or a landing.
+        if (grounded && gap<6.4 && Math.abs(p.getY()-getY())<4 && sees(p)
+                && winding!=Skill.BUFFET && ready[Skill.BUFFET.ordinal()]<=tickCount) {
+            begin(Skill.BUFFET,p);
+            return;
+        }
+        if (winding!=null) {
+            if (attackTarget==null || !validVictim(attackTarget)) {
+                cancelWindup();
+                attackWait=6;
+                return;
+            }
+            if (untilImpact()<=0) release(level,attackTarget);
+            return;
+        }
+        if (attackWait>0 || !sees(p)) return;
+        if (mode()==LAND && phaseTime<GROUND_TIME-12) {
+            if (gap>=6.4 && gap<=STANDOFF+.4 && Math.abs(p.getY()-getY())<3.2 &&
+                    ready[Skill.BITE.ordinal()]<=tickCount && facing(p,55) && canReachBite(p,gap)) {
+                begin(Skill.BITE,p);
+                return;
+            }
+            if (phaseTime<GROUND_TIME-32) choose(p,true);
+        } else if (mode()==AIR && phaseTime>16 && phaseTime<AIR_TIME-28) choose(p,false);
+    }
+
+    private boolean canReachBite(ServerPlayer p,double gap) {
+        if (gap<=9.4) return true;
+        Vec3 toward=p.position().subtract(position()).multiply(1,0,1).normalize();
+        Vec3 end=safeGround(position().add(toward.scale(3.3)),home());
+        return end!=null && end.subtract(p.position()).horizontalDistance()<=9.4;
+    }
+
+    private boolean facing(ServerPlayer p,float limit) {
+        return Math.abs(Mth.wrapDegrees(bearing(p.position().subtract(position()))-getYRot()))<=limit;
     }
 
     private void choose(ServerPlayer p,boolean ground) {
-        double distance=mouth().distanceTo(p.getBoundingBox().getCenter());
-        if (ground&&sees(p)&&distance<5.0&&(wrap+uses[Skill.ROAR.ordinal()])%3!=1
-                &&ready[Skill.ROAR.ordinal()]>tickCount) {
-            prepareBite(p);
-            return;
-        }
-
+        Vec3 to=p.getBoundingBox().getCenter().subtract(rig.mouth());
+        double distance=to.length();
+        double bodyDistance=position().distanceTo(p.position());
+        boolean aimed=facing(p,114) && distance>1.3 && clear(rig.mouth(),p.getBoundingBox().getCenter());
         Skill best=null;
         int score=Integer.MAX_VALUE;
         for (Skill sk:SKILLS) {
             int index=sk.ordinal();
             if (ready[index]>tickCount) continue;
             boolean usable=switch(sk) {
-                case BLAST -> distance>=8 && distance<=35;
-                case ARC -> distance>=6 && distance<=29;
-                case FIRE -> distance<=13;
-                case FROST -> distance<=11.5;
-                case ROAR -> ground&&distance<=10;
-                case GRACE -> ground&&getHealthFraction()<.60&&uses[index]<2;
+                case BLAST -> aimed && distance>=5 && distance<=38;
+                case ARC -> aimed && distance>=4 && distance<=34;
+                case FIRE -> aimed && distance<=13;
+                case FROST -> aimed && distance<=11.5;
+                case ROAR -> ground && bodyDistance<=10;
+                case GRACE -> ground && getHealthFraction()<.60 && uses[index]<2;
+                case BITE, BUFFET -> false;
             };
-            if (!usable || (sk!=Skill.GRACE&&!sees(p))) continue;
+            if (!usable) continue;
             int value=uses[index]*10+(index+wrap)%SKILLS.length;
-            if (ground&&sk==Skill.ROAR) value-=3;
+            if (sk==Skill.ROAR) value-=3;
             if (sk==Skill.GRACE) value-=5;
             if (value<score) {score=value;best=sk;}
         }
-        if (best==null) {
-            if (ground&&distance<5.0&&sees(p)) prepareBite(p);
-            return;
-        }
-
-        winding=best;
-        attackTarget=p;
-        aim=p.getBoundingBox().getCenter().subtract(mouth()).normalize();
-        windup=switch(best){case BLAST -> 27;case ARC -> 23;case ROAR -> 26;case FIRE,FROST -> 24;case GRACE -> 37;};
-        entityData.set(TELEGRAPH,true);
-        CrownBossSpells.warn(this,best,mouth(),aim);
+        if (best!=null) begin(best,p);
     }
 
-    private void prepareBite(ServerPlayer p) {
-        biting=true;
+    private void begin(Skill skill, ServerPlayer p) {
+        winding=skill;
         attackTarget=p;
-        windup=15;
-        entityData.set(TELEGRAPH,true);
-        level().playSound(null,blockPosition(),SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,.6f,1.24f);
+        breathPoint=null;
+        entityData.set(ACTION,skill.ordinal());
+        entityData.set(STRIKE,level().getGameTime()+skill.windup);
+        CrownBossSpells.warn(this,skill,rig.mouth());
     }
 
-    private void handleWindup(ServerLevel level) {
-        if (windup<=0) return;
-        ServerPlayer p=attackTarget;
-        if (p==null||!validVictim(p)) {clearAttack();attackWait=15;return;}
-        if (windup>10 && winding==Skill.ARC) aim=p.getBoundingBox().getCenter().subtract(mouth()).normalize();
-        if (--windup!=0) return;
-
-        if (biting) {
-            swing(InteractionHand.MAIN_HAND);
-            if (distanceToSqr(p)<=25&&sees(p)) doHurtTarget(p);
-            attackWait=30;
-        } else if (winding!=null) {
-            Skill sk=winding;
-            int i=sk.ordinal();
-            uses[i]++;
-            ready[i]=tickCount+switch(sk){case BLAST -> 137;case ARC -> 114;case ROAR -> 150;case FIRE,FROST -> 110;case GRACE -> 540;};
-            activeSpell=CrownBossSpells.release(this,sk,mouth(),aim,p);
-            attackWait=getHealthFraction()<.40?27:33;
+    private void release(ServerLevel level,ServerPlayer target) {
+        Skill sk=winding;
+        winding=null;
+        attackTarget=null;
+        Vec3 from=rig.mouth();
+        Vec3 point=target.getBoundingBox().getCenter();
+        if (sk.ranged()) {
+            // Complete the shot from the moving jaw, not the location where the windup began.
+            Vec3 head=rig.world(rig.head.point());
+            if (!clear(head,from) || !clear(position().add(0,3,0),head)
+                    || from.subtract(head).normalize().dot(point.subtract(from).normalize())<.18) {
+                cancelWindup();
+                attackWait=6;
+                return;
+            }
         }
-        winding=null;biting=false;attackTarget=null;
-        entityData.set(TELEGRAPH,false);
+        int i=sk.ordinal();
+        uses[i]++;
+        ready[i]=tickCount+sk.cooldown;
+        attackWait=sk==Skill.BITE || sk==Skill.BUFFET ? 17 : getHealthFraction()<.40?22:27;
+        if (sk==Skill.FIRE || sk==Skill.FROST) breathPoint=point;
+        var spell=CrownBossSpells.release(this,sk,rig,target);
+        if (spell!=null) spells.add(spell);
+    }
+
+    private void cancelWindup() {
+        winding=null;
+        attackTarget=null;
+        breathPoint=null;
+        entityData.set(ACTION,-1);
     }
 
     private void clearAttack() {
-        winding=null;activeSpell=null;attackTarget=null;windup=0;biting=false;
-        entityData.set(TELEGRAPH,false);
+        cancelWindup();
+        spells.clear();
     }
 
     @Nullable private static ServerPlayer attacker(Entity source) {
@@ -460,6 +613,8 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         wrap=Mth.clamp(nbt.getInt("MotherRound"),0,100000);
         int[] previous=nbt.getIntArray("MotherUses");
         for (int i=0;i<uses.length&&i<previous.length;i++) uses[i]=Mth.clamp(previous[i],0,1000);
+        sit=lastSit=isDormant()?1:0;
+        air=lastAir=isMotherFlying()?1:0;
         attackWait=28; clearAttack();
         bar.setVisible(activeEncounter());
     }

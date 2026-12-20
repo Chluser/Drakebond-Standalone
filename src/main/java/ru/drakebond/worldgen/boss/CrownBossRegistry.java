@@ -14,7 +14,7 @@ public final class CrownBossRegistry {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Drakebond.ID);
     public static final RegistryObject<EntityType<CrownMotherEntity>> MOTHER = ENTITIES.register("crown_mother",
             () -> EntityType.Builder.<CrownMotherEntity>of(CrownMotherEntity::new, MobCategory.MONSTER)
-                    .sized(4.125f, 4.125f).clientTrackingRange(12).updateInterval(2)
+                    .sized(4.125f, 4.125f).clientTrackingRange(12).updateInterval(1)
                     .build("drakebond:crown_mother"));
 
     private CrownBossRegistry() {}

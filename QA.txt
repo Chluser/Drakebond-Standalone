@@ -4,7 +4,7 @@ CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/drag
 
 Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.0.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.1.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
@@ -21,3 +21,9 @@ R6 actual Forge 47.4.20 QA, normal world seed 2193118321:
 - Spectator, Creative, high Survival and Survival behind the existing plinth did not trigger awakening. A Survival player walked from outside into the arena and did trigger it. Observed real flight to y=77.83 and the return to y=67.
 - Verified all six casts, including +10 HP self-heal. Regular Survival arrows during flight and sword hits on the ground both caused actual HP loss. The real final sword hit awarded Heir to the Black Crown. Test gear and camera/approach positioning were set from the console; damage and the egg interactions were normal player controls, not commands.
 - Right-click before the victory gave no item. After victory a normal click granted precisely one hatchable Nether egg, and a repeated click gave nothing. Normal placement/activation hatched one Nether Dragon with negative Age. Only default random ticking was accelerated 3 to 600 for the wait, then restored to 3; no hatch stages were injected.
+
+Drakebond 2.0.1 | Forge 47.4.20 integrated server | Black Crown test world
+- The external QA helper placed an unarmored Survival player in the arena and restored health each tick. The Mother chose her own opening attacks, flew, landed at 11.8 blocks, lunged and dealt 11 damage. Moving under her chest triggered a wing strike for 7.
+- Scripted follow-up casts isolated the effects. Fire dealt 8 plus burning, frost dealt 7 with slowdown. A 2.6 block sidestep took 7.35 splash damage. Repeating behind an obsidian barrier produced no damage event. The arc followed a 6 block lateral relocation and dealt 7 plus status effects.
+- All 32 parts resolved to their parent via the Forge part map. Tested separate damage on skull, neck, wing and tail. Checked in-game hitbox screenshots. An arrow aimed at the skull damaged the boss. A scripted sword hit on the head at 2 remaining HP unlocked the egg. The saved world passed check_black_crown_r6_save.py --expect victory.
+- This test used muted sound and a single player. It does not measure subjective audio balance or latency on a dedicated server. The helper is excluded from the gameplay JAR.

@@ -3,6 +3,8 @@ package ru.drakebond.legacy.client;
 import ru.drakebond.legacy.accessors.ModelPartAccess;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
+import ru.drakebond.worldgen.boss.CrownPose;
+import ru.drakebond.worldgen.boss.client.CrownBossClient;
 import ru.drakebond.legacy.util.CircularBuffer;
 import ru.drakebond.legacy.util.LerpedFloat;
 import net.minecraft.client.model.geom.ModelPart;
@@ -59,7 +61,7 @@ public class DragonAnimator
     // model flags
     private boolean onGround;
     private boolean openJaw;
-    private final LerpedFloat motherSleep = LerpedFloat.unit();
+
     private boolean wingsDown;
 
     // animation parameters
@@ -175,9 +177,20 @@ public class DragonAnimator
         cycleOfs *= Mth.clampedLerp(1, 0.5f, ground);
 
         // animate body parts
-        animHeadAndNeck(model);
-        animTail(model);
-        animWings(model);
+        if (dragon instanceof CrownMotherEntity mother) {
+            CrownPose pose = mother.pose(partialTicks);
+            applyCrownPose(model,pose);
+            float folded=ground;
+            ground=1-pose.wingSpread;
+            animWings(model);
+            ground=folded;
+            mirrorRotate(model.wingArms[0],model.wingArms[1],0,pose.armYaw,pose.armRoll);
+            mirrorRotate(model.wingForearms[0],model.wingForearms[1],0,-2*pose.armYaw,pose.foreRoll);
+        } else {
+            animHeadAndNeck(model);
+            animTail(model);
+            animWings(model);
+        }
         animLegs(model);
     }
 
@@ -252,11 +265,8 @@ public class DragonAnimator
         sitVal *= 0.95f;
         sitTimer.set(sitVal);
 
-        if (dragon instanceof CrownMotherEntity mother)
-        {
-            motherSleep.add(mother.isDormant() ? 0.075f : -0.10f);
-            jawTimer.add(mother.isTelegraphing() ? 0.15f : -0.11f);
-        }
+        if (dragon instanceof CrownMotherEntity mother && mother.isTelegraphing())
+            CrownBossClient.charge(mother);
 
         // TODO: find better attack animation method
 //        int ticksSinceLastAttack = dragon.getTicksSince
@@ -281,13 +291,37 @@ public class DragonAnimator
         pitchTrail.update(getModelPitch());
     }
 
+    private static void joint(ModelPart part, CrownPose.Joint joint) {
+        var p=joint.point();
+        part.setPos((float)p.x,(float)p.y,(float)p.z);
+        part.setRotation(joint.pitch(),joint.yaw(),0);
+    }
+
+    private static void applyCrownPose(DragonModel model,CrownPose pose) {
+        for (int i=0;i<pose.neck.length;i++) {
+            joint(model.neck,pose.neck[i]);
+            float v=Mth.lerp((i+1f)/pose.neck.length,1.6f,1);
+            ((ModelPartAccess)(Object)model.neck).setRenderScale(v,v,.6f);
+            model.neckScale.visible=i==0 || i%2!=0;
+            model.neckProxy[i].update();
+        }
+        joint(model.head,pose.head);
+        model.head.zRot=pose.roll;
+        model.jaw.xRot=pose.jaw;
+        for (int i=0;i<pose.tail.length;i++) {
+            joint(model.tail,pose.tail[i]);
+            float v=Mth.lerp((i+1f)/pose.tail.length,1.5f,.3f);
+            ((ModelPartAccess)(Object)model.tail).setRenderScale(v,v,v);
+            model.tailProxy[i].update();
+        }
+    }
+
     protected void animHeadAndNeck(DragonModel model)
     {
         model.neck.setPos(0, 14, -8);
         model.neck.setRotation(0, 0, 0);
 
         float health = dragon.getHealthFraction();
-        float sleep = dragon instanceof CrownMotherEntity ? motherSleep.get(partialTicks) : 0;
         float neckSize;
 
         for (int i = 0; i < model.neckProxy.length; i++)
@@ -310,10 +344,6 @@ public class DragonAnimator
             // use looking yaw
             model.neck.yRot = (float) Math.toRadians(lookYaw) * vertMulti * speed;
 
-            // The sleeping Mother lowers its existing neck rig; ordinary dragons have sleep=0.
-            model.neck.xRot += sleep * (0.25f + 0.34f * vertMulti);
-            model.neck.yRot *= 1 - 0.88f * sleep;
-
             // update scale
             float v = Mth.clampedLerp(1.6f, 1, vertMulti);
             ((ModelPartAccess) (Object) model.neck).setRenderScale(v, v, 0.6f);
@@ -332,7 +362,6 @@ public class DragonAnimator
         }
 
         model.head.xRot = (float) Math.toRadians(lookPitch) + (1 - speed);
-        model.head.xRot = Mth.lerp(sleep, model.head.xRot, 0.31f);
         model.head.yRot = model.neck.yRot;
         model.head.zRot = model.neck.zRot * 0.2f;
 
@@ -580,6 +609,7 @@ public class DragonAnimator
 
     public float getModelPitch(float pt)
     {
+        if (dragon instanceof CrownMotherEntity) return 0;
         float pitchMovingMax = 90;
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;
@@ -594,6 +624,7 @@ public class DragonAnimator
 
     public float getModelOffsetY()
     {
+        if (dragon instanceof CrownMotherEntity mother) return 1.5f - mother.sittingBlend(partialTicks)*.6f;
         return 1.5f + (-sit * 0.6f);
     }
 

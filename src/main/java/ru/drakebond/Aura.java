@@ -36,6 +36,7 @@ final class Aura {
         if(f.type()==4||f.type()==5){Rift.event(level,f);return;}
         var a=new Aura(level,f);
         if(f.type()==2){a.trail();return;}
+        if(f.type()==6){a.eject();return;}
         if(f.type()==3){
             a.sound(f.spell()==ARC?AMETHYST_BLOCK_RESONATE:FIRE_EXTINGUISH,.85f,.72f);
             a.burst(f.pos(),32,.36);a.ring(f.pos(),1.15,27,a.color,.08);return;
@@ -70,9 +71,34 @@ final class Aura {
             dot(type,mid.add(x*radius,0,z*radius),x*drift,.006,z*drift);
         }
     }
+    private void eject() {
+        if(world.getEntity(f.dragon()) instanceof ru.drakebond.worldgen.boss.CrownMotherEntity mother
+                && mother.rig()!=null) anchor=mother.rig().mouth();
+        Vec3 dir=f.vec().normalize();
+        Vec3 side=dir.cross(Math.abs(dir.y)>.94?new Vec3(1,0,0):new Vec3(0,1,0)).normalize();
+        Vec3 up=dir.cross(side);
+        for(int j=0;j<24;j++){
+            double angle=TAU*j/24.;
+            Vec3 radial=side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 p=anchor.add(radial.scale(.32));
+            Vec3 v=radial.scale(.14).add(dir.scale(.28));
+            world.addParticle(j%3==0?light:color,true,p.x,p.y,p.z,v.x,v.y,v.z);
+            if(j%2==0)dot(spark[i],p,v.x,v.y,v.z);
+        }
+        dot(FLASH,anchor,0,0,0);
+    }
     private boolean step(){
         int t=age++;
         if(f.type()==0)return ritual(t);
+        if(f.type()==7){
+            boolean blast=i==BLAST;
+            double radius=(blast?4.5:7.3)*(1-Math.pow(1-(t+1)/9.,2));
+            if(t==0 && blast)burst(anchor,28,.32);
+            Vec3 center=blast?anchor:anchor.add(0,-1.2,0);
+            ring(center,radius,32,blast?SMALL_FLAME:CLOUD,.035);
+            if(t%2==0)ring(center.add(0,.15,0),radius*.94,24,blast?color:light,.06);
+            return t<8;
+        }
         if(t==0){
             sound(voices[i],i==ROAR?.84f:.67f,i==ARC?1.39f:i==ROAR?.86f:1.04f);
             if(i==GRACE)sound(ALLAY_ITEM_GIVEN,.74f,1.15f);
