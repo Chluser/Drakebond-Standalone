@@ -21,7 +21,6 @@ import java.util.Objects;
  * Only the basalt hook and its hanging ornament may be broken, never the loot or floor. */
 final class CrownClaws {
     private static final int[][][] HOOKS=load();
-    static final int INTERVAL=34;
     static int count() { return HOOKS.length; }
 
     private static int[][][] load() {

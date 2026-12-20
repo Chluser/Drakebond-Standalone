@@ -4,7 +4,7 @@ CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/drag
 
 Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.6.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.7.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
@@ -49,3 +49,6 @@ Drakebond 2.0.6 | Crown of Ash | Forge 47.4.20 integrated server
 - In a temporary test world, a helper switched the player from Creative to Survival inside the arena. Observed one hostile awakening and a relative, looping Music stream. No second music source appeared during 132 seconds of battle. Leaving the arena faded the theme, re-entry restored it, and unmuting Music restarted it.
 - In repeat runs, a 17-tick trip across the boundary let the same stream recover to full gain. On the final build, a lethal hit from 19 blocks kept the previous death event at pitch 0.5. The music faded to zero. Registering the encounter after the four existing sounds removed Forge's sound ID remapping warnings on the old seed data.
 - The helper ran outside the gameplay JAR with low in-game master volume. No dedicated server or multi-client test.
+
+Drakebond 2.0.7 | Black Crown collapse | Forge 47.4.20 integrated server
+- A temporary helper checked the basalt seal beneath each core every tick after the finale. The egg was already collected. First rupture at tick 370 after the lethal hit, ten ticks after the final flash. All ten seals opened in order with gaps of 3, 5, 2, 2, 2, 5, 5, 3 and 3 ticks. All ten cores released lava and the XP total was 1200.

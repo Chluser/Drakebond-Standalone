@@ -1,4 +1,4 @@
-# Drakebond 2.0.6
+# Drakebond 2.0.7
 Локальная сборка для Minecraft Java 1.20.1, Forge 47.4.20 и Java 17. Установите только один JAR Drakebond, в отдельном игровом профиле. Устанавливать Dragon Mounts: Legacy не требуется. Не устанавливайте Drakebond вместе с Dragon Mounts: Legacy и его патчами. Для проверки используйте новый мир или отдельную резервную копию.
 
 Все восемь пород используют [общую модель и отдельные текстуры](tools/dragon_art/SHARED-MODEL.md). В [Чёрном венце](docs/black-crown-r6.md) вас ждёт Мать драконов.
@@ -19,7 +19,7 @@
 
 Номер версии задаётся в `mod_version` в [gradle.properties](gradle.properties). Gradle подставляет его в имя JAR и метаданные Forge.
 
-Сборка: `./gradlew clean build` или `gradlew.bat clean build` с JDK 17. Проверка структуры: `python3 src/test/verify-package.py build/libs/drakebond-2.0.6.jar`. Источники и уведомления: [INTEGRATION.md](INTEGRATION.md), [THIRD-PARTY-NOTICES.txt](src/main/resources/THIRD-PARTY-NOTICES.txt), [LICENSE](LICENSE). Документы Alpha 1 оставлены в docs как архив.
+Сборка: `./gradlew clean build` или `gradlew.bat clean build` с JDK 17. Проверка структуры: `python3 src/test/verify-package.py build/libs/drakebond-2.0.7.jar`. Источники и уведомления: [INTEGRATION.md](INTEGRATION.md), [THIRD-PARTY-NOTICES.txt](src/main/resources/THIRD-PARTY-NOTICES.txt), [LICENSE](LICENSE). Документы Alpha 1 оставлены в docs как архив.
 
 ### Original Breed Atlas edition
 This private visual edition adds eight original breed atlases and an original shared dissolution map. It uses exactly the accepted Alpha 2 model, UVs and Ghost wing fix; dragon logic, mechanics, sounds, hatchling scaling and animations are unchanged. Authoring and verification are documented in tools/dragon_art/README.md.

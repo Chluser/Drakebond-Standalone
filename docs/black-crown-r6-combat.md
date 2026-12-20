@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.6
+# Mother of Dragons — Drakebond 2.0.7
 
 The awakening roar plays on the Hostile Creatures channel. Crown of Ash streams on the Music channel for each eligible player inside the active arena. Returning while the music fades brings the current passage back up. The defeat sound is unchanged.
 
@@ -29,4 +29,4 @@ Active shots finish immediately when the fight stops or their caster dies. Terra
 
 ## Victory
 
-The Mother rises for 18 seconds at 20 TPS. With mob loot enabled she scatters 1200 XP in ten waves. Half a second after the final flash the ten basalt hooks rupture in sequence, 34 ticks apart, releasing lava around the rim. Collecting the egg does not stop the sequence. Unloaded claws wait until their chunks are available.
+The Mother rises for 18 seconds at 20 TPS. With mob loot enabled she scatters 1200 XP in ten waves. Half a second after the final flash, the first basalt hook bursts. The other nine follow in order around the rim, releasing lava. Each gap lasts a random 2–6 ticks (0.10–0.30 seconds at 20 TPS). Collecting the egg does not stop the sequence. Unloaded claws wait until their chunks are available.

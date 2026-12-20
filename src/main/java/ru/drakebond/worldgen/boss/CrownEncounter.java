@@ -119,10 +119,9 @@ public final class CrownEncounter {
     private static void tickRuins(TickEvent.LevelTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
                 || level.dimension()!=Level.OVERWORLD || level.players().isEmpty()) return;
-        long now=level.getGameTime();
-        if ((now&1)!=0) return;
         Store store=level.getDataStorage().get(Store::load,STORE);
         if (store==null || store.pending.isEmpty()) return;
+        long now=level.getGameTime();
         var iter=store.pending.entrySet().iterator();
         while (iter.hasNext()) {
             var entry=iter.next();
@@ -136,7 +135,11 @@ public final class CrownEncounter {
                 continue;
             }
             if (current.index+1==CrownClaws.count()) iter.remove();
-            else entry.setValue(new Rupture(current.index+1,now+CrownClaws.INTERVAL));
+            else {
+                // Roll once per gap and keep the exact due tick across saves.
+                int gap=level.random.nextIntBetweenInclusive(2,6);
+                entry.setValue(new Rupture(current.index+1,now+gap));
+            }
             store.setDirty();
         }
     }
