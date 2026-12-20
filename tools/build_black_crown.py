@@ -714,14 +714,20 @@ VAULTS=[(k*x,z) for k in (-1,1) for x,z in ((25,92),(32,105),(25,116),(17,124))]
 
 def vault(x,z):
     k=1 if x>0 else -1
-    def p(depth,y,dz,block):
-        put(x+k*depth,y,z+dz,block)
-    face="west" if k>0 else "east"
+    # The pair flanking the egg faces north, down the central aisle.
+    by_egg = z == 124
+    face = "north" if by_egg else ("west" if k>0 else "east")
+    rise = "south" if by_egg else ("east" if k>0 else "west")
+    def p(depth,y,side,block):
+        if by_egg:
+            put(x+side,y,z+depth,block)
+        else:
+            put(x+k*depth,y,z+side,block)
     for depth in range(-2,3):
         for dz in range(-3,4):
             if abs(dz)==3 and depth<0: continue
             p(depth,-6,dz,BRICK)
-            p(depth,-5,dz,STEP+":facing="+("east" if k>0 else "west")
+            p(depth,-5,dz,STEP+":facing="+rise
               if depth==-2 else CUT if abs(dz)==3 or depth==2 else SMOOTH)
     for dz in range(-2,3):
         height=2-abs(dz)
@@ -737,10 +743,11 @@ def vault(x,z):
     for end in (-1,1):
         for y in range(-4,1):
             p(1,y,2*end,BASALT if y<-1 else GOLD if y==-1 else CARVED)
-        lantern(x+k,1,z+end*2,True)
+        p(1,1,end*2,SOUL+":hanging=false")
         p(0,-3,end*2,CUT)
         p(0,-2,end*2,SLAB)
-        p(0,-3,end,STEP+":facing="+("south" if end==1 else "north"))
+        side_face = ("east" if end==1 else "west") if by_egg else ("south" if end==1 else "north")
+        p(0,-3,end,STEP+":facing="+side_face)
         p(-1,-4,end*2,SLAB)
     chest(x,-3,z,face)
 
@@ -792,8 +799,8 @@ def verify():
             if b.startswith(("lantern:","soul_lantern:")):
                 assert get(x,y+(1 if "hanging=true" in b else -1),z) not in (None,AIR), (x,y,z)
             if b.startswith("chest:"):
-                front=x-1 if 'west' in b else x+1
-                assert any((front,v,z) in reachable for v in range(y-1,y+2)), (x,y,z)
+                dx,dz={'north':(0,-1),'east':(1,0),'west':(-1,0)}[b.split('facing=')[1]]
+                assert any((x+dx,v,z+dz) in reachable for v in range(y-1,y+2)), (x,y,z)
                 assert get(x,y-1,z) not in (None,AIR) and get(x,y+1,z) in (None,AIR),(x,y,z)
     # Center-line continuous floor, at least two blocks clear, max 1 whole block change.
     last=None
