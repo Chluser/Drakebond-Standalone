@@ -11,8 +11,16 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 
 group = 'ru.drakebond'
-version = '2.0.0-alpha.2'
+version = mod_version
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.named('processResources') {
+    inputs.property 'mod_version', project.version
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') {
+        expand(mod_version: project.version)
+    }
+}
 
 minecraft {
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')

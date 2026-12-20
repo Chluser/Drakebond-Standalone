@@ -1,4 +1,4 @@
-Drakebond 2.0.0-alpha.2 — private, modified source build, 2026-12-19.
+Drakebond — standalone edition. Integration history and credits (2026-12-19).
 Drakebond Alpha 1: Clauzer, GPL-3.0-only. Local changes: integrated, relocated dragon engine, stable save format migration and menu integration.
 Dragon Mounts: Legacy 1.20.1-1.2.3-beta (Kay9 and contributors):
 https://github.com/MWall541/Dragon-Mounts-Legacy/tree/526bb796d303d48e0edbe26947d8760aa574942b

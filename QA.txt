@@ -2,9 +2,9 @@ CURRENT SHARED MODEL: see tools/dragon_art/SHARED-MODEL.md for current verificat
 
 CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/dragon_art/FIRE-PILOT.md. The notes below are historical checks of the predecessor and must not be interpreted as Minecraft verification of the new Fire geometry.
 
-Alpha 2 verification entry points:
+Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.0-alpha.2.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.0.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
