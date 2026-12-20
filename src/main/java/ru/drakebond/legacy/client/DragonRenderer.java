@@ -106,7 +106,7 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
 
         ResourceLocation[] cache = new ResourceLocation[TEXTURES.length];
         for (int i = 0; i < TEXTURES.length; i++)
-            cache[i] = new ResourceLocation(breedId.getNamespace(), "textures/entity/dragon/" + breedId.getPath() + "/" + TEXTURES[i] + ".png");
+            cache[i] = ResourceLocation.fromNamespaceAndPath(breedId.getNamespace(), "textures/entity/dragon/" + breedId.getPath() + "/" + TEXTURES[i] + ".png");
         return cache;
     }
 

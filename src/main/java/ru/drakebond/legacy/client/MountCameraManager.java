@@ -25,12 +25,12 @@ public class MountCameraManager
             Minecraft.getInstance().options.setCameraType(previousPerspective);
     }
 
-    @SuppressWarnings("ConstantConditions") // player should never be null at time of calling
     public static void setMountCameraAngles(Camera camera)
     {
-        if (Minecraft.getInstance().player.getVehicle() instanceof TameableDragon && !Minecraft.getInstance().options.getCameraType().isFirstPerson())
+        var mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getVehicle() instanceof TameableDragon && !mc.options.getCameraType().isFirstPerson())
         {
-            var offsets = DMLConfig.getCameraPerspectiveOffset(Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK);
+            var offsets = DMLConfig.getCameraPerspectiveOffset(mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK);
             camera.move(0, offsets[1].get(), offsets[2].get());
             camera.move(-camera.getMaxZoom(offsets[0].get()), 0, 0); // do distance calcs AFTER our new position is set
         }

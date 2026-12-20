@@ -4,7 +4,7 @@ CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/drag
 
 Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.8.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.9.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
@@ -56,3 +56,9 @@ Drakebond 2.0.7 | Black Crown collapse | Forge 47.4.20 integrated server
 Drakebond 2.0.8 | Mother health | Forge 47.4.20 integrated server
 - Both the client and the server observed 360/360 HP on the newly generated Mother. An ordinary tameable End dragon had 75/75 HP.
 - Loaded a saved 2.0.7 Mother with health set to 164, 82 and 0. Health became 360, 180 and 0 respectively and stayed there after a second save and reload. An injured 2.0.8 Mother at 164/360 stayed at 164/360.
+
+Drakebond 2.0.9 | Review | Forge 47.4.20 integrated server
+- An external test helper created hatchable and spawn egg stacks for all eight breeds, checked their breed IDs, bound the staff to each breed, and tested an invalid breed tag. Forge initializes item capabilities lazily. Requesting the capability before checking the fallback tag is required in this test.
+- Ran in Russian and English. Mounted a Fire Dragon, toggled camera-driven flight, opened G, visited the five tabs and opened the 108-slot cargo menu. Moved four diamonds out of the last slot with Quick Move, placed seven emeralds there and closed the menu. Verified the saved cargo, staff tooltip, 360 HP Mother and looping music on arena entry.
+- The English run recalled the dragon to the Nether. The original entity was absent from the Overworld. The new entity retained its UUID, owner, Fire breed, saddle and seven emeralds.
+- Reviewed screenshots of the mounted HUD, abilities and cargo. No separate dedicated server, third-party modpack or multiplayer latency test in this pass.

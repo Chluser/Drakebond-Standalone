@@ -80,7 +80,7 @@ def boxes(breed):
             b.append(B('fire_'+mat,u,v,0,0,0,*size,'fire_'+mat))
     return {i.name:i for i in b}
 def prove_java():
-    j=JAVA.read_text()
+    j=JAVA.read_text(encoding="utf-8")
     assert 'LayerDefinition.create(mesh, 256, 256)' in j
     import re
     compact=re.sub(r'\s+','',j)
@@ -104,7 +104,8 @@ def prove_java():
         if check=='if(hind)thighThick++':
             assert 'if(hind){thighThick++' in compact
         else: assert check in compact, check
-    return hashlib.sha256(JAVA.read_bytes()).hexdigest()
+    # Match the source checked into Git even on Windows checkouts with CRLF.
+    return hashlib.sha256(j.encode("utf-8")).hexdigest()
 def uv_inventory():
     return {'java_sha256':prove_java(),'atlas':[SIZE,SIZE],
          'breeds':{k:{'properties':props(k),'boxes':{x.name:{'rects':x.faces(),'size':x.size,'origin':x.origin,'material':x.material}

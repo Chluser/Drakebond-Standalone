@@ -16,7 +16,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -388,7 +387,7 @@ public class HatchableEggBlock extends DragonEggBlock implements EntityBlock, Si
         public Component getName(ItemStack stack)
         {
             var tag = BlockItem.getBlockEntityData(stack);
-            if (tag != null)
+            if (tag != null && !tag.getString(NBT_BREED).isBlank())
                 return Component.translatable(String.join(".", getDescriptionId(), tag.getString(NBT_BREED).replace(':', '.')));
             return super.getName(stack);
         }
@@ -396,12 +395,14 @@ public class HatchableEggBlock extends DragonEggBlock implements EntityBlock, Si
         @Override
         public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand)
         {
-            if (player.getAbilities().instabuild && target instanceof TameableDragon dragon)
+            if (player.getAbilities().instabuild && target instanceof ru.drakebond.EndDrake dragon)
             {
                 var tag = BlockItem.getBlockEntityData(stack);
                 if (tag != null)
                 {
-                    dragon.setBreed(BreedRegistry.get(tag.getString(TameableDragon.NBT_BREED), player.level().registryAccess()));
+                    var breed = BreedRegistry.get(tag.getString(NBT_BREED), player.level().registryAccess());
+                    if (breed == null) return InteractionResult.FAIL;
+                    if (!player.level().isClientSide) dragon.setBreed(breed);
                     return InteractionResult.sidedSuccess(player.level().isClientSide);
                 }
             }
@@ -427,11 +428,10 @@ public class HatchableEggBlock extends DragonEggBlock implements EntityBlock, Si
             if (!stack.hasTag()) stack.setTag(new CompoundTag());
             var blockEntityData = stack.getOrCreateTagElement(BlockItem.BLOCK_ENTITY_TAG);
             var breed = blockEntityData.getString(NBT_BREED);
-            var reg = BreedRegistry.registry(ServerLifecycleHooks.getCurrentServer().registryAccess());
-
-            if (breed.isEmpty() || !reg.containsKey(new ResourceLocation(breed))) // this item doesn't contain a breed yet?
+            var access = ServerLifecycleHooks.getCurrentServer().registryAccess();
+            if (BreedRegistry.get(breed, access) == null)
             {
-                breed = reg.getRandom(RandomSource.create()).orElseThrow().key().location().toString();
+                breed = BreedRegistry.getRandom(access, RandomSource.create()).id(access).toString();
                 blockEntityData.putString(NBT_BREED, breed); // assign one ourselves then.
             }
         }

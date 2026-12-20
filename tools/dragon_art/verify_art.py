@@ -22,6 +22,10 @@ def manifest():
      'base_source_zip_sha256':'621d839d18a25be53bcdcfb3ab6efe1441dec9abc55c3f52ec56e341481d5b7b',
      'textures':{k:sha256((SKINS/k).read_bytes()).hexdigest() for k in sorted(EXPECTED)}
     }
+def pixels(image):
+    if hasattr(image, 'get_flattened_data'):
+        return image.get_flattened_data()
+    return list(image.getdata())
 def alpha_mask(boxes,only_membrane=False):
     im=Image.new('1',(SIZE,SIZE))
     d=ImageDraw.Draw(im)
@@ -29,7 +33,7 @@ def alpha_mask(boxes,only_membrane=False):
         if only_membrane and box.material!='membrane':continue
         for u,v,x,y in box.faces().values():
             if x>u and y>v:d.rectangle((max(0,u),max(0,v),min(255,x-1),min(255,y-1)),fill=1)
-    return list(im.getdata())
+    return pixels(im)
 def inspect():
     for breed in BREEDS:
         a={l:Image.open(SKINS/breed/(l+'.png')) for l in ('body','glow','saddle')}
@@ -38,7 +42,7 @@ def inspect():
         values={}
         for layer,i in a.items():
             assert i.format=='PNG' and i.size==(256,256) and i.mode=='RGBA'
-            px=list(i.getdata())
+            px=pixels(i)
             assert all(p[3]>0 or p[:3]==(0,0,0) for p in px)
             assert all(p[3]==0 or bounds[k] for k,p in enumerate(px))
             assert 0<sum(p[3]>0 for p in px)<65536
@@ -53,7 +57,7 @@ def inspect():
         print(f'{breed:8s} membrane body={len(values["body"]):5d} glow={len(values["glow"]):5d} alpha={galpha} bounds=pass')
     o=Image.open(SKINS/'dissolve.png')
     assert o.format=='PNG' and o.size==(SIZE,SIZE) and o.mode=='RGBA'
-    assert len(set(o.getchannel('A').getdata()))>120
+    assert len(set(pixels(o.getchannel('A'))))>120
     assert len(set(manifest()['textures'].values()))==25
 def minmax(x):return min(x),max(x)
 def proof(base):

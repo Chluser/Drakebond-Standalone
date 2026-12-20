@@ -1,5 +1,7 @@
 {
   "entity.drakebond.crown_mother": "Мать драконов",
+  "block.drakebond.dragon_egg": "Яйцо дракона",
+  "item.drakebond.spawn_egg": "Яйцо призыва дракона",
   "subtitles.drakebond.crown_mother.awakening": "Мать драконов ревёт",
   "key.drakebond.open": "Навыки дракона",
   "category.drakebond": "Узы дракона",

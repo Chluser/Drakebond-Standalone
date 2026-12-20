@@ -23,13 +23,12 @@ public class MountControlsMessenger
         delay = 60;
     }
 
-    @SuppressWarnings("ConstantConditions")
     public static void tick()
     {
         if (delay > 0)
         {
             var player = Minecraft.getInstance().player;
-            if (!(player.getVehicle() instanceof TameableDragon))
+            if (player == null || !(player.getVehicle() instanceof TameableDragon))
             {
                 delay = 0;
                 return;

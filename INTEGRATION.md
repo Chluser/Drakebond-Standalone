@@ -1,8 +1,18 @@
-# Drakebond 2.0.8
-The Black Crown encounter has a new awakening cue and a streamed original score. Use the same version on both sides. The Mother's spawn data now carries the arena anchor to the client. See [audio sources](tools/crown_music/README.md).
+# Drakebond 2.0.9
 
-Use one standalone Drakebond JAR in a fresh Minecraft 1.20.1 profile with Forge 47.4.20. Use a disposable world or backup.
-The original Alpha 1 source archive is the starting point. The creature uses the same registered entity type (drakebond:end_drake) with a relocated dragon engine and renderer. Original Drakebond skills, talents, cargo, staff and saved ForgeData are retained. The stable astral egg remains for existing saves and recipes; new vanilla egg interaction uses the breed-aware hatching system. Original rhythm is used for breed hatching and maturation; old saved fractional maturation is converted on load. Press Space to ascend, Z to descend, F6 to change camera-driven flight, G to open the Drakebond skill menu.
-Build with JDK 17: ./gradlew clean build. Install build/libs/drakebond-2.0.8.jar in a fresh Forge 47.4.20 profile. Do not combine with an arbitrarily different version. The source and notices describe upstream credit and deliberate sound differences. See the accompanying independent validation report for what actually ran.
+Use Forge 47.4.20 on Minecraft 1.20.1 with Java 17. Put one standalone Drakebond JAR in the profile. Use the same version on both sides of a multiplayer connection.
 
-The Original Breed Atlas edition starts from the accepted Ghost wing fix. All Java, entity model properties, sounds, recipes and behavior resources are unchanged. Twenty-four breed atlas maps plus the shared death dissolve replace legacy art. Refer to tools/dragon_art/README.md and the new asset manifest.
+## Save compatibility
+
+- Drakebond 2.x keeps the `drakebond:end_drake` entity ID and stores the original skills, talents, cargo and staff links. Alpha 1 harness, clutch and growth fields are read during migration. The old astral egg remains available to existing saves and recipes.
+- New eggs use the breed registry and the incubation and growth settings of the corresponding breed. Test changes on a copy of the world. The separate 1.x add-on and Dragon Mounts: Legacy are incompatible with this standalone profile.
+- Mothers saved with 164 maximum health load with the same fraction of 360 HP. The arena anchor is sent to clients when the Mother spawns. Music follows each participant inside the arena.
+- A staff bound before 2.0.9 still finds the same dragon. Right-click that dragon with the staff to refresh an outdated breed label. A successful cross-dimensional recall also refreshes the label.
+
+## Building and checking
+
+Run `./gradlew clean build` on JDK 17. Verify the reobfuscated JAR with `python3 src/test/verify-package.py build/libs/drakebond-2.0.9.jar`. See [QA.txt](QA.txt) for the scope of the checks.
+
+## Sources
+
+The standalone edition integrates the relocated Dragon Mounts: Legacy engine and renderer. The original shared atlas set contains 24 breed layers and a dissolution mask. The Mother uses two additional layers. See [the geometry notes](tools/dragon_art/SHARED-MODEL.md), [the music sources](tools/crown_music/README.md) and [the integration credits](src/main/resources/THIRD-PARTY-NOTICES.txt).

@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -38,6 +37,14 @@ public class DragonSpawnEgg extends ForgeSpawnEggItem
 
     public static ItemStack create(DragonBreed breed, RegistryAccess reg)
     {
+        ItemStack stack = new ItemStack(DMLRegistry.SPAWN_EGG.get());
+        stack.setTag(breedData(breed, reg));
+        return stack;
+    }
+
+    // Also called during ItemStack initialization. Never construct another stack here.
+    private static CompoundTag breedData(DragonBreed breed, RegistryAccess reg)
+    {
         var id = breed.id(reg);
         var root = new CompoundTag();
 
@@ -54,9 +61,7 @@ public class DragonSpawnEgg extends ForgeSpawnEggItem
         itemDataTag.putInt(DATA_SEC_COLOR, breed.secondaryColor());
         root.put(DATA_TAG, itemDataTag);
 
-        ItemStack stack = new ItemStack(DMLRegistry.SPAWN_EGG.get());
-        stack.setTag(root);
-        return stack;
+        return root;
     }
 
     public static void populateTab(Consumer<ItemStack> registrar)
@@ -89,13 +94,14 @@ public class DragonSpawnEgg extends ForgeSpawnEggItem
     @Override
     public Optional<Mob> spawnOffspringFromSpawnEgg(Player pPlayer, Mob pMob, EntityType<? extends Mob> pEntityType, ServerLevel pServerLevel, Vec3 pPos, ItemStack pStack)
     {
+        if (!(pMob instanceof TameableDragon dragon)) return Optional.empty();
         var entityTag = pStack.getTagElement(EntityType.ENTITY_TAG);
         if (entityTag != null)
         {
             var breedID = entityTag.getString(TameableDragon.NBT_BREED);
             if (!breedID.isEmpty())
             {
-                if (((TameableDragon) pMob).getBreed() != BreedRegistry.get(breedID, pServerLevel.registryAccess()))
+                if (dragon.getBreed() != BreedRegistry.get(breedID, pServerLevel.registryAccess()))
                     return Optional.empty();
             }
         }
@@ -120,14 +126,11 @@ public class DragonSpawnEgg extends ForgeSpawnEggItem
         var blockEntityData = stack.getOrCreateTagElement(EntityType.ENTITY_TAG);
         var breedId = blockEntityData.getString(TameableDragon.NBT_BREED);
         var regAcc = ServerLifecycleHooks.getCurrentServer().registryAccess();
-        var reg = BreedRegistry.registry(regAcc);
-
-        if (breedId.isEmpty() || !reg.containsKey(new ResourceLocation(breedId))) // this item doesn't contain a breed yet?
-        {
-            // assign one ourselves then.
-            var breed = reg.getRandom(RandomSource.create()).orElseThrow();
-            var updated = create(breed.get(), regAcc);
-            root.merge(updated.getTag());
-        }
+        var breed = BreedRegistry.get(breedId, regAcc);
+        if (breed == null)
+            breed = BreedRegistry.getRandom(regAcc, RandomSource.create());
+        else if (root.getCompound(DATA_TAG).contains(DATA_ITEM_NAME))
+            return;
+        root.merge(breedData(breed, regAcc));
     }
 }

@@ -56,8 +56,8 @@ import ru.drakebond.legacy.dragon.egg.HatchableEggBlock;
 public final class CrownEncounter {
     private static final String EGG_ID = "black_crown_egg";
     private static final String STORE = "drakebond_black_crown_encounters";
-    private static final ResourceLocation ADVANCEMENT = new ResourceLocation(Drakebond.ID,"defeat_dragon_mother");
-    private static final ResourceLocation REWARD_BREED = new ResourceLocation(Drakebond.ID,"nether");
+    private static final ResourceLocation ADVANCEMENT = ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"defeat_dragon_mother");
+    private static final ResourceLocation REWARD_BREED = ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"nether");
     private static final int EGG_Z = 123, ARENA_Z = 105, ARENA_Y = -5;
     private static final byte UNSEEN = 0, ACTIVE = 1, VICTORY = 2, CLAIMED = 3;
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, Drakebond.ID);

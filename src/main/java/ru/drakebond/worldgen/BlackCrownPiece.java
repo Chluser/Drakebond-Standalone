@@ -34,8 +34,8 @@ import ru.drakebond.worldgen.boss.CrownEncounter;
 final class BlackCrownPiece extends StructurePiece {
     static final int MIN_X = -58, MAX_X = 58, MIN_Z = 0, MAX_Z = 148, MIN_Y = -40, MAX_Y = 48;
     private static final String BLUEPRINT = "/assets/drakebond/worldgen/black_crown.bin";
-    private static final ResourceLocation HALL_LOOT = new ResourceLocation("drakebond", "chests/black_crown/hall");
-    private static final ResourceLocation ARENA_LOOT = new ResourceLocation("drakebond", "chests/black_crown/arena");
+    private static final ResourceLocation HALL_LOOT = ResourceLocation.fromNamespaceAndPath("drakebond", "chests/black_crown/hall");
+    private static final ResourceLocation ARENA_LOOT = ResourceLocation.fromNamespaceAndPath("drakebond", "chests/black_crown/arena");
     private final BlockPos anchor;
 
     BlackCrownPiece(BlockPos anchor) {
@@ -155,7 +155,7 @@ final class BlackCrownPiece extends StructurePiece {
 
         private static BlockState parse(String token) {
             String[] halves = token.split(":", 2);
-            ResourceLocation id = new ResourceLocation("minecraft", halves[0]);
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", halves[0]);
             Block block = BuiltInRegistries.BLOCK.getOptional(id)
                     .orElseThrow(() -> new IllegalArgumentException("Unknown block " + token));
             BlockState state = block.defaultBlockState();

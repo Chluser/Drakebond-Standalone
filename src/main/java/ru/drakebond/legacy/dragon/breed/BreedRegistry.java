@@ -15,7 +15,8 @@ public class BreedRegistry
     @Nullable
     public static DragonBreed get(String byString, RegistryAccess reg)
     {
-        return get(new ResourceLocation(byString), reg);
+        ResourceLocation id = ResourceLocation.tryParse(byString);
+        return id == null ? null : get(id, reg);
     }
 
     @Nullable

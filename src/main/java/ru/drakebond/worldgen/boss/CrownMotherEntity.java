@@ -51,8 +51,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy, IE
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
     private static final float MAX_HEALTH=360;
     private static final float LEGACY_HEALTH=164;
-    // At the Mother's existing voice pitch (0.5) the 18 s death sound lasts
-    // 36 seconds. Ascension takes the first half, the ten ruptures the rest.
+    // The ascent lasts 18 seconds. The claw sequence starts after the final flash.
     private static final int ASCENSION=360;
     private static final EntityDataAccessor<Integer> FINALE=SynchedEntityData.defineId(CrownMotherEntity.class,EntityDataSerializers.INT);
     private boolean crownVictory;

@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.8
+# Mother of Dragons — Drakebond 2.0.9
 
 The awakening roar plays on the Hostile Creatures channel. Crown of Ash streams on the Music channel for each eligible player inside the active arena. Returning while the music fades brings the current passage back up. The defeat sound is unchanged.
 

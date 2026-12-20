@@ -195,7 +195,9 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     {
         if (DATA_BREED.equals(data))
         {
-            setBreed(BreedRegistry.get(entityData.get(DATA_BREED), level().registryAccess()));
+            var syncedBreed = BreedRegistry.get(entityData.get(DATA_BREED), level().registryAccess());
+            if (syncedBreed == null) return;
+            setBreed(syncedBreed);
             updateAgeProperties();
         }
         else if (DATA_FLAGS_ID.equals(data)) refreshDimensions();
@@ -461,6 +463,7 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     @SuppressWarnings("ConstantConditions") // I bet the breed exists at this point...
     public InteractionResult mobInteract(Player player, InteractionHand hand)
     {
+        if (getBreed() == null) return InteractionResult.PASS;
         var stack = player.getItemInHand(hand);
 
         var stackResult = stack.interactLivingEntity(player, this, hand);
@@ -690,7 +693,7 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     @SuppressWarnings("ConstantConditions") // I bet the breed exists at this point...
     public boolean isFood(ItemStack stack)
     {
-        return getBreed().breedingItems().contains(stack.getItem().builtInRegistryHolder());
+        return getBreed() != null && getBreed().breedingItems().contains(stack.getItem().builtInRegistryHolder());
     }
 
     public void tamedFor(Player player, boolean successful)

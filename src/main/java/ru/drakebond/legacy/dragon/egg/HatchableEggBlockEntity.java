@@ -48,7 +48,7 @@ public class HatchableEggBlockEntity extends BlockEntity implements Nameable
         if (getCustomName() != null)
             tag.putString(HatchableEggBlock.NBT_NAME, Component.Serializer.toJson(customName));
 
-        if (getTransition().isRunning())
+        if (getTransition().isRunning() && getTransition().transitioningBreed.get() != null)
         {
             var transitionTag = new CompoundTag();
             getTransition().save(transitionTag);
@@ -122,12 +122,14 @@ public class HatchableEggBlockEntity extends BlockEntity implements Nameable
     }
 
     @Override
-    @SuppressWarnings("ConstantConditions") // level exists at this point
     public Component getName()
     {
-        return customName != null? customName :
-                Component.translatable(DMLRegistry.EGG_BLOCK_ITEM.get().getDescriptionId(),
-                        Component.translatable(DragonBreed.getTranslationKey(getBreed().id(getLevel().registryAccess()).toString())));
+        if (customName != null) return customName;
+        String key = DMLRegistry.EGG_BLOCK_ITEM.get().getDescriptionId();
+        var level = getLevel();
+        var breed = level == null ? null : getBreed();
+        var id = breed == null ? null : breed.id(level.registryAccess());
+        return Component.translatable(id == null ? key : key + "." + id.toString().replace(':', '.'));
     }
 
     public void setCustomName(Component name)

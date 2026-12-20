@@ -2,13 +2,19 @@ import json, re, struct, sys, zipfile
 from pathlib import Path
 from hashlib import sha256
 p=Path(sys.argv[1])
-properties=(Path(__file__).resolve().parents[2]/'gradle.properties').read_text(encoding='utf-8')
+project=Path(__file__).resolve().parents[2]
+properties=(project/'gradle.properties').read_text(encoding='utf-8')
 version=re.search(r'^mod_version=(\d+\.\d+\.\d+)$',properties,re.M).group(1)
 assert p.name==f'drakebond-{version}.jar', p.name
 with zipfile.ZipFile(p) as z:
  files=set(z.namelist()); assert z.testzip() is None
  def read(k): return z.read(k).decode('utf-8')
- def obj(k): return json.loads(read(k))
+ def obj(k):
+  def unique(pairs):
+   value=dict(pairs)
+   assert len(value)==len(pairs),f'Duplicate JSON key in {k}'
+   return value
+  return json.loads(read(k),object_pairs_hook=unique)
  assert 'ru/drakebond/EndDrake.class' in files
  for k in ['client/DragonModel','client/DragonAnimator','client/DragonRenderer','dragon/TameableDragon','dragon/ai/DragonMoveController','dragon/egg/HatchableEggBlock','client/KeyMappings']:
   assert 'ru/drakebond/legacy/'+k+'.class' in files, k
@@ -41,7 +47,10 @@ with zipfile.ZipFile(p) as z:
  breeds=('aether','end','fire','forest','ghost','ice','nether','water')
  root='assets/drakebond/textures/entity/dragon/'
  expected={name+'/'+layer+'.png' for name in breeds for layer in ('body','glow','saddle')}|{'dissolve.png'}
- assets=obj('assets/drakebond/dragon-art-origins.json')['textures']
+ manifest=obj('assets/drakebond/dragon-art-origins.json')
+ model=(project/'src/main/java/ru/drakebond/legacy/client/DragonModel.java').read_text(encoding='utf-8')
+ assert manifest['model_java_sha256']==sha256(model.encode('utf-8')).hexdigest(),'Dragon model and art manifest disagree'
+ assets=manifest['textures']
  assert set(assets)==expected and len(set(assets.values()))==25
  boss={'crown_mother/body.png','crown_mother/glow.png'}
  hooks=obj('assets/drakebond/worldgen/crown_claws.json')
@@ -56,10 +65,17 @@ with zipfile.ZipFile(p) as z:
   if k in assets: assert sha256(b).hexdigest()==assets[k],k
   assert b[:16].hex()=='89504e470d0a1a0a0000000d49484452',k
   assert struct.unpack('>IIBB',b[16:26])==(256,256,8,6),k
+ en,ru=(obj('assets/drakebond/lang/'+locale+'.json') for locale in ('en_us','ru_ru'))
+ assert en.keys()==ru.keys(),en.keys()^ru.keys()
+ for key in en:
+  assert en[key].strip() and ru[key].strip(),key
+  assert sorted(re.findall(r'%(?:\d+\$)?[sd]',en[key]))==sorted(re.findall(r'%(?:\d+\$)?[sd]',ru[key])),key
+ for key in ('block.drakebond.dragon_egg','item.drakebond.spawn_egg'):
+  assert key in en,key
  for name in breeds:
   assert obj('data/drakebond/drakebond/dragon_breeds/'+name+'.json')
-  for lang in ['ru_ru','en_us']:
-   assert 'dragon_breed.drakebond.'+name in obj('assets/drakebond/lang/'+lang+'.json')
+  for prefix in ('dragon_breed','block.drakebond.dragon_egg','item.drakebond.spawn_egg'):
+   assert prefix+'.drakebond.'+name in en,(prefix,name)
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 25 atlas maps, 2 boss textures, awakening, 120s score, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')

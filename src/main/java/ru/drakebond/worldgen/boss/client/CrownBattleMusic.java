@@ -10,25 +10,47 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.drakebond.Drakebond;
 import ru.drakebond.worldgen.boss.CrownBossRegistry;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 /** A single local, non-positional music stream, even if several Mothers are tracked. */
 @Mod.EventBusSubscriber(modid=Drakebond.ID, value=Dist.CLIENT)
 public final class CrownBattleMusic {
+    // The level owns tracked bosses. Don't scan every loaded entity outside the dungeon.
+    private static final Set<CrownMotherEntity> mothers=Collections.newSetFromMap(new WeakHashMap<>());
     private static Theme theme;
     private static int checkIn;
 
     private CrownBattleMusic() {}
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void join(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof CrownMotherEntity mother && event.getLevel().isClientSide)
+            mothers.add(mother);
+    }
+
+    @SubscribeEvent
+    public static void leave(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof CrownMotherEntity mother && event.getLevel().isClientSide)
+            mothers.remove(mother);
+    }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase!=TickEvent.Phase.END) return;
         Minecraft mc=Minecraft.getInstance();
         if (theme!=null && theme.world!=mc.level) reset(mc);
+        if (theme==null && mothers.isEmpty()) return;
         if (mc.level==null || mc.player==null || mc.isPaused() || --checkIn>0) return;
         checkIn=4;
         if (mc.options.getSoundSourceVolume(SoundSource.MUSIC)<=0 ||
@@ -41,9 +63,8 @@ public final class CrownBattleMusic {
         var sounds=mc.getSoundManager();
         if (theme!=null && (theme.isStopped() || !sounds.isActive(theme))) theme=null;
         boolean fighting=false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (entity instanceof CrownMotherEntity mother && mother.activeEncounter()
-                    && mother.validVictim(mc.player)) {
+        for (var mother : mothers) {
+            if (mother.activeEncounter() && mother.validVictim(mc.player)) {
                 fighting=true;
                 break;
             }
@@ -70,6 +91,7 @@ public final class CrownBattleMusic {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        mothers.clear();
         reset(Minecraft.getInstance());
     }
 

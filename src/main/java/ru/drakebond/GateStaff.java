@@ -18,6 +18,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import ru.drakebond.legacy.dragon.breed.DragonBreed;
 import java.util.*;
 
 public final class GateStaff extends Item {
@@ -53,7 +54,9 @@ public final class GateStaff extends Item {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Dragon", dragon.getUUID());
         if (dragon.hasCustomName()) tag.putString("Name", dragon.getName().getString());
-        tag.putString("Breed","entity.drakebond.end_drake");
+        var breed=dragon.getBreed();
+        var id=breed==null ? null : breed.id(dragon.level().registryAccess());
+        if (id!=null) tag.putString("Breed",DragonBreed.getTranslationKey(id.toString()));
         staff.addTagElement(LINK, tag);
     }
 

@@ -27,14 +27,15 @@ public class KeyMappings
         registrar.accept(CAMERA_CONTROLS);
     }
 
-    public static void handleKeyPress(int key, int action)
+    public static void tick()
     {
-        if (key == CAMERA_CONTROLS.getKey().getValue()
-                && action == GLFW.GLFW_PRESS
-                && Minecraft.getInstance().player.getVehicle() instanceof TameableDragon d)
+        var mc = Minecraft.getInstance();
+        while (CAMERA_CONTROLS.consumeClick())
         {
+            if (mc.screen != null || mc.player == null || !(mc.player.getVehicle() instanceof TameableDragon d))
+                continue;
             DMLConfig.CAMERA_DRIVEN_FLIGHT.set(!DMLConfig.cameraDrivenFlight());
-            Minecraft.getInstance().player.displayClientMessage(Component.translatable("mount.dragon.camera_controls." + (DMLConfig.cameraDrivenFlight()? "enabled" : "disabled"), d.getDisplayName()), true);
+            mc.player.displayClientMessage(Component.translatable("mount.dragon.camera_controls." + (DMLConfig.cameraDrivenFlight()? "enabled" : "disabled"), d.getDisplayName()), true);
         }
     }
 }

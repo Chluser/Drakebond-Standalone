@@ -3,7 +3,7 @@
   "attribution": "Original procedural texture design authored for this Drakebond work; no upstream PNG, stencil or mask used in generation.",
   "artwork_license": "GPL-3.0-only (this source distribution); see LICENSE and historical third-party notices",
   "generator": "tools/dragon_art/paint_atlas.py",
-  "model_java_sha256": "c37c12b95ff448d57c6a3cb4f3312a40e46c33722e8e0feddbbf3fb1f15132c6",
+  "model_java_sha256": "903d3020c53f1a95ff848f1a785b431008ba10b62f60a3850b82c154b2c6a80f",
   "base_source_zip_sha256": "621d839d18a25be53bcdcfb3ab6efe1441dec9abc55c3f52ec56e341481d5b7b",
   "textures": {
     "aether/body.png": "b285d7becfa324ad75ecc3a5b077db90e4034ae857fe7a9a9491b9278fb3908e",

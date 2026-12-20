@@ -137,14 +137,15 @@ public final class Rider {
             int color=left>0||rank==1?0xffafb8ca:TINT[idx];
             int x=5,yy=y+s*24;
             String name=tr(TITLE[idx]);
-            int w=Math.max(86,mc.font.width(name)+28);
+            String key=s==0?tr("drakebond.key.primary"):tr("drakebond.key.secondary");
+            String detail=rank==1?tr("drakebond.key.need_rank"):left>0?(left+19)/20+tr("drakebond.unit.seconds"):ROMAN[rank];
+            String status=key+" · "+detail;
+            int w=Math.max(86,Math.max(mc.font.width(name),mc.font.width(status))+28);
             g.fill(x,yy,x+w,yy+22,0xd507101e);
             g.fill(x,yy,x+2,yy+22,color);
             icon(g,idx,x+4,yy+2,18);
             g.drawString(mc.font,name,x+24,yy+2,color,false);
-            String key=s==0?tr("drakebond.key.primary"):tr("drakebond.key.secondary");
-            String detail=rank==1?tr("drakebond.key.need_rank"):left>0?(left+19)/20+tr("drakebond.unit.seconds"):ROMAN[rank];
-            g.drawString(mc.font,key+" · "+detail,x+24,yy+12,0xffedf5ff,false);
+            g.drawString(mc.font,status,x+24,yy+12,0xffedf5ff,false);
         }
     }
     private static void marker(Minecraft mc,Entity marked,GuiGraphics g,boolean red){

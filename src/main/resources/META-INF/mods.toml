@@ -12,9 +12,9 @@ authors="Clauzer"
 logoFile="drakebond.png"
 credits="Drakebond: Clauzer; dragon engine: Kay9 and Dragon Mounts: Legacy contributors; original: BarracudaATA; textures: 13SunRaes, Kingdomall and contributors. See THIRD-PARTY-NOTICES.txt."
 description="""
-Standalone mod for fresh worlds. Hatch an End Drake from an egg. Train a tamed dragon through flight and combat. Press G to choose skills, talents and two active abilities. Mark targets and call your companion across dimensions with the Dragon Staff. Add up to 108 storage slots with Pack Carrier. English and Russian menus follow your game language.
+Hatch and tame one of eight dragon breeds. Train your companion in flight and combat, then press G to choose talents and equip two abilities. Use the Dragon Staff to mark targets and summon your companion across dimensions. Pack Carrier adds up to 108 storage slots. Explore the Black Crown and challenge the Mother of Dragons.
 
-Узы дракона. Нажмите G рядом со своим драконом или верхом. Прокачивайте дракона и отмечайте цели и призывайте питомца между измерениями драконьим посохом. «Переноска» открывает до 108 ячеек для вещей.
+Вырастите и приручите дракона одной из восьми пород. Тренируйте его в полёте и в бою. Нажмите G, чтобы выбрать таланты и две активные способности. Драконий посох позволяет отмечать цели и призывать питомца из других измерений. «Переноска» открывает до 108 ячеек для вещей. Исследуйте Чёрный венец и бросьте вызов Матери драконов.
 """
 
 [[dependencies.drakebond]]

@@ -55,7 +55,7 @@ public class DragonMountsLegacy
 
     public static ResourceLocation id(String path)
     {
-        return new ResourceLocation(MOD_ID, path);
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 
     // ========================
@@ -129,11 +129,8 @@ public class DragonMountsLegacy
 
     static void clientTick(boolean head)
     {
-        if (!head) MountControlsMessenger.tick();
-    }
-
-    static void onKeyPress(int key, int action, int modifiers)
-    {
-        KeyMappings.handleKeyPress(key, action);
+        if (head) return;
+        KeyMappings.tick();
+        MountControlsMessenger.tick();
     }
 }
