@@ -26,6 +26,12 @@ with zipfile.ZipFile(p) as z:
  assets=obj('assets/drakebond/dragon-art-origins.json')['textures']
  assert set(assets)==expected and len(set(assets.values()))==25
  boss={'crown_mother/body.png','crown_mother/glow.png'}
+ hooks=obj('assets/drakebond/worldgen/crown_claws.json')
+ assert len(hooks)==len({tuple(h[0]) for h in hooks})==10
+ assert all(len(h)==5 and all(len(point)==3 for point in h) for h in hooks)
+ assert 'assets/drakebond/worldgen/black_crown.bin' in files
+ assert 'ru/drakebond/worldgen/boss/client/CrownRadiance.class' in files
+ assert 'ru/drakebond/worldgen/boss/CrownClaws.class' in files
  assert {n.removeprefix(root) for n in files if n.startswith(root) and n.endswith('.png')}==expected|boss
  for k in expected|boss:
   b=z.read(root+k)

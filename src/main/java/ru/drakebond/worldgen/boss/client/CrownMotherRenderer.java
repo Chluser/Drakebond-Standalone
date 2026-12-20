@@ -2,6 +2,8 @@ package ru.drakebond.worldgen.boss.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
 import ru.drakebond.worldgen.boss.CrownPose;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,6 +20,17 @@ public final class CrownMotherRenderer extends DragonRenderer {
     public CrownMotherRenderer(EntityRendererProvider.Context context) {
         super(context);
         shadowRadius *= 1.5f;
+    }
+
+    @Override protected int getBlockLightLevel(TameableDragon dragon,BlockPos pos) {
+        return dragon.deathTime>0 ? 15 : super.getBlockLightLevel(dragon,pos);
+    }
+
+    @Override public void render(TameableDragon dragon,float yaw,float pt,PoseStack ps,MultiBufferSource buffer,int light) {
+        super.render(dragon,yaw,pt,ps,buffer,light);
+        if (dragon.deathTime>0)
+            CrownRadiance.render(ps,buffer,entityRenderDispatcher.cameraOrientation(),
+                    (dragon.deathTime+pt)/dragon.getMaxDeathTime());
     }
 
     @Override protected void setupRotations(TameableDragon dragon,PoseStack ps,float age,float yaw,float pt) {

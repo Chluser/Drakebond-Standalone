@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -27,6 +28,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.HitResult;
@@ -45,6 +48,12 @@ import org.joml.Vector3f;
 public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
     private static final float MAX_HEALTH=164;
+    // At the Mother's existing voice pitch (0.5) the 18 s death sound lasts
+    // 36 seconds. Ascension takes the first half, the ten ruptures the rest.
+    private static final int ASCENSION=360;
+    private static final EntityDataAccessor<Integer> FINALE=SynchedEntityData.defineId(CrownMotherEntity.class,EntityDataSerializers.INT);
+    private boolean crownVictory;
+    private int remainingXP;
     private static final int GROUND_TIME=142, AIR_TIME=226, ABANDON=180;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
@@ -86,7 +95,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         parts=CrownPart.create(this);
         // Reserve a contiguous id range as Forge does for the Ender Dragon.
         setId(ENTITY_COUNTER.getAndAdd(parts.length+1)+1);
-        xpReward=100;
+        xpReward=1200;
         bar.setVisible(false);
     }
 
@@ -108,6 +117,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         entityData.define(FOCUS,new Vector3f(0,0,16));
         entityData.define(BODY,180f);
         entityData.define(ATTITUDE,new Vector3f());
+        entityData.define(FINALE,0);
     }
 
     public void bindCrown(BlockPos anchor) {
@@ -209,7 +219,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         attitude=entityData.get(ATTITUDE);
         lastSit=sit; lastAir=air; lastFocus=focus;
         sit=Mth.approach(sit,isDormant()?1:0,.085f);
-        air=Mth.approach(air,isMotherFlying()?1:0,.1f);
+        air=Mth.approach(air,isMotherFlying() || deathTime>0 ? 1:0,deathTime>0?.025f:.1f);
         var f=entityData.get(FOCUS);
         focus=new Vec3(f.x,f.y,f.z);
         rig=pose(1);
@@ -660,16 +670,79 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     }
 
     @Override public void die(DamageSource source) {
-        boolean already=isDeadOrDying() && deathTime>0;
+        if (dead || isRemoved()) return;
         super.die(source);
-        if (!already&&level() instanceof ServerLevel server&&arena!=null) {
+        if (!dead) return;
+        if (level() instanceof ServerLevel server&&arena!=null) {
             ServerPlayer p=attacker(source.getEntity());
             if (p==null&&lastAttacker!=null&&server.getGameTime()-lastAttackedTick<=200)
                 p=server.getServer().getPlayerList().getPlayer(lastAttacker);
-            if (p!=null&&validVictim(p)) CrownEncounter.defeat(server,arena,getUUID(),p);
+            if (p!=null&&validVictim(p)) crownVictory=CrownEncounter.defeat(server,arena,getUUID(),p);
         }
         clearAttack();
         bar.setVisible(false);
+    }
+
+    @Override public int getMaxDeathTime() { return ASCENSION; }
+    // Animal normally replaces Mob.xpReward with a random 1–3 XP.
+    @Override public int getExperienceReward() { return xpReward; }
+
+    @Override protected void dropExperience() {
+        // Defer the vanilla payout, retaining the gamerule and the Forge XP hook.
+        if (level() instanceof ServerLevel server && !wasExperienceConsumed() && shouldDropExperience()
+                && server.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            remainingXP=Math.max(0,ForgeEventFactory.getExperienceDrop(this,lastHurtByPlayer,getExperienceReward()));
+        }
+    }
+
+    @Override protected void tickDeath() {
+        setDeltaMovement(Vec3.ZERO);
+        ejectPassengers();
+        if (!(level() instanceof ServerLevel server)) {
+            deathTime=Math.min(ASCENSION,Math.max(deathTime+1,entityData.get(FINALE)));
+            return;
+        }
+        deathTime++;
+        if (deathTime%4==0) entityData.set(FINALE,deathTime);
+        float progress=deathTime/(float)ASCENSION;
+        entityData.set(ATTITUDE,new Vector3f(attitude.x()*.92f,attitude.y()*.9f,0));
+        entityData.set(FOCUS,new Vector3f((float)focus.x*.94f,Mth.approach((float)focus.y,-.68f,.019f),14));
+        if (arena!=null) {
+            Vec3 to=home().add(0,15,0).subtract(position());
+            double ease=Mth.clamp(progress*6,0,1);
+            move(MoverType.SELF,new Vec3(to.x*.006,Math.max(0,to.y)*.009,to.z*.006).scale(ease));
+        }
+        setYRot(getYRot()+.12f+.55f*progress);
+        if (deathTime%4==0) {
+            server.sendParticles(ParticleTypes.END_ROD,getX(),getY()+3,getZ(),3,1.3,1.1,1.3,.09);
+        }
+        if (deathTime>100 && deathTime%14==0) {
+            double a=deathTime*2.39;
+            server.sendParticles(ParticleTypes.EXPLOSION,getX()+2*Math.cos(a),getY()+2+random.nextFloat()*2,
+                    getZ()+2*Math.sin(a),1,0,0,0,0);
+        }
+        if (crownVictory && deathTime>=207 && deathTime<=351 && (deathTime-207)%16==0)
+            scatter(server,1+(351-deathTime)/16);
+        if (deathTime>=ASCENSION) {
+            server.sendParticles(ParticleTypes.EXPLOSION_EMITTER,getX(),getY()+3,getZ(),1,0,0,0,0);
+            server.sendParticles(ParticleTypes.END_ROD,getX(),getY()+3,getZ(),88,1.3,1.5,1.3,.54);
+            if (crownVictory && arena!=null) CrownEncounter.collapse(server,arena);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    private void scatter(ServerLevel level,int waves) {
+        int budget=remainingXP/waves;
+        remainingXP-=budget;
+        for (int i=0;i<10 && budget>0;i++) {
+            int amount=Math.max(1,budget/(10-i));
+            budget-=amount;
+            double angle=deathTime*.12+i*Math.PI/5;
+            double speed=.19+.37*random.nextDouble();
+            ExperienceOrb orb=new ExperienceOrb(level,getX(),getY()+2.8,getZ(),amount);
+            orb.setDeltaMovement(Math.cos(angle)*speed,.12+.28*random.nextDouble(),Math.sin(angle)*speed);
+            level.addFreshEntity(orb);
+        }
     }
 
     @Override public void startSeenByPlayer(ServerPlayer player) {
@@ -693,6 +766,8 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         nbt.putInt("MotherDiveAt",diveAt);
         nbt.putBoolean("MotherDiveSpent",diveSpent);
         nbt.putBoolean("MotherDiving",dive!=null);
+        nbt.putBoolean("CrownVictory",crownVictory);
+        nbt.putInt("CrownRemainingXP",remainingXP);
         nbt.putInt("MotherRound",wrap);
         nbt.putIntArray("MotherUses",uses);
     }
@@ -720,6 +795,9 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         diveSpent=nbt.getBoolean("MotherDiveSpent");
         // Never replay an unwarned impact when a chunk is restored in the middle of a pass.
         if (mode()==AIR && nbt.getBoolean("MotherDiving")) setMode(ASCEND);
+        crownVictory=nbt.getBoolean("CrownVictory") && isDeadOrDying();
+        remainingXP=crownVictory ? Math.max(0,nbt.getInt("CrownRemainingXP")) : 0;
+        if (crownVictory) entityData.set(FINALE,deathTime);
         int[] previous=nbt.getIntArray("MotherUses");
         for (int i=0;i<uses.length&&i<previous.length;i++) uses[i]=Mth.clamp(previous[i],0,1000);
         sit=lastSit=isDormant()?1:0;

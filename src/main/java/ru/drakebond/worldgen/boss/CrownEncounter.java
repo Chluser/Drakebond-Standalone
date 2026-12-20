@@ -41,6 +41,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
@@ -69,6 +72,7 @@ public final class CrownEncounter {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         TILE_TYPES.register(bus);
+        MinecraftForge.EVENT_BUS.addListener(CrownEncounter::tickRuins);
     }
 
     public static BlockPos eggAt(BlockPos anchor) { return anchor.offset(0,0,EGG_Z); }
@@ -82,12 +86,12 @@ public final class CrownEncounter {
         }
     }
 
-    public static void defeat(ServerLevel level, BlockPos anchor, UUID bossId, @Nullable ServerPlayer killer) {
+    public static boolean defeat(ServerLevel level, BlockPos anchor, UUID bossId, @Nullable ServerPlayer killer) {
         if (killer == null || killer.isCreative() || killer.isSpectator()
-                || !bossId.equals(stableId(level,anchor))) return;
+                || !bossId.equals(stableId(level,anchor))) return false;
         Store store = store(level);
         BlockPos at = eggAt(anchor);
-        if (store.state(at) != ACTIVE) return;
+        if (store.state(at) != ACTIVE) return false;
         store.set(at, VICTORY);
         // Keep the terminal gate in world data even if the egg's chunk is unloaded.
         level.getDataStorage().save();
@@ -98,6 +102,43 @@ public final class CrownEncounter {
         var advancement = level.getServer().getAdvancements().getAdvancement(ADVANCEMENT);
         if (advancement != null) killer.getAdvancements().award(advancement,"defeat_mother");
         killer.displayClientMessage(Component.translatable("drakebond.crown.egg.ready"),false);
+        return true;
+    }
+
+    // Independent of the egg block: collecting the reward must not stop the collapse.
+    private record Rupture(int index,long due) {}
+
+    static void collapse(ServerLevel level,BlockPos anchor) {
+        Store store=store(level);
+        BlockPos egg=eggAt(anchor);
+        if (store.state(egg)<VICTORY) return;
+        store.pending.putIfAbsent(egg.asLong(),new Rupture(0,level.getGameTime()+10));
+        store.setDirty();
+    }
+
+    private static void tickRuins(TickEvent.LevelTickEvent event) {
+        if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
+                || level.dimension()!=Level.OVERWORLD || level.players().isEmpty()) return;
+        long now=level.getGameTime();
+        if ((now&1)!=0) return;
+        Store store=level.getDataStorage().get(Store::load,STORE);
+        if (store==null || store.pending.isEmpty()) return;
+        var iter=store.pending.entrySet().iterator();
+        while (iter.hasNext()) {
+            var entry=iter.next();
+            Rupture current=entry.getValue();
+            if (current.due>now) continue;
+            BlockPos anchor=BlockPos.of(entry.getKey()).offset(0,0,-EGG_Z);
+            Vec3 center=Vec3.atCenterOf(anchor.offset(0,ARENA_Y,ARENA_Z));
+            if (level.players().stream().noneMatch(p->p.distanceToSqr(center)<96*96)
+                    || !CrownClaws.burst(level,anchor,current.index)) {
+                entry.setValue(new Rupture(current.index,now+20));
+                continue;
+            }
+            if (current.index+1==CrownClaws.count()) iter.remove();
+            else entry.setValue(new Rupture(current.index+1,now+CrownClaws.INTERVAL));
+            store.setDirty();
+        }
     }
 
     private static UUID stableId(ServerLevel level, BlockPos anchor) {
@@ -111,6 +152,7 @@ public final class CrownEncounter {
 
     private static final class Store extends SavedData {
         private final Map<Long,Byte> arenas = new HashMap<>();
+        private final Map<Long,Rupture> pending = new HashMap<>();
 
         static Store load(CompoundTag root) {
             Store store = new Store();
@@ -118,6 +160,11 @@ public final class CrownEncounter {
                 CompoundTag entry = (CompoundTag)n;
                 byte state = entry.getByte("state");
                 if (state >= ACTIVE && state <= CLAIMED) store.arenas.put(entry.getLong("egg"),state);
+                if ((state==VICTORY || state==CLAIMED) && entry.contains("nextClaw",Tag.TAG_INT)) {
+                    int index=entry.getInt("nextClaw");
+                    if (index>=0 && index<CrownClaws.count())
+                        store.pending.put(entry.getLong("egg"),new Rupture(index,entry.getLong("clawTime")));
+                }
             }
             return store;
         }
@@ -136,6 +183,11 @@ public final class CrownEncounter {
                 CompoundTag entry = new CompoundTag();
                 entry.putLong("egg",egg);
                 entry.putByte("state",state);
+                Rupture rupture=pending.get(egg);
+                if (rupture!=null) {
+                    entry.putInt("nextClaw",rupture.index);
+                    entry.putLong("clawTime",rupture.due);
+                }
                 list.add(entry);
             });
             root.put("Arenas",list);

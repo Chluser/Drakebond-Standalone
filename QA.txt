@@ -4,7 +4,7 @@ CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/drag
 
 Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.2.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.3.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
@@ -33,3 +33,8 @@ Drakebond 2.0.2 | Crown flight | Forge 47.4.20, single player
 - External QA in a copy of the R6 demo world. The helper restored player health, repositioned the player, and observed automatic flight choices. Three consecutive flight phases used RISING, FALLING and CROSS. Observed 0.65 blocks per tick and banking in both directions near 36 degrees.
 - Staying on the mark gave one 13 HP hit followed by a climb. Moving 9 blocks off the mark avoided damage. An obsidian column placed in the approach after the warning interrupted the third dive without a hit. The Mother landed after each flight phase.
 - Looked at banked hitboxes, warning particles, dive and impact screenshots. QA audio muted. No multiplayer latency test.
+
+Drakebond 2.0.3 | Mother finale | Forge 47.4.20 integrated server
+- In a newly generated arena at seed 2193118321 all ten lava cores were sealed before the fight. A scripted lethal player hit triggered the existing death event at pitch 0.5. The test recorded 100 experience orbs in ten waves totalling 1200 XP, removal at 360 ticks, and flowing lava beneath all ten cores.
+- In an R6 save a helper collected the reward during the ascent and exited after three ruptures. After loading again the remaining seven claws opened, with no second egg. Confirmed the claimed state and absence of a living Mother in the saved world.
+- Viewed in-game screenshots of light rays, explosions and lava. QA sound was muted. No dedicated server or third-party shader test.

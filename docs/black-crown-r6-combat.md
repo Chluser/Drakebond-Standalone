@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.2
+# Mother of Dragons — Drakebond 2.0.3
 
 The Mother borrows the six dragon sigil effects without the tamed-dragon owner, recipes, cooldowns or cargo code. The listed damage is raw maximum before equipment or other player mitigation. Nothing places fire, changes blocks, or targets observers.
 
@@ -24,3 +24,7 @@ The Mother lands about 11–12 blocks from her target where the terrain permits 
 Her head and snout take 115% damage. The neck and torso take normal damage. The tail and wing bones take 65%. All parts share a single health pool.
 
 Active shots finish immediately when the fight stops or their caster dies. Terrain intercepts shots and gives cover against the direct hits and pulses. The fight continues to respect normal server difficulty and player defenses.
+
+## Victory
+
+The Mother rises for 18 seconds at 20 TPS. With mob loot enabled she scatters 1200 XP in ten waves. Half a second after the final flash the ten basalt hooks rupture in sequence, 34 ticks apart, releasing lava around the rim. Collecting the egg does not stop the sequence. Unloaded claws wait until their chunks are available.

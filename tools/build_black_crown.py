@@ -7,9 +7,11 @@ from collections import defaultdict, Counter
 from pathlib import Path
 from math import hypot, sin, cos, pi, atan2
 import gzip
+import json
 import struct
 
 C = defaultdict(dict)
+CLAWS = []
 AIR = "air"
 BRICK = "polished_blackstone_bricks"
 BLACK = "blackstone"
@@ -348,21 +350,27 @@ def arena():
         obelisk(k*10,74,-5,18,2,RED)
         lantern(k*10,-4,76,soul=True)
     # Uneven guardian teeth grow into hooked, fully attached ribs over the playable arena.
+    CLAWS.clear()
     for i in range(12):
         t=2*pi*i/12 + pi/24
         x=round(45.2*cos(t)); z=round(az+36*sin(t))
         if z<75 and abs(x)<18: continue
         ht=29 + (i*7%10)
         tower(x,z,-8,ht,5 if i%3==0 else 4)
+        claw=[]
         for n in range(11):
             a=round((45.2-n*1.35)*cos(t))
             b=round(az+(36-n*1.1)*sin(t))
             y=ht-12+round(11*sin(n*pi/16))
             fill(a-1,a+1,y-1,y+1,b-1,b+1,BASALT)
+            if n>=6: claw.append((a,y,b))
             if n in (4,8): put(a,y-1,b,RED)
             if n==10:
                 fill(a,a,y-3,y-1,b,b,CHAIN)
                 lantern(a,y-4,b,soul=i%3!=0,hanging=True)
+        # Seal the reservoir after overlapping segments have been placed.
+        put(*claw[0],"lava")
+        CLAWS.append(claw)
     # Raised empty egg plinth. The stand has broad steps in front and no egg or other reward.
     for z in range(116,131):
         for x in range(-13,14):
@@ -432,6 +440,13 @@ def fixtures():
         put(x,y,z,"spawner")
 
 def verify():
+    assert len(CLAWS)==10
+    for claw in CLAWS:
+        x,y,z=claw[0]
+        assert get(x,y,z)=="lava"
+        for dx,dy,dz in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
+            assert get(x+dx,y+dy,z+dz)==BASALT
+        assert all(get(x,h,z)==AIR for h in range(1,y-3))
     placed=Counter(v.split(':')[0] for col in C.values() for v in col.values())
     assert placed["chest"]==8, placed
     assert placed["spawner"] == len(SPAWNERS) == 4, placed
@@ -478,6 +493,9 @@ def emit():
             raw+=struct.pack(">bbB",*run)
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_bytes(gzip.compress(raw,compresslevel=9,mtime=0))
+    # Start on the east side of the entrance and circle the arena to the west.
+    ordered=sorted(CLAWS,key=lambda a:(atan2(a[0][2]-105,a[0][0])+pi/2)%(2*pi))
+    dest.with_name("crown_claws.json").write_bytes((json.dumps(ordered,indent=None).replace("]], [[","]],\n [[")+"\n").encode())
     print(dest, dest.stat().st_size,"bytes")
 
 if __name__=="__main__":
