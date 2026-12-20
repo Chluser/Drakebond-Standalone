@@ -31,7 +31,7 @@ final class SpellEngine {
     @SubscribeEvent public void unload(LevelEvent.Unload e){if(e.getLevel() instanceof ServerLevel l)active.remove(l);}
     static boolean allowed(EndDrake d,LivingEntity v){return Targeting.allowed(d,v,config.hurtOtherPlayers,config.friendlyFire);}
     static void say(ServerPlayer p,String key,Object... args){p.displayClientMessage(Component.translatable(key,args),true);}
-    static void manual(ServerPlayer p,EndDrake d,int which){
+    static void manual(ServerPlayer p,EndDrake d,int which,int marked){
         var a=get(d);int i=slot(a,which);
         if(i<0){say(p,"drakebond.cast.assign");return;}
         int rank=Sigils.ranks(a)[i];
@@ -39,9 +39,11 @@ final class SpellEngine {
         long now=d.level().getGameTime();
         int delay=Math.max(lock(a,now),left(a,CD[i],now));
         if(delay>0){say(p,"drakebond.cast.cooldown",(delay+19)/20);return;}
-        LivingEntity victim=i==ARC?Targeting.pick(d,p,rank,config.hurtOtherPlayers,config.friendlyFire):null;
-        if(i==ARC&&victim==null){say(p,"drakebond.cast.target");return;}
-        var dir=i==ARC?victim.getBoundingBox().getCenter().subtract(d.getEyePosition()).normalize()
+        LivingEntity victim=Targeting.pick(d,p,i,rank,config.hurtOtherPlayers,config.friendlyFire);
+        if(Targeting.locks(i) && (victim==null || victim.getId()!=marked)){
+            say(p,"drakebond.cast.target");return;
+        }
+        var dir=victim!=null?victim.getBoundingBox().getCenter().subtract(d.getEyePosition()).normalize()
             :i==GRACE||i==ROAR?Vec3.ZERO:Targeting.aim(d,p,range(i,rank));
         cast(d,i,rank,dir,victim,true);
     }
@@ -60,7 +62,8 @@ final class SpellEngine {
         if(d.getControllingPassenger() instanceof ServerPlayer p){
             if(d.tickCount%10==0)sendBar(d,p);return;
         }
-        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()||d.isNoAi()||d.combat.windingUp())return;
+        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()
+                ||d.isNoAi()||d.combat.windingUp()||d.strikeFrame(0).type()!=null)return;
         var foe=d.getTarget();
         if(foe==null||!foe.isAlive()||!allowed(d,foe))return;
         var a=get(d);long now=d.level().getGameTime();
@@ -89,11 +92,12 @@ final class SpellEngine {
     }
     private static void cast(EndDrake d,int i,int rank,Vec3 dir,LivingEntity target,boolean manual){
         var a=get(d);var l=(ServerLevel)d.level();long now=l.getGameTime();
-        a.putLong(CD[i],now+20L*specs[i].seconds());
-        a.putLong("GlobalUntil",now+24);
+        boolean breath=i==FIRE||i==FROST;
+        if(!breath)a.putLong(CD[i],now+20L*specs[i].seconds());
+        a.putLong("GlobalUntil",now+(breath?BreathPose.END+BreathPose.RECOVERY:24));
         if(i!=GRACE)Drakebond.data(d).putLong("RestAt",now+200);
         Vec3 origin=d.getEyePosition();
-        fx(d,i,rank,1,origin,dir);
+        if(!breath)fx(d,i,rank,1,origin,dir);
         if(i==ROAR||i==GRACE){pulse(d,i,rank);return;}
         var list=instance.active.computeIfAbsent(l,key->new ArrayList<>());
         list.add(new Cast(d,i,rank,origin,dir,target,manual));
@@ -154,16 +158,20 @@ final class SpellEngine {
         final boolean manual;
         final Vec3 forward;
         final UUID owner;
-        final Set<Integer> hit=new HashSet<>();
+        final BreathCast breath;
         Vec3 pos;
         double travelled;
         int age;
         Cast(EndDrake d,int id,int rank,Vec3 origin,Vec3 dir,LivingEntity target,boolean manual){
             this.d=d;this.i=id;r=rank;m=multiplier(r);pos=origin;forward=dir;this.target=target;this.manual=manual;owner=d.getOwnerUUID();
+            breath=id==FIRE||id==FROST?new BreathCast(d,id,rank,target,manual):null;
         }
         boolean step(ServerLevel l){
-            if(!d.isAlive()||d.level()!=l||!d.isTame()||!Objects.equals(owner,d.getOwnerUUID())||++age>100)return false;
-            if(i==FIRE||i==FROST)return breathe(l);
+            if(!d.isAlive()||d.level()!=l||!d.isTame()||!Objects.equals(owner,d.getOwnerUUID())||++age>100) {
+                if(breath!=null)breath.finish();
+                return false;
+            }
+            if(breath!=null)return breath.step(l,age);
             Vec3 dir=forward;
             if(i==ARC){
                 if(target==null||target.level()!=l||target.isInvisible()||!allowed(d,target))return false;
@@ -172,55 +180,32 @@ final class SpellEngine {
             double distance=Math.min(speed(i,r),range(i,r)-travelled);
             Vec3 next=pos.add(dir.scale(distance));
             if(!l.getChunkSource().hasChunk(((int)Math.floor(next.x))>>4,((int)Math.floor(next.z))>>4))return false;
-            HitResult wall=Targeting.clip(d,pos,next);
-            Vec3 end=wall.getLocation();
-            LivingEntity victim=null;
-            List<LivingEntity> candidates=i==ARC?List.of(target):l.getEntitiesOfClass(LivingEntity.class,new AABB(pos,end).inflate(.6));
-            for(var x:candidates)if(allowed(d,x)){
-                var box=x.getBoundingBox().inflate(.24*m);
-                var contact=box.contains(pos)?Optional.of(pos):box.clip(pos,end);
-                if(contact.isPresent()){victim=x;end=contact.get();}
+            if(i==BLAST){
+                var hit=Targeting.trace(d,pos,next,r,config.hurtOtherPlayers,config.friendlyFire);
+                fx(d,i,r,2,pos,hit.point().subtract(pos));
+                pos=hit.point();
+                travelled+=distance;
+                if(!hit.hit())return travelled<range(i,r);
+                instance.detonate(l,d,pos.subtract(dir.scale(.06)),r,manual);
+                return false;
             }
+            HitResult wall=Targeting.clip(d,pos,next);
+            var box=target.getBoundingBox().inflate(.24*m);
+            var contact=box.contains(pos)?Optional.of(pos):box.clip(pos,wall.getLocation());
+            Vec3 end=contact.orElse(wall.getLocation());
             fx(d,i,r,2,pos,end.subtract(pos));
             travelled+=distance;
             pos=end;
-            if(victim!=null||wall.getType()!=HitResult.Type.MISS){
-                if(i==BLAST)instance.detonate(l,d,end.subtract(dir.scale(.06)),r,manual);
-                else{
-                    if(victim!=null){
-                        victim.hurt(l.damageSources().indirectMagic(d,d),damage(i,r));
-                        effect(victim,MobEffects.WEAKNESS,120*m,m,d);
-                        effect(victim,MobEffects.POISON,20*m,m,d);
-                    }
-                    fx(d,i,r,3,end,Vec3.ZERO);
+            if(contact.isPresent()||wall.getType()!=HitResult.Type.MISS){
+                if(contact.isPresent()){
+                    target.hurt(l.damageSources().indirectMagic(d,d),damage(i,r));
+                    effect(target,MobEffects.WEAKNESS,120*m,m,d);
+                    effect(target,MobEffects.POISON,20*m,m,d);
                 }
+                fx(d,i,r,3,end,Vec3.ZERO);
                 return false;
             }
             return travelled<range(i,r);
-        }
-        boolean breathe(ServerLevel l){
-            double reach=range(i,r)*Math.min(1,age/5.);
-            Vec3 from=d.getEyePosition(),to=Targeting.clip(d,from,from.add(forward.scale(reach))).getLocation();
-            var length=from.distanceTo(to);
-            if(age%2==1||age==8)fx(d,i,r,2,from,to.subtract(from));
-            for(var x:l.getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(width(r)+.5))){
-                if(hit.contains(x.getId())||!allowed(d,x))continue;
-                var box=x.getBoundingBox();
-                double along=box.getCenter().subtract(from).dot(forward);
-                double clamped=Math.max(0,Math.min(length,along));
-                Vec3 probe=from.add(forward.scale(clamped));
-                double spread=.38*m+1.42*m*clamped/range(i,r);
-                if(along<-.1||box.distanceToSqr(probe)>spread*spread||along>length+x.getBbWidth()*.5)continue;
-                if(!Targeting.clear(d,from,box.getCenter()))continue;
-                hit.add(x.getId());
-                x.hurt(l.damageSources().mobAttack(d),damage(i,r));
-                if(i==FIRE)x.setSecondsOnFire(5*m);
-                else{
-                    effect(x,MobEffects.MOVEMENT_SLOWDOWN,8*m,3*m,d);
-                    if(x.canFreeze())x.setTicksFrozen(x.getTicksRequiredToFreeze()+160*m);
-                }
-            }
-            return age<8;
         }
     }
 }

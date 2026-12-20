@@ -100,6 +100,7 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
         }
         ps.translate(0, 1.5, 0.5); // change rotation point
         ps.mulPose(Axis.XP.rotationDegrees(animator.getModelPitch(partials))); // rotate near the saddle so we can support the player
+        if (dragon instanceof EndDrake pet) ps.mulPose(Axis.ZP.rotation(-pet.bank(partials)));
         ps.translate(0, -1.5, -0.5); // restore rotation point
     }
 

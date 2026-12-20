@@ -50,6 +50,8 @@ final class Sigils {
         },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
     record Action(UUID id,int op,int index,int value,int rev){
+        // CAST has no menu revision. Carry the visible target id in that integer.
+        static Action cast(UUID id,int slot,int target){return new Action(id,CAST,slot,0,target);}
         void write(FriendlyByteBuf b){b.writeUUID(id);b.writeByte(op);b.writeByte(index);b.writeByte(value);b.writeInt(rev);}
         static Action read(FriendlyByteBuf b){return new Action(b.readUUID(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readInt());}
     }
@@ -138,7 +140,7 @@ final class Sigils {
         }
         if(msg.op==CAST){
             if(msg.index>1||d.getControllingPassenger()!=p)return;
-            SpellEngine.manual(p,d,msg.index);
+            SpellEngine.manual(p,d,msg.index,msg.rev);
             sendBar(d,p);return;
         }
         String report=modify(d,p,msg);

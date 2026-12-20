@@ -25,7 +25,8 @@ public final class Rider {
     private static final ResourceLocation CARGO_ICON=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/cargo.png");
     private static Sigils.Bar current;
     private static int elapsed;
-    private static LivingEntity marked;
+    private static LivingEntity marked, secondary;
+    private static Targeting.Impact impact;
     static Orders.State orders;
     private static Entity preview;
     private static double fov;
@@ -59,7 +60,7 @@ public final class Rider {
     }
     static void bar(Sigils.Bar state){current=state;elapsed=0;}
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){
-        current=null;marked=null;preview=null;orders=null;lmb=rmb=false;Aura.clear();
+        current=null;marked=null;secondary=null;impact=null;preview=null;orders=null;lmb=rmb=false;Aura.clear();
     }
     static EndDrake riding(Minecraft mc){
         return mc.player!=null&&mc.player.getVehicle() instanceof EndDrake d && d.isTamedFor(mc.player)
@@ -68,19 +69,28 @@ public final class Rider {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
         var mc=Minecraft.getInstance();
-        if(mc.level==null||mc.player==null){current=null;marked=null;return;}
+        marked=secondary=null;
+        impact=null;
+        if(mc.level==null||mc.player==null){current=null;return;}
         if(!mc.isPaused()){Aura.tick(mc.level); if(elapsed<100)elapsed++;}
         if(!mc.options.keyAttack.isDown())lmb=false;
         if(!mc.options.keyUse.isDown())rmb=false;
         var d=riding(mc);
         preview=null;
-        if(!Orders.held(mc.player).isEmpty()&&mc.screen==null){
-            marked=null;preview=pickStaff(mc);return;
-        }
-        int rank=current==null?0:current.first()==ARC?current.r1():current.second()==ARC?current.r2():0;
-        if(d==null||rank==0||mc.screen!=null){marked=null;return;}
-        if(mc.player.tickCount%2==0){
-            marked=Targeting.pick(d,mc.player,rank,current.pvp(),current.friends());
+        boolean staff=!Orders.held(mc.player).isEmpty();
+        if(staff&&mc.screen==null)preview=pickStaff(mc);
+        if(d==null||mc.screen!=null)return;
+        for (int s=staff?1:0; s<2; s++) {
+            int i=s==0?current.first():current.second(), rank=s==0?current.r1():current.r2();
+            if (rank<2) continue;
+            if (i==BLAST) {
+                var start=d.getEyePosition();
+                var dir=Targeting.aim(d,mc.player,range(i,rank));
+                impact=Targeting.trace(d,start,start.add(dir.scale(range(i,rank))),rank,current.pvp(),current.friends());
+            } else if (Targeting.locks(i)) {
+                var v=Targeting.pick(d,mc.player,i,rank,current.pvp(),current.friends());
+                if(s==0)marked=v;else secondary=v;
+            }
         }
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -102,7 +112,8 @@ public final class Rider {
         e.setCanceled(true);e.setSwingHand(false);
         if(e.getHand()!=InteractionHand.MAIN_HAND || (one?lmb:rmb))return;
         if(one)lmb=true;else rmb=true;
-        Net.CH.sendToServer(new Sigils.Action(d.getUUID(),Sigils.CAST,one?0:1,0,0));
+        var target=one?marked:secondary;
+        Net.CH.sendToServer(Sigils.Action.cast(d.getUUID(),one?0:1,target==null?-1:target.getId()));
     }
     @SubscribeEvent public static void camera(ViewportEvent.ComputeFov e){
         if(e.usedConfiguredFov())fov=e.getFOV();
@@ -126,9 +137,11 @@ public final class Rider {
                     marker(mc,v,g,true);
             }
             if(preview!=null&&preview.isAlive()&&(!valid||!orders.marks().contains(preview.getUUID())))marker(mc,preview,g,false);
-        }else if(d!=null&&marked!=null&&Targeting.visible(d,marked,mc.player)
-            &&Targeting.clear(d,mc.gameRenderer.getMainCamera().getPosition(),marked.getBoundingBox().getCenter()))marker(mc,marked,g,false);
+        }
         if(d==null)return;
+        if(impact!=null)reticle(mc,g,impact);
+        if(marked!=null)marker(mc,marked,g,false);
+        if(secondary!=null&&secondary!=marked&&secondary!=preview)marker(mc,secondary,g,false);
         int y=Math.max(8,g.guiHeight()-124);
         for(int s=0;s<2;s++){
             int idx=s==0?current.first():current.second();if(idx<0||idx>=N)continue;
@@ -147,6 +160,31 @@ public final class Rider {
             g.drawString(mc.font,name,x+24,yy+2,color,false);
             g.drawString(mc.font,status,x+24,yy+12,0xffedf5ff,false);
         }
+    }
+    private static void reticle(Minecraft mc,GuiGraphics g,Targeting.Impact aim) {
+        var camera=mc.gameRenderer.getMainCamera();
+        Vec3 delta=aim.point().subtract(camera.getPosition());
+        var local=new Vector3f((float)delta.x,(float)delta.y,(float)delta.z)
+                .rotate(new Quaternionf(camera.rotation()).conjugate());
+        if(local.z<=.05f)return;
+        double scale=g.guiHeight()*.5/(Math.tan(Math.toRadians(fov>1?fov:mc.options.fov().get())*.5)*local.z);
+        int x=(int)Math.round(g.guiWidth()*.5-local.x*scale);
+        int y=(int)Math.round(g.guiHeight()*.5-local.y*scale);
+        int c=aim.hit()?0xffffb343:0xffd4bd9b;
+        // Hollow diamond leaves the crosshair and the actual contact point readable.
+        for(int dx=-8;dx<=8;dx++){
+            int dy=8-Math.abs(dx);
+            if(!aim.hit() && Math.abs(dx)%4>=2)continue;
+            g.fill(x+dx-1,y-dy-1,x+dx+2,y-dy+2,0xb5351a0a);
+            g.fill(x+dx-1,y+dy-1,x+dx+2,y+dy+2,0xb5351a0a);
+        }
+        for(int dx=-8;dx<=8;dx++){
+            int dy=8-Math.abs(dx);
+            if(!aim.hit() && Math.abs(dx)%4>=2)continue;
+            g.fill(x+dx,y-dy,x+dx+1,y-dy+1,c);
+            g.fill(x+dx,y+dy,x+dx+1,y+dy+1,c);
+        }
+        if(aim.hit())g.fill(x-1,y-1,x+2,y+2,0xffffedaa);
     }
     private static void marker(Minecraft mc,Entity marked,GuiGraphics g,boolean red){
         var cam=mc.gameRenderer.getMainCamera();
@@ -179,6 +217,8 @@ public final class Rider {
             g.fill(xx,yy,xx-2*a,yy-5*b,c);
         }
         String text=mc.font.plainSubstrByWidth(marked.getName().getString(),Math.min(w/2,125));
+        if (!red && Rider.marked!=null && secondary!=null && Rider.marked!=secondary)
+            text=tr(marked==Rider.marked?"drakebond.key.primary":"drakebond.key.secondary")+" · "+text;
         int tx=Math.max(3,Math.min(w-mc.font.width(text)-3,x-mc.font.width(text)/2));
         int ty=Math.max(3,y-dy-12);
         g.fill(tx-2,ty-1,tx+mc.font.width(text)+2,ty+9,red?0xd4440d19:0xc527163d);

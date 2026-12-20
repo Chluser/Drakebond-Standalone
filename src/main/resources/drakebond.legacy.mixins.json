@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "drakebond.legacy.refmap.json",
   "mixins": [
+    "DragonDismountMixin",
     "EnsureSafeFlyingVehicleMixin",
     "ReplenishDragonEggMixin"
   ],

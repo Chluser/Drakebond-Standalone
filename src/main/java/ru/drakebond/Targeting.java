@@ -31,9 +31,12 @@ final class Targeting {
         return clear(d,d.getEyePosition(),aim) && (p==null||clear(p,p.getEyePosition(),aim));
     }
     /** Rank candidates by angular distance to the sight line; closer wins when the ray crosses both. */
-    static LivingEntity pick(EndDrake d,Player rider,int rank,boolean pvp,boolean friends){
-        if(rank<1)return null;
-        double max=Art.range(Art.ARC,rank);
+    static boolean locks(int skill) {
+        return skill==Art.ARC || skill==Art.FIRE || skill==Art.FROST;
+    }
+    static LivingEntity pick(EndDrake d,Player rider,int skill,int rank,boolean pvp,boolean friends){
+        if(!locks(skill)||rank<1)return null;
+        double max=Art.range(skill,rank);
         var eye=rider.getEyePosition();var forward=rider.getViewVector(1);
         Vec3 far=eye.add(forward.scale(max));
         var area=new AABB(eye,far).inflate(max*.46+2);
@@ -53,6 +56,27 @@ final class Targeting {
             }
         }
         return choice;
+    }
+    record Impact(Vec3 point, boolean hit) {}
+
+    // Both the reticle and server projectile use this swept collision test, including the
+    // rank-dependent radius and the same protections for the rider and friendly mobs.
+    static Impact trace(EndDrake d, Vec3 start, Vec3 next, int rank, boolean pvp, boolean friends) {
+        HitResult block = clip(d, start, next);
+        Vec3 end = block.getLocation();
+        boolean hit = block.getType() != HitResult.Type.MISS;
+        double margin = .24 * Art.multiplier(rank);
+        for (var v : d.level().getEntitiesOfClass(LivingEntity.class, new AABB(start,end).inflate(margin))) {
+            if (!allowed(d,v,pvp,friends)) continue;
+            AABB box = v.getBoundingBox().inflate(margin);
+            if (box.contains(start)) return new Impact(start,true);
+            var contact = box.clip(start,end);
+            if (contact.isPresent()) {
+                end = contact.get();
+                hit = true;
+            }
+        }
+        return new Impact(end,hit);
     }
     static Vec3 aim(EndDrake d,Player p,int range){
         Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(range));

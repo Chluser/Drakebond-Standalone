@@ -90,7 +90,7 @@ final class CompanionCombat {
         boolean visible = gap < 12 && clear(target, rear);
         boolean high = height > 3.6 * size || delta.y < -2.2 * size;
         boolean looking = rear || BITE.aligned(dir.dot(Vec3.directionFromRotation(0, d.getYHeadRot())));
-        if (strike == null && d.tickCount >= nextAttack && visible && !high && gap > .1
+        if (strike == null && !d.breathing() && d.tickCount >= nextAttack && visible && !high && gap > .1
                 && edge >= 2.45 * size && edge <= reach * size
                 && looking && (rear ? TAIL : BITE).aligned(dot)) {
             strike = rear ? TAIL : chooseFront(target, delta.y);

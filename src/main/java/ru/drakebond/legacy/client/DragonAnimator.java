@@ -3,6 +3,7 @@ package ru.drakebond.legacy.client;
 import ru.drakebond.legacy.accessors.ModelPartAccess;
 import ru.drakebond.EndDrake;
 import ru.drakebond.DragonStrike;
+import ru.drakebond.BreathPose;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
 import ru.drakebond.worldgen.boss.CrownPose;
@@ -22,6 +23,7 @@ public class DragonAnimator
 {
     private final TameableDragon dragon;
     private DragonStrike.Frame strike = DragonStrike.Frame.IDLE;
+    private boolean emitting;
 
     // entity parameters
     private float partialTicks;
@@ -208,6 +210,12 @@ public class DragonAnimator
     public void tick()
     {
         setOnGround(!dragon.isFlying());
+        if (dragon instanceof EndDrake pet) {
+            BreathPose pose = pet.breathPose(1);
+            boolean live = pose != null && pose.reach > .01;
+            if (live && !emitting) BreathParticle.emit(pet, pose);
+            emitting = live;
+        }
 
         // init trails
         if (!initTrails)
@@ -323,6 +331,7 @@ public class DragonAnimator
 
     protected void animHeadAndNeck(DragonModel model)
     {
+        BreathPose breath = dragon instanceof EndDrake pet ? pet.breathPose(partialTicks) : null;
         model.neck.setPos(0, 14, -8);
         model.neck.setRotation(0, 0, 0);
 
@@ -364,6 +373,11 @@ public class DragonAnimator
                         lookYaw * Mth.DEG_TO_RAD * vertMulti + (ram ? .28f : -.1f) * arc * pull);
             }
 
+            if (breath != null) {
+                var part = breath.neck[i];
+                model.neck.xRot = Mth.lerp(breath.weight, model.neck.xRot, part.pitch());
+                model.neck.yRot = Mth.lerp(breath.weight, model.neck.yRot, part.yaw());
+            }
             // update scale
             float v = Mth.clampedLerp(1.6f, 1, vertMulti);
             ((ModelPartAccess) (Object) model.neck).setRenderScale(v, v, 0.6f);
@@ -377,6 +391,7 @@ public class DragonAnimator
             // move next proxy behind the current one
             neckSize = DragonModel.NECK_SIZE * ((ModelPartAccess) (Object) model.neck).getZScale() - 1.4f;
             neckSize += .32f * snap - .76f * pull;
+            if (breath != null) neckSize = Mth.lerp(breath.weight, neckSize, 4.6f);
             model.neck.x -= Mth.sin(model.neck.yRot) * Mth.cos(model.neck.xRot) * neckSize;
             model.neck.y += Mth.sin(model.neck.xRot) * neckSize;
             model.neck.z -= Mth.cos(model.neck.yRot) * Mth.cos(model.neck.xRot) * neckSize;
@@ -398,6 +413,12 @@ public class DragonAnimator
             model.head.xRot = Mth.lerp(strike.weight(), model.head.xRot, pitch);
             model.head.zRot = (ram ? -.34f : .17f) * pull;
             model.jaw.xRot = Mth.lerp(strike.weight(), model.jaw.xRot, 0) + strike.jaw();
+        }
+        if (breath != null) {
+            model.head.xRot = Mth.lerp(breath.weight, model.head.xRot, breath.head.pitch());
+            model.head.yRot = Mth.lerp(breath.weight, model.head.yRot, breath.head.yaw());
+            model.head.zRot *= 1 - breath.weight;
+            model.jaw.xRot = Mth.lerp(breath.weight, model.jaw.xRot, breath.jaw);
         }
     }
 
@@ -669,7 +690,8 @@ public class DragonAnimator
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;
         float normal = terpSmoothStep(pitchHover, pitchMoving, speed);
-        return dragon instanceof EndDrake pet ? normal * (1 - pet.strikeFrame(pt).weight()) : normal;
+        return dragon instanceof EndDrake pet ? normal * (1 - pet.strikeFrame(pt).weight())
+                * (1 - pet.breathWeight(pt)) : normal;
     }
 
     @SuppressWarnings("SameReturnValue")

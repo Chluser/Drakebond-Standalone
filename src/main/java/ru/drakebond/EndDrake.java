@@ -7,6 +7,10 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 import net.minecraft.world.level.Level;
 
 /** The stable Alpha 1 entity id now runs the integrated Dragon Mounts engine. */
@@ -15,7 +19,30 @@ public final class EndDrake extends TameableDragon {
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> FLYING =
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> BREATH =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> FOCUS =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> REACH =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.FLOAT);
     final CompanionCombat combat = new CompanionCombat(this);
+    int nextExitHint;
+    private final FlightBank turn = new FlightBank();
+
+    @Override public void tick() {
+        super.tick();
+        turn.update(position(), isTame() && isFlying() && isAlive());
+    }
+
+    public float bank(float partial) { return turn.angle(partial); }
+
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        Vec3 pos = isTame() ? SaddleExit.find(this, passenger) : null;
+        if (pos == null) return super.getDismountLocationForPassenger(passenger);
+        passenger.fallDistance = 0;
+        passenger.setDeltaMovement(Vec3.ZERO);
+        return pos;
+    }
 
     @Override protected void registerGoals() {
         super.registerGoals();
@@ -27,6 +54,37 @@ public final class EndDrake extends TameableDragon {
         super.defineSynchedData();
         entityData.define(STRIKE, 0L);
         entityData.define(FLYING, false);
+        entityData.define(BREATH, 0);
+        entityData.define(FOCUS, new Vector3f());
+        entityData.define(REACH, 0f);
+    }
+
+    void breathe(int state, Vec3 offset, float reach) {
+        entityData.set(FOCUS, offset.toVector3f());
+        entityData.set(REACH, reach);
+        entityData.set(BREATH, state);
+    }
+
+    boolean breathing() { return entityData.get(BREATH) != 0; }
+    public float breathWeight(float pt) {
+        return breathing() ? BreathPose.blend((entityData.get(BREATH) & 255) + pt) : 0;
+    }
+
+    private BreathPose cachedPose;
+    private int cachedTick, cachedState;
+    private float cachedPartial;
+
+    public BreathPose breathPose(float pt) {
+        int state = entityData.get(BREATH);
+        if (state == 0) return null;
+        if (cachedPose == null || cachedTick != tickCount || cachedPartial != pt || cachedState != state) {
+            cachedState = state;
+            cachedPartial = pt;
+            cachedTick = tickCount;
+            cachedPose = new BreathPose(getPosition(pt), Mth.rotLerp(pt, yBodyRotO, yBodyRot),
+                    bank(pt), getScale(), new Vec3(entityData.get(FOCUS)), state, pt, entityData.get(REACH));
+        }
+        return cachedPose;
     }
 
     @Override public void setFlying(boolean flying) {
