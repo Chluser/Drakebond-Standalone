@@ -5,6 +5,9 @@ p=Path(sys.argv[1])
 project=Path(__file__).resolve().parents[2]
 properties=(project/'gradle.properties').read_text(encoding='utf-8')
 version=re.search(r'^mod_version=(\d+\.\d+\.\d+)$',properties,re.M).group(1)
+if sys.argv[2:] == ['--dev']:
+ assert re.fullmatch(r'drakebond-'+re.escape(version)+r'-[a-z][a-z0-9-]*-dev\.jar',p.name),p.name
+ version=p.stem.removeprefix('drakebond-')
 assert p.name==f'drakebond-{version}.jar', p.name
 with zipfile.ZipFile(p) as z:
  files=set(z.namelist()); assert z.testzip() is None
@@ -16,6 +19,15 @@ with zipfile.ZipFile(p) as z:
    return value
   return json.loads(read(k),object_pairs_hook=unique)
  assert 'ru/drakebond/EndDrake.class' in files
+ assert 'ru/drakebond/EndCombat.class' in files
+ damage='data/minecraft/tags/damage_type/'
+ dragon_tag=obj(damage+'always_hurts_ender_dragons.json')
+ assert dragon_tag['replace'] is False
+ assert set(dragon_tag['values'])=={'drakebond:companion_melee','drakebond:companion_arcane','drakebond:breath'}
+ for source in dragon_tag['values']:
+  assert obj('data/drakebond/damage_type/'+source.split(':')[1]+'.json')['message_id']
+ assert {'drakebond:crown_magic','drakebond:breath','drakebond:companion_arcane'} <= set(obj(damage+'bypasses_cooldown.json')['values'])
+ assert 'drakebond:companion_melee' not in obj(damage+'bypasses_cooldown.json')['values']
  for k in ['client/DragonModel','client/DragonAnimator','client/DragonRenderer','dragon/TameableDragon','dragon/ai/DragonMoveController','dragon/egg/HatchableEggBlock','client/KeyMappings']:
   assert 'ru/drakebond/legacy/'+k+'.class' in files, k
  for k in ['Drakebond','Rider','Gates','GateStaff','CargoMenu','Net','BondScreen','Sigils']:

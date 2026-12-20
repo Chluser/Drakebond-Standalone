@@ -8,7 +8,7 @@ import net.minecraft.world.level.*;
 
 final class Targeting {
     static boolean allowed(EndDrake d,LivingEntity v,boolean pvp,boolean friends){
-        if(v==d || !v.isAlive() || v.isSpectator() || v.isInvulnerable() || v.isPassengerOfSameVehicle(d)
+        if(v==d || !v.isAlive() || EndCombat.dying(v) || v.isSpectator() || v.isInvulnerable() || v.isPassengerOfSameVehicle(d)
             || v instanceof ArmorStand || v.getUUID().equals(d.getOwnerUUID())|| !v.isAttackable())return false;
         var owner=d.getOwner();
         if(v instanceof Player player){
@@ -27,7 +27,7 @@ final class Targeting {
     static boolean clear(Entity e,Vec3 start,Vec3 end){return clip(e,start,end).getType()==HitResult.Type.MISS;}
     static boolean visible(EndDrake d,LivingEntity v,Player p){
         if(!v.isAlive() || v.isInvisible() || (p!=null&&v.isInvisibleTo(p)))return false;
-        Vec3 aim=v.getBoundingBox().getCenter();
+        Vec3 aim=EndCombat.center(v);
         return clear(d,d.getEyePosition(),aim) && (p==null||clear(p,p.getEyePosition(),aim));
     }
     /** Rank candidates by angular distance to the sight line; closer wins when the ray crosses both. */
@@ -44,11 +44,11 @@ final class Targeting {
         LivingEntity choice=null;
         for(var v:d.level().getEntitiesOfClass(LivingEntity.class,area)){
             if(!allowed(d,v,pvp,friends))continue;
-            var center=v.getBoundingBox().getCenter();var delta=center.subtract(eye);
+            var center=EndCombat.center(v);var delta=center.subtract(eye);
             double distance=delta.length();
             if(distance<.01 || distance>max || d.getEyePosition().distanceTo(center)>max)continue;
             double dot=delta.dot(forward)/distance;
-            boolean direct=v.getBoundingBox().inflate(.12).clip(eye,far).isPresent();
+            boolean direct=EndCombat.clip(v,eye,far,.12)!=null;
             if(!direct && dot<.91)continue;
             double score=(direct?-1:1-dot)+distance*.000001;
             if(score<best && visible(d,v,rider)){
@@ -66,13 +66,11 @@ final class Targeting {
         Vec3 end = block.getLocation();
         boolean hit = block.getType() != HitResult.Type.MISS;
         double margin = .24 * Art.multiplier(rank);
-        for (var v : d.level().getEntitiesOfClass(LivingEntity.class, new AABB(start,end).inflate(margin))) {
+        for (var v : d.level().getEntitiesOfClass(LivingEntity.class, new AABB(start,end).inflate(margin+4))) {
             if (!allowed(d,v,pvp,friends)) continue;
-            AABB box = v.getBoundingBox().inflate(margin);
-            if (box.contains(start)) return new Impact(start,true);
-            var contact = box.clip(start,end);
-            if (contact.isPresent()) {
-                end = contact.get();
+            var contact = EndCombat.clip(v,start,end,margin);
+            if (contact != null) {
+                end = contact.point();
                 hit = true;
             }
         }
@@ -81,10 +79,11 @@ final class Targeting {
     static Vec3 aim(EndDrake d,Player p,int range){
         Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(range));
         Vec3 point=clip(p,eye,end).getLocation();
-        for(var v:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,point).inflate(1.5))){
-            if(v==d||v==p||v.isPassengerOfSameVehicle(d)||!v.isPickable()||v.isSpectator())continue;
-            var hit=v.getBoundingBox().inflate(.1).clip(eye,point);
-            if(hit.isPresent())point=hit.get();
+        for(var v:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,point).inflate(4))){
+            if(v==d||v==p||v.isPassengerOfSameVehicle(d)||v.isSpectator())continue;
+            if(!v.isPickable()&&!(v instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon))continue;
+            var hit=EndCombat.clip(v,eye,point,.1);
+            if(hit!=null)point=hit.point();
         }
         return point.subtract(d.getEyePosition()).normalize();
     }

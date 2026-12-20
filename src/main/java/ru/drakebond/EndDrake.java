@@ -8,6 +8,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
@@ -35,6 +38,17 @@ public final class EndDrake extends TameableDragon {
     }
 
     public float bank(float partial) { return turn.angle(partial); }
+
+    @Override public boolean doHurtTarget(Entity target) {
+        if (Drakebond.pet(this) && EndCombat.parent(target) instanceof EnderDragon boss) {
+            Entity part = EndCombat.nearest(target,getEyePosition());
+            if (!EndCombat.hurt(part,EndCombat.source(this,EndCombat.MELEE),
+                    (float)getAttributeValue(Attributes.ATTACK_DAMAGE))) return false;
+            doEnchantDamageEffects(this,boss);
+            return true;
+        }
+        return super.doHurtTarget(target);
+    }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         Vec3 pos = isTame() ? SaddleExit.find(this, passenger) : null;

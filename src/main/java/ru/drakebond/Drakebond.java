@@ -133,7 +133,8 @@ public final class Drakebond {
     public void hit(LivingHurtEvent e) {
         LivingEntity victim=e.getEntity();
         if(victim.level().isClientSide||e.getAmount()<=0)return;
-        if(e.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK) && e.getSource().getDirectEntity() instanceof EndDrake d && pet(d)
+        if((e.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK) || e.getSource().is(EndCombat.MELEE))
+                && e.getSource().getDirectEntity() instanceof EndDrake d && pet(d)
                 && e.getSource().getEntity()==d && victim instanceof Enemy && !d.isAlliedTo(victim)){
             CompoundTag t=data(d);
             int[] r=ranks(t);

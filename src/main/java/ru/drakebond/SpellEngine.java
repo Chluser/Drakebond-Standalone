@@ -7,6 +7,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
@@ -43,7 +44,7 @@ final class SpellEngine {
         if(Targeting.locks(i) && (victim==null || victim.getId()!=marked)){
             say(p,"drakebond.cast.target");return;
         }
-        var dir=victim!=null?victim.getBoundingBox().getCenter().subtract(d.getEyePosition()).normalize()
+        var dir=victim!=null?EndCombat.center(victim).subtract(d.getEyePosition()).normalize()
             :i==GRACE||i==ROAR?Vec3.ZERO:Targeting.aim(d,p,range(i,rank));
         cast(d,i,rank,dir,victim,true);
     }
@@ -80,12 +81,12 @@ final class SpellEngine {
                 cast(d,i,rank,Vec3.ZERO,null,false);return;
             }
             if(!los)continue;
-            double distance=d.getEyePosition().distanceTo(foe.getBoundingBox().getCenter());
+            double distance=d.getEyePosition().distanceTo(EndCombat.center(foe));
             if(distance>range(i,rank))continue;
             if(i==BLAST && distance<blastRadius(rank)+1)continue;
             if(i==ROAR&&foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)&&foe.hasEffect(MobEffects.WEAKNESS))continue;
-            if(i==FIRE&&foe.fireImmune())continue;
-            var dir=foe.getBoundingBox().getCenter().subtract(d.getEyePosition()).normalize();
+            if(i==FIRE&&foe.fireImmune()&&!(foe instanceof EnderDragon))continue;
+            var dir=EndCombat.center(foe).subtract(d.getEyePosition()).normalize();
             d.getLookControl().setLookAt(foe,45,45);
             cast(d,i,rank,dir,foe,false);return;
         }
@@ -139,14 +140,17 @@ final class SpellEngine {
     public void explode(ExplosionEvent.Detonate e){
         var b=blast.get();
         if(b==null||e.getExplosion().getDamageSource()!=b.source)return;
-        var victims=new ArrayList<>(e.getAffectedEntities());
+        var victims=new LinkedHashSet<Entity>();
+        for(var entity:e.getAffectedEntities())victims.add(EndCombat.parent(entity));
         e.getAffectedEntities().clear();
         double radius=blastRadius(b.rank);
         for(var entity:victims)if(entity instanceof LivingEntity x && allowed(b.dragon,x)){
-            double dist=x.getBoundingBox().getCenter().distanceTo(b.pos);
+            Entity part=EndCombat.nearest(x,b.pos);
+            double dist=part==x ? x.getBoundingBox().getCenter().distanceTo(b.pos)
+                    : Math.sqrt(part.getBoundingBox().distanceToSqr(b.pos));
             if(dist>radius)continue;
-            float amount=(float)(damage(BLAST,b.rank)*(1-.55*dist/radius)*Explosion.getSeenPercent(b.pos,x));
-            if(amount>0)x.hurt(b.source,amount);
+            float amount=(float)(damage(BLAST,b.rank)*(1-.55*dist/radius)*Explosion.getSeenPercent(b.pos,part));
+            if(amount>0)EndCombat.hurt(part,b.source,amount);
         }
         fx(b.dragon,BLAST,b.rank,3,b.pos,Vec3.ZERO);
     }
@@ -175,7 +179,7 @@ final class SpellEngine {
             Vec3 dir=forward;
             if(i==ARC){
                 if(target==null||target.level()!=l||target.isInvisible()||!allowed(d,target))return false;
-                dir=target.getBoundingBox().getCenter().subtract(pos).normalize();
+                dir=EndCombat.center(target).subtract(pos).normalize();
             }
             double distance=Math.min(speed(i,r),range(i,r)-travelled);
             Vec3 next=pos.add(dir.scale(distance));
@@ -190,17 +194,20 @@ final class SpellEngine {
                 return false;
             }
             HitResult wall=Targeting.clip(d,pos,next);
-            var box=target.getBoundingBox().inflate(.24*m);
-            var contact=box.contains(pos)?Optional.of(pos):box.clip(pos,wall.getLocation());
-            Vec3 end=contact.orElse(wall.getLocation());
+            var contact=EndCombat.clip(target,pos,wall.getLocation(),.24*m);
+            Vec3 end=contact==null?wall.getLocation():contact.point();
             fx(d,i,r,2,pos,end.subtract(pos));
             travelled+=distance;
             pos=end;
-            if(contact.isPresent()||wall.getType()!=HitResult.Type.MISS){
-                if(contact.isPresent()){
-                    target.hurt(l.damageSources().indirectMagic(d,d),damage(i,r));
-                    effect(target,MobEffects.WEAKNESS,120*m,m,d);
-                    effect(target,MobEffects.POISON,20*m,m,d);
+            if(contact!=null||wall.getType()!=HitResult.Type.MISS){
+                if(contact!=null){
+                    if(target instanceof EnderDragon){
+                        EndCombat.hurt(contact.part(),EndCombat.source(d,EndCombat.ARCANE),damage(i,r));
+                    }else{
+                        target.hurt(l.damageSources().indirectMagic(d,d),damage(i,r));
+                        effect(target,MobEffects.WEAKNESS,120*m,m,d);
+                        effect(target,MobEffects.POISON,20*m,m,d);
+                    }
                 }
                 fx(d,i,r,3,end,Vec3.ZERO);
                 return false;

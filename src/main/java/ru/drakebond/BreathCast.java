@@ -9,6 +9,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,14 +41,14 @@ final class BreathCast {
         rider = manual ? (ServerPlayer)dragon.getControllingPassenger() : null;
         // LivingTickEvent precedes the goal selector. Reserve the head immediately so
         // an autonomous bite cannot start on the very same tick as an inhale.
-        offset = target.getBoundingBox().getCenter().subtract(dragon.position());
+        offset = EndCombat.center(target).subtract(dragon.position());
         dragon.breathe(BreathPose.state(0,rank,skill==FROST),offset,0);
     }
 
     private boolean track(ServerLevel world) {
         return target != null && target.level() == world && SpellEngine.allowed(dragon,target)
                 && Targeting.visible(dragon,target,rider)
-                && dragon.getEyePosition().distanceTo(target.getBoundingBox().getCenter()) <= range(skill,rank);
+                && dragon.getEyePosition().distanceTo(EndCombat.center(target)) <= range(skill,rank);
     }
 
     void finish() {
@@ -67,7 +69,7 @@ final class BreathCast {
             return false;
         }
         if (age <= END && track(world)) {
-            offset = target.getBoundingBox().getCenter().subtract(dragon.position());
+            offset = EndCombat.center(target).subtract(dragon.position());
         } else if (!released) {
             finish();
             return false;
@@ -85,7 +87,7 @@ final class BreathCast {
             return false;
         }
         if (!released) {
-            if (!Targeting.clear(dragon,mouth,target.getBoundingBox().getCenter())) {
+            if (!Targeting.clear(dragon,mouth,EndCombat.center(target))) {
                 finish();
                 return false;
             }
@@ -100,30 +102,47 @@ final class BreathCast {
         double length = mouth.distanceTo(end);
         dragon.breathe(state,offset,(float)length);
         if (length < .01) return true;
-        for (var v : world.getEntitiesOfClass(LivingEntity.class,new AABB(mouth,end).inflate(width(rank)+.5))) {
+        for (var v : world.getEntitiesOfClass(LivingEntity.class,new AABB(mouth,end).inflate(width(rank)+4))) {
             if (!SpellEngine.allowed(dragon,v)) continue;
-            var box = v.getBoundingBox();
-            double along = box.getCenter().subtract(mouth).dot(rig.direction);
-            if (along < -v.getBbWidth()*.5 || along > length + v.getBbWidth()*.5) continue;
-            double distance = Math.max(0,Math.min(length,along));
-            Vec3 probe = mouth.add(rig.direction.scale(distance));
-            double spread = rig.radius(distance);
-            if (box.distanceToSqr(probe) > spread*spread || !Targeting.clear(dragon,mouth,box.getCenter())) continue;
-
-            int m = multiplier(rank);
-            if (skill == FIRE) v.setSecondsOnFire(5*m);
-            else {
-                if (v.isOnFire()) v.clearFire();
-                SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,8*m,3*m,dragon);
-                if (v.canFreeze()) v.setTicksFrozen(Math.max(v.getTicksFrozen(),v.getTicksRequiredToFreeze()+160*m));
-            }
+            Entity contact = contact(v,rig,length);
+            if (contact == null) continue;
+            if (!(v instanceof EnderDragon)) applyStatus(v);
             if (tick >= nextPulse.getOrDefault(v.getId(),0)) {
                 nextPulse.put(v.getId(),tick+PERIOD);
                 var source = new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                         .getHolderOrThrow(SOURCE),dragon);
-                v.hurt(source,damage(skill,rank) * (float)PERIOD / DURATION);
+                EndCombat.hurt(contact,source,damage(skill,rank) * (float)PERIOD / DURATION);
             }
         }
         return true;
+    }
+
+    private Entity contact(LivingEntity victim, BreathPose rig, double length) {
+        if (victim instanceof EnderDragon boss) {
+            // Head first. Even if several parts overlap, one boss takes one pulse.
+            for (var part : boss.getSubEntities()) if (inCone(part,rig,length)) return part;
+            return null;
+        }
+        return inCone(victim,rig,length) ? victim : null;
+    }
+
+    private boolean inCone(Entity part, BreathPose rig, double length) {
+        var box = part.getBoundingBox();
+        double along = box.getCenter().subtract(rig.mouth).dot(rig.direction);
+        if (along < -part.getBbWidth()*.5 || along > length + part.getBbWidth()*.5) return false;
+        double distance = Math.max(0,Math.min(length,along));
+        Vec3 probe = rig.mouth.add(rig.direction.scale(distance));
+        double spread = rig.radius(distance);
+        return box.distanceToSqr(probe) <= spread*spread && Targeting.clear(dragon,rig.mouth,box.getCenter());
+    }
+
+    private void applyStatus(LivingEntity v) {
+        int m = multiplier(rank);
+        if (skill == FIRE) v.setSecondsOnFire(5*m);
+        else {
+            if (v.isOnFire()) v.clearFire();
+            SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,8*m,3*m,dragon);
+            if (v.canFreeze()) v.setTicksFrozen(Math.max(v.getTicksFrozen(),v.getTicksRequiredToFreeze()+160*m));
+        }
     }
 }

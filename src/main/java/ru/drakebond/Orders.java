@@ -61,7 +61,7 @@ final class Orders extends SavedData {
         return ItemStack.EMPTY;
     }
     static boolean candidate(Player p,Entity e,UUID id){
-        return e!=null && e!=p && !e.getUUID().equals(id) && e.isAlive() && !e.isSpectator()
+        return e!=null && e!=p && !e.getUUID().equals(id) && e.isAlive() && !EndCombat.dying(e) && !e.isSpectator()
             && !e.isInvisibleTo(p) && !e.isInvisible() && !e.isPassengerOfSameVehicle(p)
             && !e.isInvulnerable() && e.isAttackable() && (e.isPickable()||e instanceof LivingEntity)
             && !(e instanceof Player other && other.isCreative());
@@ -116,7 +116,7 @@ final class Orders extends SavedData {
         if(m.clear){
             remove(id);sync(p);GateStaff.tip(p,"cleared");return;
         }
-        var e=level.getEntity(m.entity);
+        var e=EndCombat.parent(level.getEntity(m.entity));
         if(e==null||!candidate(p,e,id))return;
         if(plan!=null&&plan.targets.remove(e.getUUID())!=null){
             setDirty();if(plan.targets.isEmpty())remove(id);
@@ -207,7 +207,7 @@ final class Orders extends SavedData {
                 }
                 continue;
             }
-            if(!v.isAlive()||v.isSpectator()||v.isInvulnerable()||v==d||v==p||v.isPassengerOfSameVehicle(d)||protectedTarget(p,v))continue;
+            if(!v.isAlive()||EndCombat.dying(v)||v.isSpectator()||v.isInvulnerable()||v==d||v==p||v.isPassengerOfSameVehicle(d)||protectedTarget(p,v))continue;
             var now=spot(v);if(!now.equals(place)){row.setValue(now);setDirty();}
             double dist=d.distanceToSqr(v);
             if(dist<best){nearest=v;best=dist;}
