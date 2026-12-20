@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.7
+# Mother of Dragons — Drakebond 2.0.8
 
 The awakening roar plays on the Hostile Creatures channel. Crown of Ash streams on the Music channel for each eligible player inside the active arena. Returning while the music fades brings the current passage back up. The defeat sound is unchanged.
 
@@ -23,7 +23,7 @@ A growl and a glowing circle mark the point of impact. Move beyond the 4.25-bloc
 
 The Mother lands about 11–12 blocks from her target where the terrain permits it. She draws her head back for 12 ticks, lunges, and bites along her jaws for 11 base damage. Back away or step across the bite. If a player gets under her chest, she spreads her wings and drives them away after a 9-tick warning. This attack deals 7 base damage within 7.3 blocks.
 
-Her head and snout take 115% damage. The neck and torso take normal damage. The tail and wing bones take 65%. All parts share a single health pool.
+Her head and snout take 115% damage. The neck and torso take normal damage. The tail and wing bones take 65%. All parts share a single pool of 360 HP. Loading a Mother from 2.0.7 preserves the fraction of health remaining.
 
 Active shots finish immediately when the fight stops or their caster dies. Terrain intercepts shots and gives cover against the direct hits and pulses. The fight continues to respect normal server difficulty and player defenses.
 

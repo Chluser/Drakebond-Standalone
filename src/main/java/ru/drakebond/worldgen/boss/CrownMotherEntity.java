@@ -49,7 +49,8 @@ import org.joml.Vector3f;
 
 public final class CrownMotherEntity extends TameableDragon implements Enemy, IEntityAdditionalSpawnData {
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
-    private static final float MAX_HEALTH=164;
+    private static final float MAX_HEALTH=360;
+    private static final float LEGACY_HEALTH=164;
     // At the Mother's existing voice pitch (0.5) the 18 s death sound lasts
     // 36 seconds. Ascension takes the first half, the ten ruptures the rest.
     private static final int ASCENSION=360;
@@ -794,8 +795,13 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy, IE
         setSaddled(false);
         setTame(false);
         setBaby(false);
+        // Preserve the health fraction of Mothers saved before 2.0.8, including zero on death.
+        boolean oldHealth=getAttributeBaseValue(Attributes.MAX_HEALTH)==LEGACY_HEALTH;
         installBreed();
-        if (nbt.contains("Health",99)) setHealth(nbt.getFloat("Health"));
+        if (nbt.contains("Health",99)) {
+            float hp=nbt.getFloat("Health");
+            setHealth(oldHealth ? hp/LEGACY_HEALTH*MAX_HEALTH : hp);
+        }
         setMode(Mth.clamp(nbt.getInt("MotherMode"),DORMANT,RETURN));
         phaseTime=Mth.clamp(nbt.getInt("MotherPhase"),0,AIR_TIME+15);
         angle=Double.isFinite(nbt.getDouble("MotherAngle"))?nbt.getDouble("MotherAngle"):0;
