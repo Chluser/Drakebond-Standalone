@@ -1,5 +1,7 @@
 package ru.drakebond.worldgen.boss;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -10,6 +12,12 @@ import net.minecraftforge.registries.RegistryObject;
 import ru.drakebond.Drakebond;
 
 public final class CrownBossRegistry {
+    private static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Drakebond.ID);
+    public static final RegistryObject<SoundEvent> AWAKENING = SOUNDS.register("entity.crown_mother.awakening",
+            () -> SoundEvent.createFixedRangeEvent(ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"entity.crown_mother.awakening"),80));
+    public static final RegistryObject<SoundEvent> CROWN_OF_ASH = SOUNDS.register("music.crown_of_ash",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"music.crown_of_ash")));
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Drakebond.ID);
     public static final RegistryObject<EntityType<CrownMotherEntity>> MOTHER = ENTITIES.register("crown_mother",
@@ -20,6 +28,7 @@ public final class CrownBossRegistry {
     private CrownBossRegistry() {}
 
     public static void register(IEventBus bus) {
+        SOUNDS.register(bus);
         ENTITIES.register(bus);
         bus.addListener(CrownBossRegistry::attributes);
     }

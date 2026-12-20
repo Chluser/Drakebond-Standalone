@@ -1,4 +1,6 @@
-# Mother of Dragons — Drakebond 2.0.5
+# Mother of Dragons — Drakebond 2.0.6
+
+The awakening roar plays on the Hostile Creatures channel. Crown of Ash streams on the Music channel for each eligible player inside the active arena. Returning while the music fades brings the current passage back up. The defeat sound is unchanged.
 
 The Mother borrows the six dragon sigil effects without the tamed-dragon owner, recipes, cooldowns or cargo code. The listed damage is raw maximum before equipment or other player mitigation. Nothing places fire, changes blocks, or targets observers.
 

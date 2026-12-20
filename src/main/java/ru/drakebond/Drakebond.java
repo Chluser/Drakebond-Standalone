@@ -33,10 +33,11 @@ public final class Drakebond {
     public Drakebond(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.COMMON,Pace.SPEC,"drakebond-pace.toml");
         Nest.init(context.getModEventBus());
-        ru.drakebond.worldgen.boss.CrownBossRegistry.register(context.getModEventBus());
         ru.drakebond.worldgen.CrownWorldgen.register(context.getModEventBus());
         ru.drakebond.worldgen.boss.CrownEncounter.register(context.getModEventBus());
         new ru.drakebond.legacy.ForgeModImpl(context);
+        // Append the two encounter sounds after the four existing dragon sound IDs.
+        ru.drakebond.worldgen.boss.CrownBossRegistry.register(context.getModEventBus());
         GateStaff.register(context.getModEventBus());
         CargoMenu.register(context.getModEventBus());
         Net.init();

@@ -1,4 +1,22 @@
 {
+  "entity.crown_mother.awakening": {
+    "subtitle": "subtitles.drakebond.crown_mother.awakening",
+    "sounds": [
+      {
+        "name": "drakebond:entity/crown_mother/awakening",
+        "attenuation_distance": 80,
+        "preload": true
+      }
+    ]
+  },
+  "music.crown_of_ash": {
+    "sounds": [
+      {
+        "name": "drakebond:music/crown_of_ash",
+        "stream": true
+      }
+    ]
+  },
   "entity.dragon.ambient": {
     "sounds": [
       {

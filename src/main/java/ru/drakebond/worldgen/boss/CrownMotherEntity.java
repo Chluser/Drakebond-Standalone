@@ -3,6 +3,7 @@ package ru.drakebond.worldgen.boss;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraft.world.level.Level;
@@ -45,7 +47,7 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import org.joml.Vector3f;
 
-public final class CrownMotherEntity extends TameableDragon implements Enemy {
+public final class CrownMotherEntity extends TameableDragon implements Enemy, IEntityAdditionalSpawnData {
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
     private static final float MAX_HEALTH=164;
     // At the Mother's existing voice pitch (0.5) the 18 s death sound lasts
@@ -120,6 +122,15 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         entityData.define(FINALE,0);
     }
 
+    // The anchor never moves. Send it once so the client can use the same arena boundary for music.
+    @Override public void writeSpawnData(FriendlyByteBuf buf) {
+        buf.writeNullable(arena,FriendlyByteBuf::writeBlockPos);
+    }
+
+    @Override public void readSpawnData(FriendlyByteBuf buf) {
+        arena=buf.readNullable(FriendlyByteBuf::readBlockPos);
+    }
+
     public void bindCrown(BlockPos anchor) {
         arena=anchor.immutable();
         installBreed();
@@ -173,7 +184,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private Vec3 home() { return new Vec3(arena.getX()+.5,arena.getY()-5,arena.getZ()+105.5); }
 
     /** A true bounded arena volume, not radius-only aggro through an adjoining wall or floor. */
-    public boolean validVictim(ServerPlayer p) {
+    public boolean validVictim(Player p) {
         if (arena==null||p.level()!=level()||!p.isAlive()||p.isCreative()||p.isSpectator()) return false;
         Vec3 c=home();
         double dx=(p.getX()-c.x)/37.5,dz=(p.getZ()-c.z)/26.5;
@@ -392,7 +403,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
                 attackWait=30;
                 emptyTicks=0;
                 steer(p);
-                level.playSound(null,blockPosition(),SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,1.35f,.86f);
+                level.playSound(null,blockPosition(),CrownBossRegistry.AWAKENING.get(),SoundSource.HOSTILE,1,1);
                 level.sendParticles(ParticleTypes.ASH,getX(),getY()+1.1,getZ(),24,1.5,.9,1.5,.035);
             }
             return;
@@ -402,7 +413,10 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             clearAttack();
             bar.setVisible(false);
             if (p!=null&&Math.hypot(getX()-c.x,getZ()-c.z)<23&&Math.abs(getY()-c.y)<17) {
-                enterFlight(c); emptyTicks=0; return;
+                enterFlight(c);
+                level.playSound(null,blockPosition(),CrownBossRegistry.AWAKENING.get(),SoundSource.HOSTILE,1,1);
+                emptyTicks=0;
+                return;
             }
             Vec3 up=c.add(0,7,0);
             Vec3 to=Math.hypot(getX()-c.x,getZ()-c.z)>1.1?up:c;

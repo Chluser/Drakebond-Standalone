@@ -18,7 +18,25 @@ with zipfile.ZipFile(p) as z:
  assert f'version="{version}"' in meta.splitlines() and 'modId="dragonmounts"' not in meta
  assert 'drakebond.legacy.mixins.json' in read('META-INF/MANIFEST.MF')
  assert len(obj('drakebond.legacy.refmap.json')['mappings'])>0
- assert not any(n.endswith(('.ogg','.jar')) or n.startswith(('assets/dragonmounts/','example_addon/')) for n in files)
+ assert not any(n.endswith('.jar') or n.startswith(('assets/dragonmounts/','example_addon/')) for n in files)
+ assert 'ru/drakebond/worldgen/boss/client/CrownBattleMusic.class' in files
+ sounds=obj('assets/drakebond/sounds.json')
+ original={
+  'entity.crown_mother.awakening':('entity/crown_mother/awakening',1,202860),
+  'music.crown_of_ash':('music/crown_of_ash',2,5292000),
+ }
+ prefix='assets/drakebond/sounds/'
+ assert {n for n in files if n.endswith('.ogg')}=={prefix+name+'.ogg' for name,_,_ in original.values()}
+ for event,(name,channels,frames) in original.items():
+  clip,=sounds[event]['sounds']
+  assert clip['name']=='drakebond:'+name and clip.get('stream',False)==(channels==2),event
+  data=z.read(prefix+name+'.ogg')
+  assert data.startswith(b'OggS') and data[28:35]==b'\x01vorbis',event
+  assert struct.unpack_from('<BI',data,39)==(channels,44100),event
+  end=data.rfind(b'OggS')
+  assert data[end+5]&4 and struct.unpack_from('<Q',data,end+6)==(frames,),event
+ for lang in ('ru_ru','en_us'):
+  assert sounds['entity.crown_mother.awakening']['subtitle'] in obj('assets/drakebond/lang/'+lang+'.json')
  assert all(p in files for p in ['LICENSE-Dragon-Mounts-Legacy.txt','THIRD-PARTY-NOTICES.txt'])
  breeds=('aether','end','fire','forest','ghost','ice','nether','water')
  root='assets/drakebond/textures/entity/dragon/'
@@ -44,4 +62,4 @@ with zipfile.ZipFile(p) as z:
    assert 'dragon_breed.drakebond.'+name in obj('assets/drakebond/lang/'+lang+'.json')
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 25 atlas maps, 2 boss textures, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 25 atlas maps, 2 boss textures, awakening, 120s score, dragon classes, JSON and mixin refmap.')
