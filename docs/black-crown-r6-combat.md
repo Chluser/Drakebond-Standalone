@@ -1,4 +1,4 @@
-# Mother of Dragons — Drakebond 2.0.1
+# Mother of Dragons — Drakebond 2.0.2
 
 The Mother borrows the six dragon sigil effects without the tamed-dragon owner, recipes, cooldowns or cargo code. The listed damage is raw maximum before equipment or other player mitigation. Nothing places fire, changes blocks, or targets observers.
 
@@ -10,6 +10,12 @@ The Mother borrows the six dragon sigil effects without the tamed-dragon owner, 
 | Frost | The head tilts and sweeps a pale blue stream across the arena. | Sweeps 48 degrees, reaching 11.5 blocks, 7 damage and short slowness. |
 | Roar | Expanding gold ring; move away or behind solid cover. | Slow and weakness in line of sight within 10 blocks; no direct damage. |
 | Grace | Green ring. | The Mother restores 10 health, without healing or targeting anyone else. |
+
+## Flight and diving strike
+
+Each takeoff selects a different path across the arena. Four figure eights and a perimeter circuit can be flown in either direction. The Mother banks into turns by up to 36 degrees and cruises at 13 blocks per second at 20 TPS.
+
+A growl and a glowing circle mark the point of impact. Move beyond the 4.25-block radius during the 24-tick warning or the approach. The Mother folds her wings, strikes the marked ground once for 6–13 damage plus knockback, then climbs back into the air. If the path becomes obstructed she breaks off the attack.
 
 ## Ground combat
 

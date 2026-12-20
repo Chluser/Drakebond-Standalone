@@ -4,7 +4,7 @@ CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/drag
 
 Standalone build verification:
 1. ./gradlew clean build (includes checkBalance and reobfJar).
-2. python3 src/test/verify-package.py build/libs/drakebond-2.0.1.jar
+2. python3 src/test/verify-package.py build/libs/drakebond-2.0.2.jar
 3. Use a fresh Forge 47.4.20 profile to compare against the original in a second profile: summon each breed, probe ages, sit/walk, fly, descend, land, saddle/unsaddle, dismount, exercise G/cargo and upgrade save copies.
 This file is a checklist. It does not assert that a check ran. See the accompanying independent validation report for observed results.
 
@@ -27,3 +27,9 @@ Drakebond 2.0.1 | Forge 47.4.20 integrated server | Black Crown test world
 - Scripted follow-up casts isolated the effects. Fire dealt 8 plus burning, frost dealt 7 with slowdown. A 2.6 block sidestep took 7.35 splash damage. Repeating behind an obsidian barrier produced no damage event. The arc followed a 6 block lateral relocation and dealt 7 plus status effects.
 - All 32 parts resolved to their parent via the Forge part map. Tested separate damage on skull, neck, wing and tail. Checked in-game hitbox screenshots. An arrow aimed at the skull damaged the boss. A scripted sword hit on the head at 2 remaining HP unlocked the egg. The saved world passed check_black_crown_r6_save.py --expect victory.
 - This test used muted sound and a single player. It does not measure subjective audio balance or latency on a dedicated server. The helper is excluded from the gameplay JAR.
+
+Drakebond 2.0.2 | Crown flight | Forge 47.4.20, single player
+- checkCrownFlight samples five paths in both directions and checks an entry from eight headings per direction. tools/check_black_crown_boss_space.py tests the arena clearance envelope and landing space.
+- External QA in a copy of the R6 demo world. The helper restored player health, repositioned the player, and observed automatic flight choices. Three consecutive flight phases used RISING, FALLING and CROSS. Observed 0.65 blocks per tick and banking in both directions near 36 degrees.
+- Staying on the mark gave one 13 HP hit followed by a climb. Moving 9 blocks off the mark avoided damage. An obsidian column placed in the approach after the warning interrupted the third dive without a hit. The Mother landed after each flight phase.
+- Looked at banked hitboxes, warning particles, dive and impact screenshots. QA audio muted. No multiplayer latency test.

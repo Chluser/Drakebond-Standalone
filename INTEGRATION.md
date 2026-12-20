@@ -1,6 +1,6 @@
-# Drakebond 2.0.1
+# Drakebond 2.0.2
 Use one standalone Drakebond JAR in a fresh Minecraft 1.20.1 profile with Forge 47.4.20. Use a disposable world or backup.
 The original Alpha 1 source archive is the starting point. The creature uses the same registered entity type (drakebond:end_drake) with a relocated dragon engine and renderer. Original Drakebond skills, talents, cargo, staff and saved ForgeData are retained. The stable astral egg remains for existing saves and recipes; new vanilla egg interaction uses the breed-aware hatching system. Original rhythm is used for breed hatching and maturation; old saved fractional maturation is converted on load. Press Space to ascend, Z to descend, F6 to change camera-driven flight, G to open the Drakebond skill menu.
-Build with JDK 17: ./gradlew clean build. Install build/libs/drakebond-2.0.1.jar in a fresh Forge 47.4.20 profile. Do not combine with an arbitrarily different version. The source and notices describe upstream credit and deliberate sound differences. See the accompanying independent validation report for what actually ran.
+Build with JDK 17: ./gradlew clean build. Install build/libs/drakebond-2.0.2.jar in a fresh Forge 47.4.20 profile. Do not combine with an arbitrarily different version. The source and notices describe upstream credit and deliberate sound differences. See the accompanying independent validation report for what actually ran.
 
 The Original Breed Atlas edition starts from the accepted Ghost wing fix. All Java, entity model properties, sounds, recipes and behavior resources are unchanged. Twenty-four breed atlas maps plus the shared death dissolve replace legacy art. Refer to tools/dragon_art/README.md and the new asset manifest.

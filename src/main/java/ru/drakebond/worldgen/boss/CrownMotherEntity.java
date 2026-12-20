@@ -45,7 +45,7 @@ import org.joml.Vector3f;
 public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private static final int DORMANT=0, WAKE=1, ASCEND=2, AIR=3, DESCEND=4, LAND=5, RETURN=6;
     private static final float MAX_HEALTH=164;
-    private static final int GROUND_TIME=142, AIR_TIME=206, ABANDON=180;
+    private static final int GROUND_TIME=142, AIR_TIME=226, ABANDON=180;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> STRIKE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.LONG);
@@ -53,8 +53,13 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private static final EntityDataAccessor<Float> BODY = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.FLOAT);
     private static final double STANDOFF=11.6;
     private static final Skill[] SKILLS=Skill.values();
-    // Clockwise oval stays well inside the hooked ribs. The south part never descends over the altar.
-    private static final double ORBIT_X=17, ORBIT_Z=14;
+    private static final EntityDataAccessor<Vector3f> ATTITUDE = SynchedEntityData.defineId(CrownMotherEntity.class, EntityDataSerializers.VECTOR3);
+    private Vector3f attitude=new Vector3f(),oldAttitude=attitude;
+    @Nullable private CrownFlight route;
+    @Nullable private CrownDive dive;
+    private double distance;
+    private int direction=1,diveAt,retryDive;
+    private boolean diveSpent;
     private final ServerBossEvent bar = new ServerBossEvent(
             Component.translatable("entity.drakebond.crown_mother"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_12);
     private final int[] ready=new int[SKILLS.length], uses=new int[SKILLS.length];
@@ -102,6 +107,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         entityData.define(STRIKE,0L);
         entityData.define(FOCUS,new Vector3f(0,0,16));
         entityData.define(BODY,180f);
+        entityData.define(ATTITUDE,new Vector3f());
     }
 
     public void bindCrown(BlockPos anchor) {
@@ -147,6 +153,8 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         setInSittingPose(s==DORMANT);
         phaseTime=0;
         stalled=0;
+        if (s!=AIR) dive=null;
+        if (s==ASCEND) angle=random.nextDouble()*2*Math.PI;
         if (s==AIR) attackWait=Math.max(attackWait,18);
         if (s==LAND) attackWait=Math.max(attackWait,19);
         if (s==DESCEND) landing=null;
@@ -191,11 +199,14 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         float phase=(float)((poseTime%36000+partial-1)*(2*Math.PI/28.8));
         return new CrownPose(getPosition(partial),Mth.rotLerp(partial,yBodyRotO,yBodyRot),
                 lastFocus.lerp(focus,partial),sittingBlend(partial),
-                Mth.lerp(partial,lastAir,air),phase,action(),timeLeft);
+                Mth.lerp(partial,lastAir,air),phase,action(),timeLeft,
+                bank(partial),incline(partial),Mth.lerp(partial,oldAttitude.z(),attitude.z()));
     }
 
     private void updatePose() {
         poseTime=level().getGameTime();
+        oldAttitude=attitude;
+        attitude=entityData.get(ATTITUDE);
         lastSit=sit; lastAir=air; lastFocus=focus;
         sit=Mth.approach(sit,isDormant()?1:0,.085f);
         air=Mth.approach(air,isMotherFlying()?1:0,.1f);
@@ -205,23 +216,102 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         for (CrownPart part:parts) part.follow(rig);
     }
 
+    private void enterFlight(Vec3 center) {
+        setMode(AIR);
+        route=CrownFlight.next(route,random);
+        direction=random.nextBoolean()?1:-1;
+        diveAt=wrap%2==0 ? (int)(route.length/CrownFlight.SPEED)-9 : 65+random.nextInt(46);
+        retryDive=0;
+        diveSpent=false;
+        joinRoute(center);
+    }
+
+    private void joinRoute(Vec3 c) {
+        distance=route.join(position().subtract(c),Vec3.directionFromRotation(0,getYRot()),direction);
+    }
+
+    private void fly(ServerPlayer p,Vec3 c) {
+        if (route==null) enterFlight(c);
+        if (dive!=null) {
+            if (p!=null && dive.advance(this)) {
+                phaseTime--;
+                return;
+            }
+            dive=null;
+            attackWait=18;
+            joinRoute(c);
+        }
+        if (!diveSpent && p!=null && phaseTime>=Math.max(diveAt,retryDive) && phaseTime<AIR_TIME-8 &&
+                winding==null && action()==null && spells.isEmpty() && sees(p)) {
+            retryDive=phaseTime+5;
+            dive=CrownDive.plan(this,p,c);
+            if (dive!=null) {
+                diveSpent=true;
+                if (dive.advance(this)) return;
+                dive=null;
+            }
+        }
+        var step=route.guide(distance,direction,position().subtract(c),getYRot());
+        distance=step.cursor();
+        Vec3 dest=position().add(step.offset());
+        if (dest.subtract(c).horizontalDistance()>28 || Math.abs(dest.z-c.z)>23)
+            dest=c.add(route.point(distance));
+        drift(dest,CrownFlight.SPEED,.46);
+        if (phaseTime>=AIR_TIME+(getHealthFraction()<.45?15:0) && winding==null) setMode(DESCEND);
+    }
+
+    public float bank(float pt) { return Mth.lerp(pt,oldAttitude.x(),attitude.x()); }
+    public float incline(float pt) { return Mth.lerp(pt,oldAttitude.y(),attitude.y()); }
+
+    private void orient(float deltaYaw, Vec3 motion) {
+        float roll=0, pitch=0;
+        if (isMotherFlying()) {
+            double clearY=getY()-home().y;
+            float clearance=(float)Mth.clamp((clearY-2)/6,0,1);
+            // Signed heading change per tick. Roll inwards, ease back to level on the straights.
+            float bankLimit=dive==null ? 36 : 24;
+            float turn=Mth.clamp(deltaYaw*8,-bankLimit,bankLimit);
+            roll=turn*clearance*(float)Math.min(1,motion.horizontalDistance()/.48);
+            float slope=(float)Math.toDegrees(Math.atan2(motion.y,Math.max(.4,motion.horizontalDistance())));
+            pitch=Mth.clamp(slope*(dive==null?.43f:.82f),-36,32)*clearance;
+        }
+        float tilt=attitude.x()+Mth.clamp((roll*Mth.DEG_TO_RAD-attitude.x())*.27f,-.095f,.095f);
+        float climb=Mth.approach(attitude.y(),pitch*Mth.DEG_TO_RAD,.105f);
+        if (Math.abs(tilt)<.001f) tilt=0;
+        entityData.set(ATTITUDE,new Vector3f(tilt,climb,dive==null?0:dive.fold()));
+    }
+
     /** Rotation of the torso follows travel on the orbit. Track the target independently from the shoulders. */
     private void steer(@Nullable ServerPlayer player) {
         Vec3 movement=getDeltaMovement();
         float yaw=getYRot();
-        if (isMotherFlying() && movement.horizontalDistanceSqr()>.002) {
-            yaw=Mth.approachDegrees(yaw,bearing(movement),8);
+        if (dive!=null && dive.liningUp()) {
+            yaw=Mth.approachDegrees(yaw,bearing(dive.mark.subtract(position())),10);
+        } else if (isMotherFlying() && movement.horizontalDistanceSqr()>.002) {
+            yaw=Mth.approachDegrees(yaw,bearing(movement),10);
         } else if (player!=null && !isMotherFlying()) {
             yaw=Mth.approachDegrees(yaw,bearing(player.position().subtract(position())),12);
         }
+        orient(Mth.wrapDegrees(yaw-getYRot()),movement);
         setYRot(yaw);
-        Vec3 shoulder=position().add(new Vec3(0,3.19,3).yRot(-yaw*Mth.DEG_TO_RAD));
-        Vec3 point=player==null ? shoulder.add(Vec3.directionFromRotation(0,yaw).scale(14))
+        Vec3 point=player==null ? position().add(Vec3.directionFromRotation(0,yaw).scale(16)).add(0,3,0)
                 : player.getBoundingBox().getCenter();
         if (breathPoint!=null) point=breathPoint;
-        Vec3 delta=point.subtract(shoulder);
-        float relative=Mth.clamp(Mth.wrapDegrees(bearing(delta)-yaw),-119,119);
+        if (dive!=null) {
+            point=dive.pullingUp() ? position().add(Vec3.directionFromRotation(-22,yaw).scale(14)).add(0,3,0)
+                    : dive.mark.add(0,1.1,0);
+        }
+        // Undo the body rotation around the chest before solving the neck in model space.
+        var tilt=entityData.get(ATTITUDE);
+        Vec3 local=point.subtract(position().add(movement)).subtract(0,CrownPose.PIVOT,0)
+                .yRot(yaw*Mth.DEG_TO_RAD).xRot(-tilt.y()).zRot(tilt.x());
+        Vec3 delta=local.subtract(0,3.19-CrownPose.PIVOT,3);
+        float relative=Mth.clamp(bearing(delta),-119,119);
         float pitch=(float)Math.atan2(-delta.y,delta.horizontalDistance());
+        if (dive!=null && !dive.liningUp()) {
+            relative=Mth.clamp(relative,-16,16);
+            pitch=Mth.clamp(pitch,-.25f,.19f);
+        }
         float turn=Mth.approach((float)focus.x,relative*Mth.DEG_TO_RAD,.235f);
         float nod=Mth.approach((float)focus.y,Mth.clamp(pitch,-.85f,1.20f),.14f);
         entityData.set(FOCUS,new Vector3f(turn,nod,(float)Mth.clamp(delta.length(),3,70)));
@@ -302,11 +392,11 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
             clearAttack();
             bar.setVisible(false);
             if (p!=null&&Math.hypot(getX()-c.x,getZ()-c.z)<23&&Math.abs(getY()-c.y)<17) {
-                setMode(AIR); emptyTicks=0; return;
+                enterFlight(c); emptyTicks=0; return;
             }
             Vec3 up=c.add(0,7,0);
             Vec3 to=Math.hypot(getX()-c.x,getZ()-c.z)>1.1?up:c;
-            drift(to,.43,.27);
+            drift(to,.75,.41);
             steer(null);
             if (position().distanceToSqr(c)<.29 || ++phaseTime>155) {
                 if (level.noCollision(this,getBoundingBox().move(c.subtract(position())))) setPos(c);
@@ -333,22 +423,17 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
                 if (phaseTime>=37 && winding==null) setMode(ASCEND);
             }
             case ASCEND -> {
-                drift(c.add(Math.cos(angle)*2.8,11,Math.sin(angle)*2.8),.37,.30);
-                if (getY()>=c.y+9.8||phaseTime>=48) { angle=Math.atan2(getZ()-c.z,getX()-c.x);setMode(AIR); }
+                drift(c.add(Math.cos(angle)*2.8,11,Math.sin(angle)*2.8),.64,.50);
+                if (getY()>=c.y+9.8||phaseTime>=48) enterFlight(c);
             }
-            case AIR -> {
-                angle+=.0205;
-                Vec3 dest=c.add(Math.cos(angle)*ORBIT_X,10.4+Math.sin(angle*1.6)*2.2,Math.sin(angle)*ORBIT_Z);
-                drift(dest,.55,.23);
-                if (phaseTime>=AIR_TIME+(getHealthFraction()<.45?15:0)&&winding==null) setMode(DESCEND);
-            }
+            case AIR -> fly(p,c);
             case DESCEND -> {
                 if (landing==null || (p!=null && phaseTime<80 && phaseTime%6==0
                         && landing.subtract(p.position()).horizontalDistance()<8.5))
                     landing=groundPoint(p,c);
                 Vec3 approach=landing.add(0,4.0,0);
                 double horiz=Math.hypot(getX()-landing.x,getZ()-landing.z);
-                drift(horiz>1.45?approach:landing,.48,.29);
+                drift(horiz>1.45?approach:landing,.80,.43);
                 if (horiz<1.6&&(onGround()||Math.abs(getY()-landing.y)<.22)) {
                     wrap++;
                     setMode(LAND);
@@ -429,6 +514,10 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
 
     private void attacks(ServerLevel level) {
         if (!activeEncounter()) return;
+        if (dive!=null) {
+            dive.afterMove(this,level);
+            return;
+        }
         ServerPlayer p=findPlayer(level,false);
         if (p==null) return;
         if (attackWait>0) attackWait--;
@@ -463,7 +552,11 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
                 return;
             }
             if (phaseTime<GROUND_TIME-32) choose(p,true);
-        } else if (mode()==AIR && phaseTime>16 && phaseTime<AIR_TIME-28) choose(p,false);
+        } else if (mode()==AIR && phaseTime>16 && phaseTime<AIR_TIME-28) {
+            // Leave room for the previous projectile to finish. If there is no
+            // safe dive corridor, resume ordinary attacks instead of idling.
+            if (diveSpent || phaseTime<diveAt-25 || phaseTime>diveAt+22) choose(p,false);
+        }
     }
 
     private boolean canReachBite(ServerPlayer p,double gap) {
@@ -549,6 +642,7 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
     private void clearAttack() {
         cancelWindup();
         spells.clear();
+        dive=null;
     }
 
     @Nullable private static ServerPlayer attacker(Entity source) {
@@ -593,6 +687,12 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         nbt.putInt("MotherMode",mode());
         nbt.putInt("MotherPhase",phaseTime);
         nbt.putDouble("MotherAngle",angle);
+        if (route!=null) nbt.putString("MotherRoute",route.name());
+        nbt.putDouble("MotherDistance",distance);
+        nbt.putInt("MotherDirection",direction);
+        nbt.putInt("MotherDiveAt",diveAt);
+        nbt.putBoolean("MotherDiveSpent",diveSpent);
+        nbt.putBoolean("MotherDiving",dive!=null);
         nbt.putInt("MotherRound",wrap);
         nbt.putIntArray("MotherUses",uses);
     }
@@ -608,9 +708,18 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy {
         installBreed();
         if (nbt.contains("Health",99)) setHealth(nbt.getFloat("Health"));
         setMode(Mth.clamp(nbt.getInt("MotherMode"),DORMANT,RETURN));
-        phaseTime=Mth.clamp(nbt.getInt("MotherPhase"),0,220);
+        phaseTime=Mth.clamp(nbt.getInt("MotherPhase"),0,AIR_TIME+15);
         angle=Double.isFinite(nbt.getDouble("MotherAngle"))?nbt.getDouble("MotherAngle"):0;
         wrap=Mth.clamp(nbt.getInt("MotherRound"),0,100000);
+        route=Arrays.stream(CrownFlight.values()).filter(r -> r.name().equals(nbt.getString("MotherRoute")))
+                .findFirst().orElse(null);
+        direction=nbt.getInt("MotherDirection")<0?-1:1;
+        double saved=nbt.getDouble("MotherDistance");
+        distance=route!=null && Double.isFinite(saved) ? route.wrap(saved) : 0;
+        diveAt=Mth.clamp(nbt.getInt("MotherDiveAt"),60,AIR_TIME);
+        diveSpent=nbt.getBoolean("MotherDiveSpent");
+        // Never replay an unwarned impact when a chunk is restored in the middle of a pass.
+        if (mode()==AIR && nbt.getBoolean("MotherDiving")) setMode(ASCEND);
         int[] previous=nbt.getIntArray("MotherUses");
         for (int i=0;i<uses.length&&i<previous.length;i++) uses[i]=Mth.clamp(previous[i],0,1000);
         sit=lastSit=isDormant()?1:0;

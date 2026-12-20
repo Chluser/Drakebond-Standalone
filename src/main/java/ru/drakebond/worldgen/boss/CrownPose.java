@@ -10,6 +10,7 @@ import ru.drakebond.CrownBossSpells.Skill;
  */
 public final class CrownPose {
     public static final float SCALE = 1.5f;
+    public static final double PIVOT = 2*SCALE;
     public static final float WING_SCALE = 1.1f;
     private static final double PIXEL = SCALE / 16.0;
     private static final float RAD = Mth.DEG_TO_RAD;
@@ -24,6 +25,7 @@ public final class CrownPose {
     public final float jaw, roll, armYaw, armRoll, foreRoll, wingSpread;
     private final Vec3 base;
     private final float rotation;
+    private final float bank, incline;
     private final double lift;
 
     private static float smooth(float x) {
@@ -32,8 +34,10 @@ public final class CrownPose {
     }
 
     public CrownPose(Vec3 base, float bodyDegrees, Vec3 focus, float sit, float air,
-                     float phase, Skill action, float until) {
+                     float phase, Skill action, float until, float bank, float incline, float tuck) {
         this.base = base;
+        this.bank=bank;
+        this.incline=incline;
         this.rotation = -bodyDegrees*RAD;
         lift = (3.001 - .6*sit)*SCALE;
         // A held inhale, a quick snap and a slower recovery. Time is relative to the hit tick.
@@ -44,7 +48,7 @@ public final class CrownPose {
         float hold = (flame || ice) ? smooth((5-until)/5)*smooth((until+(ice?18:14))/5) : 0;
         float open = bite ? smooth((12-until)/9)*smooth((until+1)/4)
                 : Math.max(hold, Math.max(charge, snap));
-        jaw = (.035f+.022f*Mth.sin(phase*0.6f))*(1-sit) + open*(bite?.94f:ice?.52f:.73f);
+        jaw = (.035f+.022f*Mth.sin(phase*0.6f))*(1-sit) + open*(bite?.94f:ice?.52f:.73f)+.36f*tuck;
         roll = (bite ? -.16f*charge : ice ? .15f*hold : .04f*charge) + .022f*Mth.sin(phase*.55f);
 
         // focus is the smoothed yaw, pitch and range from the shoulder in the body frame.
@@ -82,17 +86,20 @@ public final class CrownPose {
         float buffet = action==Skill.BUFFET ? Math.max(charge,snap) : 0;
         // Lift the inside edge out of the line of fire, then blend back into the flap.
         float glide = action!=null && action.ranged() ? air*smooth((action.windup-until)/8)*smooth((until+10)/9) : 0;
-        wingSpread = Math.max(air,buffet);
+        glide=Math.max(glide,air*Mth.clamp(Math.abs(bank)*1.25f,0,.7f));
+        wingSpread = Math.max(air,buffet)*(1-.67f*tuck);
         armYaw=Mth.lerp(wingSpread,1.40f,.25f)+.13f*glide;
-        armRoll=Mth.lerp(air,.8f+.03f*Mth.sin(phase),Mth.lerp(glide,.10f+.73f*Mth.sin(phase),.56f+.06f*Mth.sin(phase)))
+        float flap=Mth.lerp(glide,.10f+.73f*Mth.sin(phase),.56f+.06f*Mth.sin(phase));
+        armRoll=Mth.lerp(air,.8f+.03f*Mth.sin(phase),Mth.lerp(tuck,flap,.38f))
                 +buffet*(.46f*charge-.98f*snap);
-        foreRoll=Mth.lerp(air,0,Mth.lerp(glide,-.75f*(Mth.sin(phase+2)+.5f),-.38f))-.32f*buffet;
+        foreRoll=Mth.lerp(air,0,Mth.lerp(glide,-.75f*(Mth.sin(phase+2)+.5f),-.38f))*(1-tuck)-.32f*buffet;
     }
 
     public static float frostYaw(float age) { return RAD*(Mth.clamp((age-1)/13,0,1)*48-24); }
 
     public Vec3 world(Vec3 pixels) {
-        return base.add(new Vec3(pixels.x*PIXEL, lift-pixels.y*PIXEL, SCALE*1.5-pixels.z*PIXEL).yRot(rotation));
+        Vec3 local=new Vec3(pixels.x*PIXEL,lift-pixels.y*PIXEL-PIVOT,SCALE*1.5-pixels.z*PIXEL);
+        return base.add(0,PIVOT,0).add(local.zRot(-bank).xRot(incline).yRot(rotation));
     }
     public Vec3 mouth() {
         Vec3 down=new Vec3(Mth.sin(head.yaw)*Mth.sin(head.pitch), Mth.cos(head.pitch), Mth.cos(head.yaw)*Mth.sin(head.pitch));

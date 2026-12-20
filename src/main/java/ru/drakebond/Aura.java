@@ -35,6 +35,7 @@ final class Aura {
         if(level==null||f.spell()<0||f.spell()>=N)return;
         if(f.type()==4||f.type()==5){Rift.event(level,f);return;}
         var a=new Aura(level,f);
+        if(f.type()==CrownBossSpells.DIVE_WARNING){a.diveWarning(f.vec().x);return;}
         if(f.type()==2){a.trail();return;}
         if(f.type()==6){a.eject();return;}
         if(f.type()==3){
@@ -87,8 +88,38 @@ final class Aura {
         }
         dot(FLASH,anchor,0,0,0);
     }
+    private void diveWarning(double progress) {
+        Vec3 center=anchor.add(0,.12,0);
+        double radius=CrownBossSpells.SLAM_RADIUS;
+        // Fixed danger boundary and three inward-pointing chevrons that close like a countdown.
+        for(int j=0;j<42;j++){
+            double a=TAU*j/42+progress*.18;
+            Vec3 p=center.add(Math.cos(a)*radius,0,Math.sin(a)*radius);
+            world.addParticle(j%7==0?FLAME:color,true,p.x,p.y,p.z,0,.012,0);
+        }
+        for(int j=0;j<3;j++){
+            double a=TAU*j/3+progress*.72;
+            Vec3 radial=new Vec3(Math.cos(a),0,Math.sin(a));
+            Vec3 side=new Vec3(-radial.z,0,radial.x);
+            Vec3 tip=center.add(radial.scale((1-progress)*(radius-.9)));
+            for(int k=-3;k<=3;k++){
+                Vec3 p=tip.add(side.scale(k*.16)).add(radial.scale(Math.abs(k)*.17));
+                world.addParticle(k==0?END_ROD:light,true,p.x,p.y,p.z,0,.015,0);
+            }
+        }
+    }
+
     private boolean step(){
         int t=age++;
+        if(f.type()==CrownBossSpells.DIVE_IMPACT){
+            double radius=CrownBossSpells.SLAM_RADIUS*(1-Math.pow(1-(t+1)/10.,2));
+            Vec3 low=anchor.add(0,.22,0);
+            if(t==0)burst(low,32,.39);
+            ring(low,radius,32,t%2==0?color:SMALL_FLAME,.10);
+            if(t%2==0)ring(low.add(0,.16,0),radius*.88,20,CLOUD,.13);
+            if(t==4)sound(ENDER_DRAGON_FLAP,1.6f,.87f);
+            return t<9;
+        }
         if(f.type()==0)return ritual(t);
         if(f.type()==7){
             boolean blast=i==BLAST;

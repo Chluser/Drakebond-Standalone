@@ -125,6 +125,52 @@ public final class CrownBossSpells {
         p.hurtMarked=true;
     }
 
+    static final int DIVE_WARNING=8, DIVE_IMPACT=9;
+    static final double SLAM_RADIUS=4.25;
+
+    public static void warnDive(CrownMotherEntity boss,Vec3 mark,int age,int duration) {
+        if (age==1) {
+            sound(boss,boss.position(),SoundEvents.ENDER_DRAGON_GROWL,2.7f,.63f);
+            sound(boss,mark,SoundEvents.BEACON_ACTIVATE,1.3f,1.7f);
+        }
+        if (age==1 || age==11 || age==18 || age==23)
+            sound(boss,mark,SoundEvents.AMETHYST_BLOCK_CHIME,1.5f,.68f+.045f*age);
+        if (age%2==1) Sigils.fx(boss,Art.BLAST,1,DIVE_WARNING,mark,new Vec3(age/(double)duration,0,0));
+    }
+
+    public static void launchDive(CrownMotherEntity boss) {
+        sound(boss,boss.position(),SoundEvents.ENDER_DRAGON_FLAP,2.7f,.67f);
+        sound(boss,boss.position(),SoundEvents.FIRECHARGE_USE,2.3f,.56f);
+    }
+
+    public static void trailDive(CrownMotherEntity boss,boolean descending) {
+        ServerLevel level=(ServerLevel)boss.level();
+        for (int side : new int[]{-1,1}) {
+            Vec3 edge=boss.rig().wing(side,68);
+            level.sendParticles(descending?ParticleTypes.FLAME:ParticleTypes.CLOUD,
+                    edge.x,edge.y,edge.z,4,.16,.12,.16,.035);
+            level.sendParticles(ParticleTypes.END_ROD,edge.x,edge.y,edge.z,1,.05,.05,.05,.02);
+        }
+    }
+
+    public static void slam(ServerLevel level,CrownMotherEntity boss,Vec3 mark,Vec3 direction) {
+        Vec3 center=mark.add(0,.65,0);
+        if (clip(level,boss,boss.position().add(0,1.5,0),center).getType()!=HitResult.Type.MISS) return;
+        sound(boss,center,SoundEvents.GENERIC_EXPLODE,2.4f,.64f);
+        sound(boss,center,SoundEvents.RAVAGER_ATTACK,1.75f,.78f);
+        level.sendParticles(ParticleTypes.EXPLOSION,center.x,center.y,center.z,3,.6,.18,.6,.03);
+        Sigils.fx(boss,Art.BLAST,1,DIVE_IMPACT,mark,direction);
+        for (ServerPlayer player:level.players()) {
+            if (!boss.validVictim(player) || !clear(level,boss,center,player)) continue;
+            Vec3 delta=player.position().subtract(mark);
+            if (Math.abs(delta.y)>2.7 || delta.horizontalDistance()>SLAM_RADIUS) continue;
+            double power=1-delta.horizontalDistance()/SLAM_RADIUS;
+            if (player.hurt(level.damageSources().mobAttack(boss),(float)(6+7*power))) {
+                shove(player,mark.subtract(direction.scale(.7)),.72+.65*power);
+            }
+        }
+    }
+
     private static BlockHitResult clip(ServerLevel level, CrownMotherEntity boss, Vec3 from, Vec3 to) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
     }

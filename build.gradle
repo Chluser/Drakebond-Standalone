@@ -62,3 +62,11 @@ tasks.register('checkApproachGrade', JavaExec) {
     mainClass = 'ru.drakebond.worldgen.ApproachGradeCheck'
 }
 tasks.named('check') { dependsOn 'checkApproachGrade' }
+
+tasks.register('checkCrownFlight', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.worldgen.boss.CrownFlightCheck'
+}
+tasks.named('check') { dependsOn 'checkCrownFlight' }
