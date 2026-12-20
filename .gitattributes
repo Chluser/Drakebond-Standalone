@@ -1,0 +1,10 @@
+# Keep Unix launchers usable in checkouts with core.autocrlf=true.
+/gradlew text eol=lf
+/gradlew.bat text=auto eol=crlf
+
+# Package the same resource bytes on Windows and Linux.
+/src/main/resources/** -text
+*.png binary
+*.ogg binary
+*.bin binary
+*.jar binary
