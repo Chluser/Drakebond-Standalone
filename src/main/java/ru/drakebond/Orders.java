@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -240,12 +239,12 @@ final class Orders extends SavedData {
     private static final class Hunt extends Goal {
         final EndDrake d;
         Entity target;
-        int nextBite;
         Hunt(EndDrake dragon){
             d=dragon;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));
         }
-        @Override public boolean canUse(){return target!=null&&target.isAlive()&&!d.isVehicle()&&!d.isOrderedToSit()&&!d.isLeashed();}
+        @Override public boolean canUse(){return d.combat.ready(target) && !d.isLeashed();}
         @Override public boolean requiresUpdateEveryTick(){return true;}
+        @Override public void stop(){d.combat.stop();}
         void focus(){if(d.getTarget()!=target)d.setTarget(target instanceof LivingEntity v?v:null);}
         void release(){
             if(!d.isRemoved()){
@@ -257,34 +256,7 @@ final class Orders extends SavedData {
         @Override public void tick(){
             if(!canUse()||target.level()!=d.level()||!(d.getOwner() instanceof ServerPlayer p)||protectedTarget(p,target))return;
             focus();
-            Vec3 eye=d.getEyePosition(),mid=target.getBoundingBox().getCenter(),delta=mid.subtract(eye);
-            d.getLookControl().setLookAt(target,55,50);
-            double distance=delta.length();
-            if(target.getBoundingBox().distanceToSqr(eye)<Math.pow(1.7+d.getBbWidth()*.55,2)&&Targeting.clear(d,eye,mid)){
-                d.getNavigation().stop();
-                d.setDeltaMovement(d.getDeltaMovement().scale(.45));
-                if(d.tickCount>=nextBite){
-                    nextBite=d.tickCount+20;
-                    d.doHurtTarget(target);
-                }
-                return;
-            }
-            if(!d.canFly() || (!d.isFlying() && distance<9 && Math.abs(target.getY()-d.getY())<2)){
-                if(d.tickCount%8==0)d.getNavigation().moveTo(target,1.3);
-                return;
-            }
-            Vec3 dir=target.position().subtract(d.position()).add(0,Math.min(5,distance*.15),0).normalize();
-            float yaw=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z));
-            d.setYRot(yaw);d.setYBodyRot(yaw);d.setYHeadRot(yaw);
-            Vec3 move=dir.scale(Math.min(.85,distance*.15));
-            if(d.onGround()||!d.level().noCollision(d,d.getBoundingBox().move(move.scale(2)))){
-                Vec3 climb=new Vec3(0,.55,0);
-                if(d.level().noCollision(d,d.getBoundingBox().move(climb)))move=climb;
-                else {if(d.tickCount%8==0)d.getNavigation().moveTo(target,1.3);return;}
-            }
-            d.getNavigation().stop();
-            if(!d.isFlying()){d.setFlying(true);}
-            d.setDeltaMovement(move);d.hasImpulse=true;d.fallDistance=0;
+            d.combat.pursue(target);
         }
     }
 }

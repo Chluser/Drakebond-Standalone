@@ -1,6 +1,7 @@
 package ru.drakebond.legacy.client;
 
 import ru.drakebond.legacy.DragonMountsLegacy;
+import ru.drakebond.EndDrake;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.legacy.dragon.breed.DragonBreed;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -88,6 +89,15 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
         var scale = dragon.getScale();
         ps.scale(scale, scale, scale);
         ps.translate(animator.getModelOffsetX(), animator.getModelOffsetY(), animator.getModelOffsetZ());
+        if (dragon instanceof EndDrake pet) {
+            var pose = pet.strikeFrame(partials);
+            if (pose.rear() > 0 || pose.slam() > 0) {
+                // Rear around the hip joint, keeping the hind paws planted.
+                ps.translate(0, .6885, 2.875);
+                ps.mulPose(Axis.XP.rotation(DragonAnimator.rearAngle(pose)));
+                ps.translate(0, -.6885, -2.875);
+            }
+        }
         ps.translate(0, 1.5, 0.5); // change rotation point
         ps.mulPose(Axis.XP.rotationDegrees(animator.getModelPitch(partials))); // rotate near the saddle so we can support the player
         ps.translate(0, -1.5, -0.5); // restore rotation point

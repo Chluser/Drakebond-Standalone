@@ -161,12 +161,14 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     }
 
     @Override
-    protected void registerGoals() // TODO: Much Smarter AI and features
+    protected void registerGoals()
     {
-//        goalSelector.addGoal(1, new DragonLandGoal(this));
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true));
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true) {
+            @Override public boolean canUse() { return !isTame() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !isTame() && super.canContinueToUse(); }
+        });
 //        goalSelector.addGoal(4, new DragonBabuFollowParent(this, 10));
         goalSelector.addGoal(5, new DragonFollowOwnerGoal(this, 1f, 10f, 3.5f, 32f));
         goalSelector.addGoal(5, new DragonBreedGoal(this));
@@ -332,7 +334,13 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
      */
     public void setFlying(boolean flying)
     {
+        if (this.flying == flying) return;
         this.flying = flying;
+        // Staff flight and pursuit can change this flag before the end-of-tick check.
+        if (isServer()) {
+            navigation.stop();
+            setNavigation(flying);
+        }
     }
 
     public boolean isNearGround()
@@ -375,14 +383,8 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
         nearGround = onGround() || !level().noCollision(this, new AABB(getX(), getY(), getZ(), getX(), getY() - (GROUND_CLEARENCE_THRESHOLD * getScale()), getZ()));
 
         // update flying state based on the distance to the ground
-        boolean flying = shouldFly();
-        if (flying != isFlying())
-        {
-            setFlying(flying);
-
-            // update pathfinding method
-            if (isServer()) setNavigation(flying);
-        }
+        boolean airborne = shouldFly();
+        if (airborne != isFlying()) setFlying(airborne);
 
         updateAgeProgress();
         for (var ability : getAbilities()) ability.tick(this);

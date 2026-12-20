@@ -60,7 +60,7 @@ final class SpellEngine {
         if(d.getControllingPassenger() instanceof ServerPlayer p){
             if(d.tickCount%10==0)sendBar(d,p);return;
         }
-        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()||d.isNoAi())return;
+        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()||d.isNoAi()||d.combat.windingUp())return;
         var foe=d.getTarget();
         if(foe==null||!foe.isAlive()||!allowed(d,foe))return;
         var a=get(d);long now=d.level().getGameTime();

@@ -3,11 +3,51 @@ package ru.drakebond;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.legacy.dragon.breed.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /** The stable Alpha 1 entity id now runs the integrated Dragon Mounts engine. */
 public final class EndDrake extends TameableDragon {
+    private static final EntityDataAccessor<Long> STRIKE =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Boolean> FLYING =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.BOOLEAN);
+    final CompanionCombat combat = new CompanionCombat(this);
+
+    @Override protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(3, new CompanionCombat.Defend(this));
+        goalSelector.addGoal(4, new CompanionLanding(this));
+    }
+
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(STRIKE, 0L);
+        entityData.define(FLYING, false);
+    }
+
+    @Override public void setFlying(boolean flying) {
+        super.setFlying(flying);
+        if (isServer()) entityData.set(FLYING, flying);
+    }
+
+    @Override public boolean shouldFly() {
+        // A low pursuit may never cross the usual height threshold on a remote client.
+        if (!isServer() && isTame() && !isVehicle()) return entityData.get(FLYING);
+        return super.shouldFly();
+    }
+
+    void showStrike(DragonStrike strike) {
+        entityData.set(STRIKE, strike == null ? 0L : strike.encode(level().getGameTime()));
+    }
+
+    public DragonStrike.Frame strikeFrame(float partial) {
+        return DragonStrike.frame(entityData.get(STRIKE), level().getGameTime(), partial);
+    }
+
     public EndDrake(EntityType<? extends EndDrake> type, Level level) {
         super(type, level);
         setPersistenceRequired();

@@ -1,6 +1,8 @@
 package ru.drakebond.legacy.client;
 
 import ru.drakebond.legacy.accessors.ModelPartAccess;
+import ru.drakebond.EndDrake;
+import ru.drakebond.DragonStrike;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
 import ru.drakebond.worldgen.boss.CrownPose;
@@ -18,10 +20,8 @@ import net.minecraft.util.Mth;
 @SuppressWarnings({"unused", "DataFlowIssue"})
 public class DragonAnimator
 {
-    // constants
-    private static final int JAW_OPENING_TIME_FOR_ATTACK = 5;
-
     private final TameableDragon dragon;
+    private DragonStrike.Frame strike = DragonStrike.Frame.IDLE;
 
     // entity parameters
     private float partialTicks;
@@ -151,6 +151,7 @@ public class DragonAnimator
      */
     public void animate(DragonModel model)
     {
+        strike = dragon instanceof EndDrake pet ? pet.strikeFrame(partialTicks) : DragonStrike.Frame.IDLE;
         anim = animTimer.get(partialTicks);
         ground = groundTimer.get(partialTicks);
         flutter = flutterTimer.get(partialTicks);
@@ -189,7 +190,17 @@ public class DragonAnimator
         } else {
             animHeadAndNeck(model);
             animTail(model);
+            float folded = ground;
+            if (strike.type() == DragonStrike.POUNCE) ground *= 1 - .93f * strike.weight();
             animWings(model);
+            ground = folded;
+            if (strike.type() == DragonStrike.POUNCE) {
+                float lift = strike.rear() * .92f + strike.slam() * .31f;
+                mirrorRotate(model.wingArms[0], model.wingArms[1], -.18f * strike.rear(),
+                        model.wingArms[0].yRot, Mth.lerp(strike.weight(), model.wingArms[0].zRot, lift));
+                mirrorRotate(model.wingForearms[0], model.wingForearms[1], 0,
+                        model.wingForearms[0].yRot, -.42f * lift);
+            }
         }
         animLegs(model);
     }
@@ -268,12 +279,6 @@ public class DragonAnimator
         if (dragon instanceof CrownMotherEntity mother && mother.isTelegraphing())
             CrownBossClient.charge(mother);
 
-        // TODO: find better attack animation method
-//        int ticksSinceLastAttack = dragon.getTicksSince
-//
-//        boolean jawFlag = (ticksSinceLastAttack >= 0 && ticksSinceLastAttack < JAW_OPENING_TIME_FOR_ATTACK);
-//        jawTimer.add(jawFlag? 0.2f : -0.2f);
-
         // update speed transition
         boolean speedFlag = speedEnt > speedMax || dragon.isNearGround();
         float speedValue = 0.05f;
@@ -323,6 +328,11 @@ public class DragonAnimator
 
         float health = dragon.getHealthFraction();
         float neckSize;
+        boolean bite = strike.type() == DragonStrike.BITE;
+        boolean ram = strike.type() == DragonStrike.RAM;
+        float pull = bite || ram ? strike.wind() : 0;
+        float snap = bite || ram ? strike.hit() : 0;
+        float dip = Mth.clamp(lookPitch * Mth.DEG_TO_RAD - .16f, -.62f, .85f);
 
         for (int i = 0; i < model.neckProxy.length; i++)
         {
@@ -343,6 +353,16 @@ public class DragonAnimator
             model.neck.xRot -= Mth.clampedLerp(0, ofsRotX, ground * health);
             // use looking yaw
             model.neck.yRot = (float) Math.toRadians(lookYaw) * vertMulti * speed;
+            if (strike.type() != null) {
+                float arc = Mth.sin(vertMulti * Mth.PI);
+                float aim = dip * (.45f + .55f * vertMulti);
+                float draw = (ram ? .98f : .76f) * pull;
+                float bend = aim - (.44f + draw - .49f * snap) * arc;
+                bend += .51f * strike.rear() - .22f * strike.slam();
+                model.neck.xRot = Mth.lerp(strike.weight(), model.neck.xRot, bend);
+                model.neck.yRot = Mth.lerp(strike.weight(), model.neck.yRot,
+                        lookYaw * Mth.DEG_TO_RAD * vertMulti + (ram ? .28f : -.1f) * arc * pull);
+            }
 
             // update scale
             float v = Mth.clampedLerp(1.6f, 1, vertMulti);
@@ -356,6 +376,7 @@ public class DragonAnimator
 
             // move next proxy behind the current one
             neckSize = DragonModel.NECK_SIZE * ((ModelPartAccess) (Object) model.neck).getZScale() - 1.4f;
+            neckSize += .32f * snap - .76f * pull;
             model.neck.x -= Mth.sin(model.neck.yRot) * Mth.cos(model.neck.xRot) * neckSize;
             model.neck.y += Mth.sin(model.neck.xRot) * neckSize;
             model.neck.z -= Mth.cos(model.neck.yRot) * Mth.cos(model.neck.xRot) * neckSize;
@@ -371,6 +392,13 @@ public class DragonAnimator
 
         model.jaw.xRot = jaw * 0.75f;
         model.jaw.xRot += (1 - Mth.sin(animBase)) * 0.1f * flutter;
+        if (strike.type() != null) {
+            float pitch = dip + (ram ? .52f : -.51f) * pull + (ram ? .27f : .05f) * snap;
+            pitch += .48f * strike.rear() - .20f * strike.slam();
+            model.head.xRot = Mth.lerp(strike.weight(), model.head.xRot, pitch);
+            model.head.zRot = (ram ? -.34f : .17f) * pull;
+            model.jaw.xRot = Mth.lerp(strike.weight(), model.jaw.xRot, 0) + strike.jaw();
+        }
     }
 
     protected void animWings(DragonModel model)
@@ -506,6 +534,13 @@ public class DragonAnimator
             model.tail.xRot += Math.toRadians(pitchOfs);
             model.tail.xRot -= (1 - speed) * vertMulti * 2;
             model.tail.yRot += Math.toRadians(180 - yawOfs);
+            if (strike.type() == DragonStrike.TAIL) {
+                model.tail.yRot = Mth.PI + Mth.wrapDegrees((model.tail.yRot - Mth.PI) * Mth.RAD_TO_DEG)
+                        * Mth.DEG_TO_RAD * (1 - strike.weight()) + strike.whip(vertMulti);
+                model.tail.xRot = Mth.lerp(strike.weight(), model.tail.xRot, .28f - .28f * strike.wind());
+            }
+            if (strike.type() == DragonStrike.POUNCE)
+                model.tail.xRot = Mth.lerp(strike.weight(), model.tail.xRot, -.16f) - rearAngle(strike);
 
             if (model.tailHornRight != null)
             {
@@ -599,7 +634,27 @@ public class DragonAnimator
             toe.xRot = terpSmoothStep(xAir[3], xGround[3], ground);
 
             if (i > 1) thigh.yRot *= -1;
+            if (strike.type() == DragonStrike.POUNCE) {
+                if (i % 2 == 0) {
+                    // Both forelegs curl, extend together, and brace on contact.
+                    float reach = strike.slam();
+                    float weight = strike.weight();
+                    thigh.xRot = Mth.lerp(weight, thigh.xRot, -.80f - .06f * reach);
+                    crus.xRot = Mth.lerp(weight, crus.xRot, -1.38f + 1.74f * reach);
+                    foot.xRot = Mth.lerp(weight, foot.xRot, .87f - .46f * reach);
+                    toe.xRot = Mth.lerp(weight, toe.xRot, .49f - .46f * reach);
+                    thigh.yRot = Mth.lerp(weight, thigh.yRot, (i > 1 ? -1 : 1) * (.31f - .51f * reach));
+                } else {
+                    thigh.xRot = Mth.lerp(strike.weight(), thigh.xRot, xGroundStand[1][0]) + rearAngle(strike);
+                    crus.xRot = Mth.lerp(strike.weight(), crus.xRot, xGroundStand[1][1]);
+                    foot.xRot = Mth.lerp(strike.weight(), foot.xRot, xGroundStand[1][2]);
+                }
+            }
         }
+    }
+
+    static float rearAngle(DragonStrike.Frame pose) {
+        return .72f * pose.rear() - .085f * pose.slam();
     }
 
     public float getModelPitch()
@@ -613,7 +668,8 @@ public class DragonAnimator
         float pitchMovingMax = 90;
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;
-        return terpSmoothStep(pitchHover, pitchMoving, speed);
+        float normal = terpSmoothStep(pitchHover, pitchMoving, speed);
+        return dragon instanceof EndDrake pet ? normal * (1 - pet.strikeFrame(pt).weight()) : normal;
     }
 
     @SuppressWarnings("SameReturnValue")
