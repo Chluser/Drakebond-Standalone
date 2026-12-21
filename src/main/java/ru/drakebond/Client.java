@@ -37,6 +37,7 @@ public final class Client {
         }
     }
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
+        ru.drakebond.legacy.client.MountCameraManager.release();
         hinted=false;pending=null;wait=0;
     }
     static void message(String text){
@@ -61,7 +62,7 @@ public final class Client {
             if(target==null){message(tr("drakebond.reset.aim"));continue;}
             resetEquipped(target.getUUID());
         }
-        if(!hinted && p.tickCount>30 && p.tickCount%10==0 && (p.getVehicle() instanceof EndDrake
+        if(!hinted && p.tickCount>30 && p.tickCount%10==0 && (p.getVehicle() instanceof EndDrake ride && ride.isTamedFor(p)
                 || mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndDrake d && d.isTamedFor(p))
                 && available(mc)){
             message(tr("drakebond.hint.open", KEY.getTranslatedKeyMessage().getString()));

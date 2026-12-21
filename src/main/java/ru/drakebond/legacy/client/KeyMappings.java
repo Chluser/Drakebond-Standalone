@@ -32,7 +32,8 @@ public class KeyMappings
         var mc = Minecraft.getInstance();
         while (CAMERA_CONTROLS.consumeClick())
         {
-            if (mc.screen != null || mc.player == null || !(mc.player.getVehicle() instanceof TameableDragon d))
+            if (mc.screen != null || mc.player == null || !(mc.player.getVehicle() instanceof TameableDragon d)
+                    || d.getControllingPassenger()!=mc.player)
                 continue;
             DMLConfig.CAMERA_DRIVEN_FLIGHT.set(!DMLConfig.cameraDrivenFlight());
             mc.player.displayClientMessage(Component.translatable("mount.dragon.camera_controls." + (DMLConfig.cameraDrivenFlight()? "enabled" : "disabled"), d.getDisplayName()), true);

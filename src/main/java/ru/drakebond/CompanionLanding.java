@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** Takes over from combat or a rider. Never applies descent to an occupied mount. */
+/** Land after combat or loss of the pilot. Rear passengers never steer. */
 final class CompanionLanding extends Goal {
     private final EndDrake dragon;
     private Vec3 landing;
@@ -23,8 +23,9 @@ final class CompanionLanding extends Goal {
     }
 
     @Override public boolean canUse() {
-        if (!dragon.isTame() || dragon.isVehicle() || dragon.isPassenger() || dragon.rushing() || !dragon.isFlying()
+        if (!dragon.isTame() || dragon.getControllingPassenger()!=null || dragon.isPassenger() || dragon.rushing() || !dragon.isFlying()
                 || dragon.onGround() || dragon.isInWater()) return false;
+        if(dragon.isVehicle())return true;
         var owner = dragon.getOwner();
         // Leave long-distance teleportation to DragonFollowOwnerGoal.
         return owner == null || owner.isSpectator() || dragon.isOrderedToSit() || dragon.isLeashed()
@@ -41,7 +42,7 @@ final class CompanionLanding extends Goal {
     @Override public void tick() {
         if (!canUse()) return;
         var owner = dragon.getOwner();
-        boolean follow = owner != null && owner.isAlive() && !owner.isSpectator()
+        boolean follow = !dragon.isVehicle() && owner != null && owner.isAlive() && !owner.isSpectator()
                 && !dragon.isOrderedToSit() && !dragon.isLeashed();
         Vec3 here = dragon.position();
         Vec3 toward = follow ? owner.position().subtract(here).multiply(1, 0, 1) : Vec3.ZERO;
@@ -83,6 +84,7 @@ final class CompanionLanding extends Goal {
 
     private Vec3 findFloor(Vec3 center) {
         var world = dragon.level();
+        Vec3 water=null;
         for (int i = 0; i <= 16; i++) {
             Vec3 offset = i == 0 ? Vec3.ZERO : new Vec3(0, 0, i <= 8 ? 3 : 6).yRot(i * Mth.PI / 4);
             Vec3 start = center.add(offset).add(0, .4, 0);
@@ -91,12 +93,18 @@ final class CompanionLanding extends Goal {
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, dragon));
             if (hit.getType() != HitResult.Type.BLOCK) continue;
             var floor = world.getBlockState(hit.getBlockPos());
+            if(dragon.isVehicle() && water==null && floor.getFluidState().is(net.minecraft.tags.FluidTags.WATER)){
+                Vec3 pos=hit.getLocation();
+                var room=dragon.getBoundingBox().move(pos.subtract(dragon.position())).expandTowards(0,1.9,0);
+                if(world.noCollision(dragon,room))water=pos;
+            }
             if (!floor.getFluidState().isEmpty() || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CAMPFIRE)
                     || floor.is(Blocks.SOUL_CAMPFIRE) || floor.is(Blocks.CACTUS)) continue;
             Vec3 pos = hit.getLocation();
             var box = dragon.getBoundingBox().move(pos.subtract(dragon.position())).deflate(.01);
+            if (dragon.isVehicle())box=box.expandTowards(0,1.9,0);
             if (world.noCollision(dragon, box) && !world.containsAnyLiquid(box)) return pos;
         }
-        return null;
+        return water;
     }
 }

@@ -150,7 +150,12 @@ final class Sigils {
             return new Flash(b.readInt(),b.readByte(),b.readByte(),b.readByte(),new Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new Vec3(b.readFloat(),b.readFloat(),b.readFloat()));
         }
     }
-    static boolean accepts(ServerPlayer p){return p.connection.connection.isMemoryConnection()||CH.isRemotePresent(p.connection.connection);}
+    static boolean accepts(ServerPlayer p){
+        // A rider may already have disconnected, or be a Forge player without a network channel.
+        if(p.connection==null)return false;
+        var link=p.connection.connection;
+        return link.isConnected() && (link.isMemoryConnection()||CH.isRemotePresent(link));
+    }
     static void fx(ru.drakebond.legacy.dragon.TameableDragon d,int i,int rank,int type,Vec3 pos,Vec3 vec){
         var msg=new Flash(d.getId(),i,rank,type,pos,vec);
         for(var p:((ServerLevel)d.level()).players())

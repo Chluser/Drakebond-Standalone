@@ -17,7 +17,8 @@ final class AbilityKeys {
     private static final IKeyConflictContext MOUNTED=new IKeyConflictContext(){
         @Override public boolean isActive(){
             var mc=Minecraft.getInstance();
-            return mc!=null&&mc.screen==null&&mc.player!=null&&mc.player.getVehicle() instanceof EndDrake;
+            return mc!=null&&mc.screen==null&&mc.player!=null&&mc.player.getVehicle() instanceof EndDrake d
+                    && d.getControllingPassenger()==mc.player;
         }
         @Override public boolean conflicts(IKeyConflictContext other){return other==this;}
     };

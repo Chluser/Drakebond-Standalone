@@ -52,6 +52,7 @@ public class DragonFollowOwnerGoal extends Goal
 
     public boolean canUse()
     {
+        if (dragon.isVehicle()) return false;
         LivingEntity livingentity = dragon.getOwner();
         if (livingentity == null) {
             return false;
@@ -75,6 +76,7 @@ public class DragonFollowOwnerGoal extends Goal
 
     public boolean canContinueToUse()
     {
+        if (dragon.isVehicle()) return false;
         if (dragon.getNavigation().isDone())
         {
             return false;

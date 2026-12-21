@@ -41,9 +41,10 @@ final class RealmSpace {
         if(!free(x,box,true))return false;
         if(!flying&&!x.level().getBlockCollisions(x,box.move(0,-.17,0)).iterator().hasNext())return false;
         if(x instanceof EndDrake d && d.isVehicle()){
-            double reach=d.getScale()+.39;
+            double reach=d.getScale()+(d.hasGuests()?.66:.39);
             double seat=p.y+d.getPassengersRidingOffset();
-            if(!free(d,new AABB(p.x-reach,seat-.1,p.z-reach,p.x+reach,seat+2.03,p.z+reach),true))return false;
+            double overhead=d.hasGuests()?3.10:2.03;
+            if(!free(d,new AABB(p.x-reach,seat-.1,p.z-reach,p.x+reach,seat+overhead,p.z+reach),true))return false;
         }
         return true;
     }
@@ -87,9 +88,12 @@ final class RealmSpace {
             for(Entity x:d.getPassengers()){
                 d.positionRider(x);
                 if(x instanceof ServerPlayer p){
-                    p.setYHeadRot(yaw);
-                    p.connection.send(new ClientboundMoveVehiclePacket(d));
-                    p.connection.teleport(p.getX(),p.getY(),p.getZ(),yaw,0);
+                    boolean pilot=d.getControllingPassenger()==p;
+                    if(pilot){
+                        p.setYHeadRot(yaw);
+                        p.connection.send(new ClientboundMoveVehiclePacket(d));
+                    }
+                    p.connection.teleport(p.getX(),p.getY(),p.getZ(),pilot?yaw:p.getYRot(),pilot?0:p.getXRot());
                     p.connection.resetPosition();
                 }
             }
@@ -97,7 +101,7 @@ final class RealmSpace {
     }
     static boolean route(EndDrake d,Vec3 delta){
         AABB box=d.getBoundingBox().expandTowards(delta).deflate(.03);
-        if(d.isVehicle())box=box.expandTowards(0,1.84,0);
+        if(d.isVehicle())box=box.expandTowards(0,d.hasGuests()?2.92:1.84,0);
         return loaded(d.level(),box.getCenter(),Math.max(box.getXsize(),box.getZsize())*.5+.05)
                 &&box.maxY<d.level().getMaxBuildHeight() && box.minY>d.level().getMinBuildHeight()
                 &&!d.level().getBlockCollisions(d,box).iterator().hasNext();

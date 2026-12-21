@@ -710,6 +710,8 @@ public class DragonAnimator
     public float getModelPitch(float pt)
     {
         if (dragon instanceof CrownMotherEntity) return 0;
+        if (dragon instanceof EndDrake shared && shared.hasGuests())
+            return shared.sharedPitch(pt)*Mth.RAD_TO_DEG;
         float pitchMovingMax = 90;
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;

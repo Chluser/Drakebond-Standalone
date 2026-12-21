@@ -130,6 +130,7 @@ public class DragonMountsLegacy
     static void clientTick(boolean head)
     {
         if (head) return;
+        MountCameraManager.tick();
         KeyMappings.tick();
         MountControlsMessenger.tick();
     }

@@ -57,7 +57,7 @@ with zipfile.ZipFile(p) as z:
  assert len(skills)==48
  realm_icons=z.read('assets/drakebond/textures/gui/realms.png')
  assert struct.unpack_from('>II',realm_icons,16)==(168,72)
- for name in ('BreedBanner','DragonTheme','AbilityKeys','Sigils$Quick'):
+ for name in ('BreedBanner','DragonTheme','AbilityKeys','Sigils$Quick','SaddleLayout'):
   assert 'ru/drakebond/'+name+'.class' in files
  headers=z.read('assets/drakebond/textures/gui/breeds.png')
  w,h=struct.unpack_from('>II',headers,16)
@@ -99,6 +99,7 @@ with zipfile.ZipFile(p) as z:
   labels=obj(root+'lang/'+locale+'.json')
   assert all(labels['block.drakebond.'+k] for k in canopy+['tree_heart'])
   assert labels['key.drakebond.reset_equipped']
+  assert all(labels['drakebond.mount.'+k] for k in ('owner_first','full','occupied','passenger'))
   assert all(labels['key.drakebond.slot_'+str(i)] for i in range(1,4))
   assert all(labels['drakebond.bind.'+k] for k in ('title','current','prompt','scope','cancel','hint','set','swapped','none'))
  for key,spec in skills.items():

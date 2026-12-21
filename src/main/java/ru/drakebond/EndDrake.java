@@ -9,6 +9,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -38,15 +42,89 @@ public final class EndDrake extends TameableDragon {
     private static final EntityDataAccessor<Boolean> VEILED =
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.BOOLEAN);
     final CompanionCombat combat = new CompanionCombat(this);
-    int nextExitHint;
     private final FlightBank turn = new FlightBank();
+    private final SaddleLayout saddle = new SaddleLayout();
 
     @Override public void tick() {
         super.tick();
         turn.update(position(), isTame() && isFlying() && isAlive());
+        saddle.update(position(),isFlying());
+        if(isServer() && isAlive() && isVehicle() && getControllingPassenger()==null){
+            // A disconnect can leave the guests on board. Land first. An
+            // obstructed exit can be retried without ejecting anybody in midair.
+            if(tickCount%5==0 && SaddleExit.grounded(this)){
+                for(Entity passenger:getPassengers())if(passenger instanceof Player guest
+                        && !isOwnedBy(guest) && SaddleExit.find(this,guest)!=null)guest.stopRiding();
+            }
+        }
     }
 
     public float bank(float partial) { return turn.angle(partial); }
+
+    @Override public Player getControllingPassenger(){
+        // Packet replay and a returning owner can change vanilla passenger order.
+        // A guest in the first position must never inherit the controls.
+        if(!isVehicle() || !isTame())return null;
+        for(var e:getPassengers())if(e instanceof Player p && p.isAlive() && !p.isRemoved()
+                && p.getUUID().equals(getOwnerUUID()))return p;
+        return null;
+    }
+
+    public boolean hasGuests(){
+        return isVehicle() && (getPassengers().size()>1 || getControllingPassenger()==null);
+    }
+
+    @Override protected boolean couldAcceptPassenger(){
+        return getPassengers().size()<SaddleLayout.CAPACITY && super.couldAcceptPassenger();
+    }
+
+    @Override protected boolean canAddPassenger(Entity entity){
+        return entity instanceof Player p && p.isAlive() && !p.isSpectator() && isSaddled()
+                && isSaddleable() && SaddleLayout.canBoard(getPassengers().size(),isOwnedBy(p),getControllingPassenger()!=null);
+    }
+
+    public InteractionResult board(Player player){
+        if(player.isSpectator()||player.isPassenger()||!isSaddleable()||!isSaddled())return InteractionResult.PASS;
+        if(!canAddPassenger(player)){
+            if(player instanceof ServerPlayer p)p.displayClientMessage(Component.translatable(
+                    getPassengers().size()>=SaddleLayout.CAPACITY?"drakebond.mount.full":"drakebond.mount.owner_first"),true);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if(isServer() && player.startRiding(this)){
+            if(isOwnedBy(player)){
+                getNavigation().stop();
+                combat.stop();
+                setTarget(null);
+                setOrderedToSit(false);
+                setInSittingPose(false);
+            }
+            for(Entity e:getPassengers())positionRider(e);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    public float sharedPitch(float pt){
+        return saddle.pitch(pt)*(1-breathWeight(pt));
+    }
+
+    @Override protected void positionRider(Entity rider,MoveFunction move){
+        if(!hasPassenger(rider))return;
+        Player pilot=getControllingPassenger();
+        int seat=0;
+        if(rider!=pilot){
+            for(var p:getPassengers()){
+                if(p==pilot)continue;
+                seat++;
+                if(p==rider)break;
+            }
+        }
+        int guests=getPassengers().size()-(pilot==null?0:1);
+        Vec3 shift=SaddleLayout.offset(getScale(),seat,guests,yBodyRot,
+                guests==0?0:sharedPitch(1),guests==0?0:bank(1));
+        move.accept(rider,getX()+shift.x,getY()+getPassengersRidingOffset()+rider.getMyRidingOffset()+shift.y,getZ()+shift.z);
+        rider.fallDistance=0;
+        rider.setYBodyRot(yBodyRot);
+    }
 
     @Override public boolean doHurtTarget(Entity target) {
         if (Drakebond.pet(this) && EndCombat.parent(target) instanceof EnderDragon boss) {
@@ -167,7 +245,7 @@ public final class EndDrake extends TameableDragon {
     @Override public boolean shouldFly() {
         if(rushing() && isTame() && School.of(this)==School.AETHER)return true;
         // A low pursuit may never cross the usual height threshold on a remote client.
-        if (!isServer() && isTame() && !isVehicle()) return entityData.get(FLYING);
+        if (!isServer() && isTame() && !hasLocalDriver()) return entityData.get(FLYING);
         return super.shouldFly();
     }
 

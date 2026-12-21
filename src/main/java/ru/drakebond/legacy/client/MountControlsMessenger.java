@@ -28,7 +28,7 @@ public class MountControlsMessenger
         if (delay > 0)
         {
             var player = Minecraft.getInstance().player;
-            if (player == null || !(player.getVehicle() instanceof TameableDragon))
+            if (player == null || !(player.getVehicle() instanceof TameableDragon dragon))
             {
                 delay = 0;
                 return;
@@ -36,7 +36,9 @@ public class MountControlsMessenger
 
             --delay;
 
-            if (delay == 0)
+            if (delay==0 && dragon.getControllingPassenger()!=player)
+                player.displayClientMessage(Component.translatable("drakebond.mount.passenger"), true);
+            else if (delay == 0)
                 player.displayClientMessage(Component.translatable("mount.dragon.vertical_controls",
                         Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage(),
                         KeyMappings.FLIGHT_DESCENT_KEY.getTranslatedKeyMessage()), true);

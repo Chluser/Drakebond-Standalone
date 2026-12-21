@@ -6,8 +6,7 @@ import ru.drakebond.legacy.DragonMountsLegacy;
 import ru.drakebond.legacy.abilities.Ability;
 import ru.drakebond.legacy.client.DragonAnimator;
 import ru.drakebond.legacy.client.KeyMappings;
-import ru.drakebond.legacy.client.MountCameraManager;
-import ru.drakebond.legacy.client.MountControlsMessenger;
+import ru.drakebond.EndDrake;
 import ru.drakebond.legacy.data.CrossBreedingManager;
 import ru.drakebond.legacy.dragon.ai.DragonBodyController;
 import ru.drakebond.legacy.dragon.ai.DragonBreedGoal;
@@ -505,6 +504,10 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
         // give the saddle back!
         if (isTamedFor(player) && isSaddled() && stack.is(Tags.Items.SHEARS))
         {
+            if (isVehicle()) {
+                if (isServer()) player.displayClientMessage(Component.translatable("drakebond.mount.occupied"), true);
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
             spawnAtLocation(Items.SADDLE);
             player.playSound(SoundEvents.SHEEP_SHEAR, 1f, 1f);
             setSaddled(false);
@@ -517,6 +520,7 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
         // sit!
         if (isTamedFor(player) && (player.isSecondaryUseActive() || stack.is(Items.BONE))) // "bone sitting" for legacy reasons
         {
+            if (isVehicle()) return InteractionResult.sidedSuccess(level().isClientSide);
             if (isServer())
             {
                 navigation.stop();
@@ -527,18 +531,8 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
         }
 
         // ride on
-        if (isTamedFor(player) && isSaddled() && !isHatchling() && !isFood(stack))
-        {
-            if (isServer())
-            {
-                player.startRiding(this);
-                navigation.stop();
-                setTarget(null);
-            }
-            setOrderedToSit(false);
-            setInSittingPose(false);
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
+        if (this instanceof EndDrake dragon && isSaddled() && !isHatchling()
+                && !player.isSecondaryUseActive() && !isFood(stack)) return dragon.board(player);
 
         return super.mobInteract(player, hand);
     }
@@ -935,7 +929,7 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     @Override
     public boolean canAttack(LivingEntity target)
     {
-        return !isHatchling() && !hasControllingPassenger() && super.canAttack(target);
+        return !isHatchling() && !isVehicle() && super.canAttack(target);
     }
 
     /**
@@ -953,24 +947,11 @@ public class TameableDragon extends TamableAnimal implements Saddleable, FlyingA
     {
         super.addPassenger(passenger);
 
-        if (passenger instanceof Player)
+        if (isServer() && passenger instanceof Player)
         {
             passenger.setYRot(getYRot());
             passenger.setXRot(getXRot());
         }
-
-        if (hasLocalDriver())
-        {
-            MountControlsMessenger.sendControlsMessage();
-            MountCameraManager.onDragonMount();
-        }
-    }
-
-    @Override
-    protected void removePassenger(Entity passenger)
-    {
-        if (hasLocalDriver()) MountCameraManager.onDragonDismount();
-        super.removePassenger(passenger);
     }
 
     @Override
