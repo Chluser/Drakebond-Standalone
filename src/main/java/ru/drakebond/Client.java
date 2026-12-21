@@ -18,6 +18,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT)
 public final class Client {
     static final KeyMapping KEY=new KeyMapping("key.drakebond.open",GLFW.GLFW_KEY_G,"category.drakebond");
+    static final KeyMapping RESET=new KeyMapping("key.drakebond.reset_equipped",GLFW.GLFW_KEY_R,"category.drakebond");
     static UUID pending;
     private static int wait;
     private static boolean hinted;
@@ -26,12 +27,11 @@ public final class Client {
     public static final class Keys {
         @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(GroveEntity.GUARD.get(),GroveRenderer::new);
-            e.registerEntityRenderer(GroveEntity.ANCIENT.get(),GroveRenderer::new);
         }
         @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
             e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(CargoMenu.TYPE.get(),CargoScreen::new));
         }
-        @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(KEY);}
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(KEY);e.register(RESET);}
     }
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
         hinted=false;pending=null;wait=0;
@@ -51,6 +51,14 @@ public final class Client {
         if(p==null||mc.level==null)return;
         if(wait>0 && --wait==0 && pending!=null){ pending=null;message(tr("drakebond.error.timeout")); }
         if(mc.screen!=null)return;
+        while(RESET.consumeClick()){
+            if(!p.isCreative() || p.isSpectator() || !available(mc))continue;
+            EndDrake target=null;
+            if(p.getVehicle() instanceof EndDrake d && d.isTamedFor(p))target=d;
+            else if(mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndDrake d && d.isTamedFor(p))target=d;
+            if(target==null){message(tr("drakebond.reset.aim"));continue;}
+            resetEquipped(target.getUUID());
+        }
         if(!hinted && p.tickCount>30 && p.tickCount%10==0 && (p.getVehicle() instanceof EndDrake
                 || mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndDrake d && d.isTamedFor(p))
                 && available(mc)){
@@ -70,6 +78,9 @@ public final class Client {
             if(!target.isTamedFor(p)){message(tr("drakebond.error.owner"));continue;}
             open(target.getUUID());
         }
+    }
+    static void resetEquipped(UUID id){
+        Net.CH.sendToServer(new Sigils.Action(id,Sigils.RESET,0,0,0));
     }
     static void open(UUID id){
         pending=id;wait=100;

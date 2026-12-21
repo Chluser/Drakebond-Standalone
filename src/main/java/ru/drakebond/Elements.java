@@ -33,8 +33,14 @@ import static ru.drakebond.Art.*;
 /** All timed fields and crowd control belong to a single logical level. No terrain
  * snapshots, delayed threads, permanent attribute modifiers or persistent NoAI flags. */
 final class Elements {
+    @SubscribeEvent public void obsoleteTree(net.minecraftforge.registries.MissingMappingsEvent event) {
+        // The prototype tree type used noSave(). Only its old registry entry can
+        // survive in Forge metadata. Do not ignore any other missing mappings.
+        for(var mapping:event.getMappings(Registries.ENTITY_TYPE,Drakebond.ID))
+            if(mapping.getKey().getPath().equals("life_tree"))mapping.ignore();
+    }
     static final int CAST=10, FIELD=11, HIT=12, BIND=13, BURST=14, FALL=15,
-            LINE=16, TRAIL_NODE=17, BREAK=18, THAW=20, SIPHON=21;
+            LINE=16, TRAIL_NODE=17, BREAK=18, THAW=20, SIPHON=21, SPROUT=22;
     static final ResourceKey<DamageType> ELEMENTAL = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"elemental"));
 
@@ -49,7 +55,7 @@ final class Elements {
     private static Scene scene(ServerLevel l){return scenes.computeIfAbsent(l,k->new Scene());}
     private record Cold(int amount,long until,long immuneUntil){}
     private record Snare(int spell,long until,EndDrake dragon,int rank){}
-    private record Infection(EndDrake dragon,int rank,long until,int generation){}
+    private record Infection(EndDrake dragon,int rank,long until,int generation,Set<UUID> struck){}
 
     static boolean self(int id) {
         return switch(id) {
@@ -70,6 +76,9 @@ final class Elements {
     }
     static boolean enemy(EndDrake d,LivingEntity v){
         return SpellEngine.allowed(d,v) && !(v instanceof GroveEntity g && g.serves(d));
+    }
+    static void repelEnemies(EndDrake d,Vec3 center,double radius) {
+        for(var foe:foes(d,center,radius))if(!friend(d,foe))hit(d,foe,center,IMPACT);
     }
     static boolean inRange(EndDrake d,LivingEntity v,Vec3 center,double radius) {
         Entity part=EndCombat.nearest(v,center);
@@ -140,7 +149,7 @@ final class Elements {
                     return false;
                 }
             }
-            if(i==TREE)point=GroveEntity.treeSite(d,point);
+            if(i==TREE)point=LifeTree.site(d,point);
             if (point==null || !world.hasChunkAt(BlockPos.containing(point)) || !world.getWorldBorder().isWithinBounds(BlockPos.containing(point))) {
                 if(rider!=null)SpellEngine.say(rider,"drakebond.element.floor");
                 return false;
@@ -155,7 +164,11 @@ final class Elements {
             return false;
         }
         ElementCast cast=new ElementCast(d,i,rank,point,dir,target,rider);
-        scene(world).effects.add(cast);
+        var effects=scene(world).effects;
+        if(manual && rider.isCreative()){
+            for(var active:effects)if(active.dragon==d&&active.id==i)active.supersede();
+        }
+        effects.add(cast);
         d.perform(i);
         ElementSounds.cast(d,i,d.getEyePosition());
         Sigils.fx(d,i,rank,CAST,d.position(),dir);
@@ -230,12 +243,13 @@ final class Elements {
         s.ice.put(v,new Cold(0,0,world.getGameTime()+60));
         Sigils.fx(d,PRISON,rank,THAW,v.getBoundingBox().getCenter(),new Vec3(v.getId(),0,0));
     }
-    static void infect(EndDrake d,LivingEntity v,int rank,int generation){
+    static void infect(EndDrake d,LivingEntity v,int rank,int generation,Set<UUID> struck){
         int m=multiplier(rank);
         SpellEngine.effect(v,MobEffects.POISON,5*m,m,d);
         SpellEngine.effect(v,MobEffects.WEAKNESS,6*m,m,d);
         var w=(ServerLevel)d.level();
-        scene(w).infected.put(v,new Infection(d,rank,w.getGameTime()+100*m,generation));
+        scene(w).infected.put(v,new Infection(d,rank,w.getGameTime()+100*m,generation,struck));
+        if(struck.add(v.getUUID()))hit(d,v,v.getBoundingBox().getCenter(),IMPACT);
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -250,7 +264,7 @@ final class Elements {
         int count=0;
         for(var next:foes(inf.dragon,point,4*multiplier(inf.rank))) {
             if(next==v||s.infected.containsKey(next))continue;
-            infect(inf.dragon,next,inf.rank,inf.generation+1);
+            infect(inf.dragon,next,inf.rank,inf.generation+1,inf.struck);
             if(++count==6)break;
         }
     }
@@ -262,7 +276,7 @@ final class Elements {
         Snare hold=s.trapped.get(v);
         if (hold==null||hold.until<=w.getGameTime())return;
         if(hold.spell==ROOTS && (hold.until-w.getGameTime())%20==1)
-            hit(hold.dragon,v,v.position().add(0,1,0),damage(ROOTS,hold.rank));
+            hit(hold.dragon,v,v.position().add(0,1,0),baseDamage(ROOTS,hold.rank));
         if(v instanceof Mob mob)mob.getNavigation().stop();
         v.setDeltaMovement(0,hold.spell==PRISON?0:Math.min(0,v.getDeltaMovement().y),0);
         if(hold.spell==PRISON && v instanceof Mob && e.isCancelable()) {
@@ -289,6 +303,7 @@ final class Elements {
 
     @SubscribeEvent public void step(TickEvent.LevelTickEvent e){
         if(e.phase!=TickEvent.Phase.END || !(e.level instanceof ServerLevel w))return;
+        LifeTree.tick(w);
         Scene s=scenes.get(w);if(s==null)return;
         for(int i=s.effects.size()-1;i>=0;i--) {
             var f=s.effects.get(i);

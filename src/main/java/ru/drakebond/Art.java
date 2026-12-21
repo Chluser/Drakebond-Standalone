@@ -49,7 +49,10 @@ final class Art {
             default -> 10;
         }*multiplier(rank);
     }
-    static int damage(int id,int rank){
+    // One flat bonus per cast and target. Multi-hit skills share it across their pulses.
+    static final int IMPACT=12;
+    static int damage(int id,int rank){return id==CARGO?0:baseDamage(id,rank)+IMPACT;}
+    static int baseDamage(int id,int rank){
         return switch(id) {
             case BLAST -> 14; case ARC,FANG,METEOR,DEPTHS -> 10; case FIRE,LANCE -> 9;
             case FROST,WAVE,PHOENIX -> 8; case JET -> 6; case ZERO -> 14;

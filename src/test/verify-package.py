@@ -52,9 +52,34 @@ with zipfile.ZipFile(p) as z:
  assert struct.unpack_from('>II',icons,16)==(168,72)
  assert 'assets/drakebond/textures/item/sunfruit.png' in files
  assert 'assets/drakebond/models/item/sunfruit.json' in files
- clips={prefix+'skills/'+key+'.ogg' for key in school_keys}
+ extra_cues='blast arcane roar ice_hit ice_tap shatter fire_hit bite water_hit decay wood_hit ritual arcane_hit'.split()
+ clips={prefix+'skills/'+key+'.ogg' for key in school_keys+extra_cues}
  assert {n for n in files if n.endswith('.ogg')}=={prefix+name+'.ogg' for name,_,_ in original.values()}|clips
- assert len({sha256(z.read(path)).digest() for path in clips})==24
+ assert len({sha256(z.read(path)).digest() for path in clips})==37
+ for key in extra_cues:
+  name='skills/'+key
+  assert sounds['skill.'+key]['sounds'][0]['name']=='drakebond:'+name
+  data=z.read(prefix+name+'.ogg')
+  assert data[:4]==b'OggS' and struct.unpack_from('<BI',data,39)==(1,44100)
+  assert data[data.rfind(b'OggS')+5]&4
+  for locale in ('ru_ru','en_us'):
+   assert obj('assets/drakebond/lang/'+locale+'.json')[sounds['skill.'+key]['subtitle']]
+ canopy=['life_leaves','sunfruit_leaves','fading_leaves','rotten_leaves']
+ assert {f'drakebond:{n}' for n in canopy}<=set(obj('data/minecraft/tags/blocks/leaves.json')['values'])
+ root='assets/drakebond/'
+ artwork=set()
+ for block in canopy+['tree_heart']:
+  assert obj(root+'blockstates/'+block+'.json')['variants']['']['model']=='drakebond:block/'+block
+  model=obj(root+'models/block/'+block+'.json')
+  assert 'drakebond:block/'+block in model['textures'].values()
+  raw=z.read(root+'textures/block/'+block+'.png')
+  assert struct.unpack_from('>II',raw,16)==(16,16)
+  artwork.add(sha256(raw).digest())
+ assert len(artwork)==5
+ for locale in ('ru_ru','en_us'):
+  labels=obj(root+'lang/'+locale+'.json')
+  assert all(labels['block.drakebond.'+k] for k in canopy+['tree_heart'])
+  assert labels['key.drakebond.reset_equipped']
  for key,spec in skills.items():
   assert 1<=spec['levels'][0]<spec['levels'][1]<spec['levels'][2]<=50 and 1<=spec['cooldown']<=600
   assert len(spec['recipes'])==3
@@ -114,4 +139,4 @@ with zipfile.ZipFile(p) as z:
    assert prefix+'.drakebond.'+name in en,(prefix,name)
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 24 elemental arts, 72 recipes, 24 sound cues, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 24 elemental arts, 72 recipes, 37 spell cues, 5 grove tiles, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')

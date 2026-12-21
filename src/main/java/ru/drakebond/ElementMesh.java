@@ -33,7 +33,7 @@ record ElementMesh(VertexConsumer out,Matrix4f matrix,Vec3 eye) {
     }
     void arc(Vec3 mid,double r,double width,int color,int alpha,double start,double span,double rise,double endHeight){
         if(r<=.001||alpha<=0)return;
-        int n=(int)Math.max(6,Math.min(72,(9+6*r*(1+Math.max(0,rise)))*span/TAU));
+        int n=(int)Math.max(6,Math.min(72,(9+6*r*(1+Math.max(0,rise)))*Math.abs(span)/TAU));
         Vec3 prev=mid.add(radial(start,r));
         for(int i=1;i<=n;i++){
             double f=i/(double)n;

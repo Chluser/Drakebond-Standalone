@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "drakebond:life_leaves",
+    "drakebond:sunfruit_leaves",
+    "drakebond:fading_leaves",
+    "drakebond:rotten_leaves"
+  ]
+}

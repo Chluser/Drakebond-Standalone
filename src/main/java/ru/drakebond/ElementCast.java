@@ -3,9 +3,6 @@ package ru.drakebond;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -38,6 +35,7 @@ final class ElementCast {
     private final boolean wet,master;
     private boolean submerged;
     private final Map<Integer,Integer> hits=new HashMap<>();
+    private final Set<UUID> struck=new HashSet<>();
     private final List<Vec3> nodes=new ArrayList<>();
     private Vec3 cursor;
     private int age;
@@ -70,11 +68,11 @@ final class ElementCast {
                 &&EndCombat.center(target).distanceTo(dragon.getEyePosition())<=range+1;
     }
     private void fx(int type,Vec3 at,Vec3 data){Sigils.fx(dragon,id,rank,type,at,data);}
-    private void sound(Vec3 at,SoundEvent event,float volume,float pitch) {
-        if(!dragon.isSilent())world.playSound(null,at.x,at.y,at.z,event,SoundSource.NEUTRAL,volume,
-                pitch*(.97f+.06f*world.random.nextFloat()));
+    private void sound(Vec3 at,String key,float volume) {
+        if(!dragon.isSilent())ElementSounds.play(world,key,at,volume,1);
     }
     private void pop(Vec3 at){fx(BURST,at,new Vec3(radius,0,0));}
+    private int firstHit(LivingEntity victim){return struck.add(victim.getUUID())?IMPACT:0;}
     private void field(Vec3 at){fx(FIELD,at,new Vec3(radius,duration,wet?1:0));}
     private boolean castBySameDriver(){
         return rider==null?!dragon.isVehicle():rider.getVehicle()==dragon && rider.isAlive();
@@ -90,18 +88,33 @@ final class ElementCast {
             case MANTLE,SHELL,THORNS,DOME: return ward(t);
             case PHOENIX: phoenix();break;
             case LANCE: return spear(t);
-            case PRISON: if(reachable())snare(dragon,target,PRISON,rank,duration);break;
+            case PRISON:
+                if(reachable()){
+                    hit(dragon,target,middle(),IMPACT);
+                    snare(dragon,target,PRISON,rank,duration);
+                }
+                break;
             case BLIZZARD,VORTEX,SPORES: return area(t);
             case ZERO: freeze();break;
             case WAVE: return wave(t);
             case CLEANSE:
                 for(var v:friends(dragon,middle(),range))clean(dragon,v,rank);
-                pop(middle());sound(middle(),SoundEvents.ALLAY_AMBIENT_WITH_ITEM,.66f,1.4f);
+                repelEnemies(dragon,middle(),range);
+                pop(middle());
                 break;
             case DEPTHS: return pressure(t);
             case ROOTS: roots();break;
             case GUARDS: GroveEntity.summon(dragon,rank);break;
-            case TREE: GroveEntity.plant(dragon,point,rank);break;
+            case TREE:
+                // A mob or a claim can block the site during the wind-up.
+                if(!LifeTree.plant(dragon,point,rank)) {
+                    Sigils.get(dragon).remove(Sigils.CD[TREE]);
+                    if(rider!=null){
+                        SpellEngine.say(rider,"drakebond.element.floor");
+                        if(dragon.getControllingPassenger()==rider)Sigils.sendBar(dragon,rider);
+                    }
+                }
+                break;
         }
         return false;
     }
@@ -111,13 +124,20 @@ final class ElementCast {
         if(id==SHELL&&!finished&&active())breakShell();
     }
 
+    void supersede(){
+        // A creative recast replaces the old field or ward without duplicating
+        // retaliation, discharges or a stale movement impulse.
+        finished=true;
+        if(id==FANG||id==TRAIL)dragon.rush(Vec3.ZERO);
+        if(id==SHELL||id==THORNS)dragon.armor(0);
+    }
+
     private boolean fang(int t) {
         if(!castBySameDriver()||!reachable())return false;
         var part=EndCombat.nearest(target,middle());
         Vec3 aim=part.getBoundingBox().getCenter();
         Vec3 gap=aim.subtract(middle());
         double distance=Math.sqrt(part.getBoundingBox().distanceToSqr(middle()));
-        if (t==0)sound(middle(),SoundEvents.EVOKER_FANGS_ATTACK,.85f,.72f);
         if(distance>5.3*dragon.getScale() && t<14){
             Vec3 heading=dragon.isFlying()?gap:gap.multiply(1,0,1);
             if(heading.lengthSqr()<.01)return false;
@@ -130,9 +150,9 @@ final class ElementCast {
         if(distance>5.8*dragon.getScale()||!Targeting.clear(dragon,middle(),aim))return false;
         boolean burns=target.isOnFire();
         if(hit(dragon,target,middle(),damage(FANG,rank))){
-            fx(HIT,aim,dir);sound(aim,SoundEvents.PHANTOM_BITE,.94f,.7f);
+            fx(HIT,aim,dir);sound(aim,"bite",.98f);
             if(burns){
-                pop(aim);sound(aim,SoundEvents.GENERIC_EXPLODE,.64f,1.4f);
+                pop(aim);sound(aim,"fire_hit",.61f);
                 for(var foe:foes(dragon,aim,radius)){
                     hit(dragon,foe,aim,4*m);
                     foe.setSecondsOnFire(3*m);
@@ -160,7 +180,7 @@ final class ElementCast {
             for(Vec3 p:nodes)for(var v:foes(dragon,p,master?1.6:1.15)){
                 if(hits.getOrDefault(v.getId(),0)>t)continue;
                 hits.put(v.getId(),t+15);
-                hit(dragon,v,p,damage(id,rank));v.setSecondsOnFire(4*m);
+                hit(dragon,v,p,baseDamage(id,rank)+firstHit(v));v.setSecondsOnFire(4*m);
             }
         }
         return t<travel+duration;
@@ -177,16 +197,15 @@ final class ElementCast {
             Vec3 above=Targeting.clip(dragon,p,p.add(0,19,0)).getLocation();
             nodes.add(p);
             fx(FALL,p,new Vec3(radius,Math.max(0,above.y-p.y-.15),delay));
-            sound(p,SoundEvents.BLAZE_SHOOT,.46f,.65f);
         }
         if(t>=delay && (t-delay)%5==0) {
             Vec3 p=nodes.get((t-delay)/5);
-            pop(p);sound(p,SoundEvents.GENERIC_EXPLODE,.9f,.74f);
+            pop(p);sound(p,"fire_hit",.68f);
             for(var v:foes(dragon,p,radius)){
                 int n=hits.getOrDefault(v.getId(),0);
                 if(n>=2)continue;
                 hits.put(v.getId(),n+1);
-                hit(dragon,v,p,damage(id,rank)*(n==0?1:.5f));
+                hit(dragon,v,p,n==0?damage(id,rank):baseDamage(id,rank)*.5f);
                 v.setSecondsOnFire(3*m);
                 impulse(v,v.position().subtract(p).normalize().scale(.32).add(0,.22,0),.9);
             }
@@ -203,7 +222,7 @@ final class ElementCast {
             if(++healed<=8)fx(SIPHON,v.getBoundingBox().getCenter(),center.subtract(v.getBoundingBox().getCenter()));
         }
         dragon.heal(Math.min(healed,5)*(master?5:3));
-        pop(center);sound(center,SoundEvents.FIREWORK_ROCKET_BLAST,1,.69f);
+        pop(center);
         for(var v:nearby){
             hit(dragon,v,center,damage(id,rank));
             impulse(v,v.position().subtract(center).multiply(1,0,1).normalize().scale(master?1.45:1.08).add(0,.44,0),1.6);
@@ -217,11 +236,12 @@ final class ElementCast {
         }
         if(id==MANTLE && t%20==0) {
             for(var x:foes(dragon,middle(),radius)){
-                hit(dragon,x,middle(),damage(id,rank));x.setSecondsOnFire(3*m);
+                hit(dragon,x,middle(),baseDamage(id,rank)+firstHit(x));x.setSecondsOnFire(3*m);
             }
         }
         if(id==DOME) {
             Vec3 center=middle();
+            if(t==0)repelEnemies(dragon,center,radius);
             if(t%10==0)for(var v:friends(dragon,center,radius)){
                 SpellEngine.effect(v,MobEffects.WATER_BREATHING,3,1,dragon);
                 // Night vision needs >200 ticks to prevent the vanilla warning flicker.
@@ -245,7 +265,7 @@ final class ElementCast {
         if(id==SHELL){
             float absorbed=Math.min(armor,e.getAmount());
             armor-=absorbed;e.setAmount(e.getAmount()-absorbed);
-            sound(middle(),SoundEvents.GLASS_HIT,.64f,.9f);
+            if(armor>0)sound(middle(),"ice_tap",.64f);
             if(armor<=0)breakShell();
             return;
         }
@@ -255,7 +275,7 @@ final class ElementCast {
         if(src.is(ELEMENTAL)||src.is(DamageTypeTags.IS_PROJECTILE)||src.is(DamageTypeTags.IS_EXPLOSION)
                 ||!(src.getDirectEntity() instanceof LivingEntity attacker)||!enemy(dragon,attacker))return;
         if(id==THORNS){
-            hit(dragon,attacker,middle(),Math.min(4*m,incoming*(master?.65f:.4f)));
+            hit(dragon,attacker,middle(),firstHit(attacker)+Math.min(4*m,incoming*(master?.65f:.4f)));
             fx(HIT,attacker.getBoundingBox().getCenter(),Vec3.ZERO);
         }else attacker.setSecondsOnFire(4*m);
     }
@@ -263,9 +283,9 @@ final class ElementCast {
     private void breakShell(){
         finished=true;
         fx(BREAK,middle(),Vec3.ZERO);
-        sound(middle(),SoundEvents.GLASS_BREAK,1,.67f);
+        sound(middle(),"shatter",1);
         for(var v:foes(dragon,middle(),radius)) {
-            hit(dragon,v,middle(),4*m);
+            hit(dragon,v,middle(),4*m+IMPACT);
             SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,4*m,2,dragon);
             chill(dragon,v,30,rank);
         }
@@ -278,10 +298,9 @@ final class ElementCast {
             var start=Targeting.clip(dragon,eye,eye.add(dir.scale(3.2*dragon.getScale())));
             cursor=start.getLocation();
             if(start.getType()!=HitResult.Type.MISS) {
-                fx(HIT,cursor,dir);sound(cursor,SoundEvents.GLASS_BREAK,.68f,1.1f);
+                fx(HIT,cursor,dir);sound(cursor,"ice_hit",.72f);
                 return false;
             }
-            sound(cursor,SoundEvents.TRIDENT_THROW,1,1.52f);
         }
         Vec3 next=cursor.add(dir.scale(Math.min(speed,range-t*speed)));
         if(!world.hasChunkAt(BlockPos.containing(next)))return false;
@@ -293,15 +312,16 @@ final class ElementCast {
             if(touch==null)continue;
             hits.put(v.getId(),1);
             boolean encased=frozen(world,v);
-            hit(dragon,v,cursor,damage(id,rank)*(encased?2:1));
+            hit(dragon,v,cursor,baseDamage(id,rank)*(encased?2:1)+IMPACT);
             if(encased)shatter(dragon,v,rank);else chill(dragon,v,master?60:40,rank);
             fx(HIT,touch.point(),dir);
-            sound(touch.point(),SoundEvents.TRIDENT_HIT,.7f,1.42f);
+            if(hits.size()<=3)sound(touch.point(),encased?"shatter":"ice_hit",.81f);
         }
         fx(LINE,cursor,end.subtract(cursor));
         cursor=end;
         if(block.getType()!=HitResult.Type.MISS || (t+1)*speed>=range){
-            fx(HIT,end,dir);sound(end,SoundEvents.GLASS_BREAK,.68f,1.1f);
+            fx(HIT,end,dir);
+            if(block.getType()!=HitResult.Type.MISS)sound(end,"ice_hit",.66f);
             return false;
         }
         return true;
@@ -314,12 +334,13 @@ final class ElementCast {
         Vec3 mid=point.add(0,.35,0);
         for(var v:foes(dragon,mid,radius)){
             if(id==BLIZZARD){
-                hit(dragon,v,point,damage(id,rank));
+                hit(dragon,v,point,baseDamage(id,rank)+firstHit(v));
                 SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,2,master?3:2,dragon);
                 SpellEngine.effect(v,MobEffects.DIG_SLOWDOWN,2,master?3:2,dragon);
                 chill(dragon,v,master?25:20,rank);
-            }else if(id==SPORES)infect(dragon,v,rank,0);
+            }else if(id==SPORES)infect(dragon,v,rank,0,struck);
             else {
+                if(firstHit(v)>0)hit(dragon,v,mid,IMPACT);
                 Vec3 toward=mid.subtract(v.position());
                 if(toward.lengthSqr()<.29)continue;
                 double force=wet?.37:master?.28:.22;
@@ -332,12 +353,17 @@ final class ElementCast {
 
     private void freeze(){
         var mid=middle();
-        pop(mid);sound(mid,SoundEvents.AMETHYST_CLUSTER_BREAK,1.15f,.52f);
+        pop(mid);
+        int cracks=0;
         for(var v:foes(dragon,mid,radius)){
             if(frozen(world,v)){
                 shatter(dragon,v,rank);
+                if(cracks++<3)sound(v.position(),"shatter",.61f);
                 hit(dragon,v,mid,damage(id,rank));
-            }else if(cold(world,v)>0)snare(dragon,v,PRISON,rank,master?100:60);
+            }else if(cold(world,v)>0){
+                hit(dragon,v,mid,IMPACT);
+                snare(dragon,v,PRISON,rank,master?100:60);
+            }
         }
     }
 
@@ -349,7 +375,6 @@ final class ElementCast {
         if(t==0){
             if(!reachable())return false;
             bindFx(dragon,DEPTHS,rank,target,duration);
-            sound(target.position(),SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE,.77f,.7f);
         }
         target.fallDistance=0;
         if(t<duration-2){
@@ -358,15 +383,14 @@ final class ElementCast {
             target.setDeltaMovement(0,rise?.27:target.isInWater()?0:.075,0);
             target.hurtMarked=true;
             if(t%12==6) {
-                hit(dragon,target,dragon.position(),damage(id,rank)*(submerged?.375f:.25f));
-                sound(target.position(),SoundEvents.BUBBLE_COLUMN_BUBBLE_POP,.85f,.85f+t*.017f);
+                hit(dragon,target,dragon.position(),baseDamage(id,rank)*(submerged?.375f:.25f)+IMPACT/4f);
             }
             return true;
         }
         target.setDeltaMovement(0,-1.28,0);
         target.hurtMarked=true;
         fx(HIT,target.getBoundingBox().getCenter(),Vec3.ZERO);
-        sound(target.position(),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,.9f,.62f);
+        sound(target.position(),"water_hit",.92f);
         return false;
     }
 
@@ -374,7 +398,6 @@ final class ElementCast {
         Vec3 ahead=forward();
         if(t==0){
             cursor=floor();
-            sound(middle(),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,1.22f,.58f);
         }
         double speed=master?1.14:.88;
         Vec3 next=cursor.add(ahead.scale(speed));
@@ -410,9 +433,10 @@ final class ElementCast {
     }
 
     private void roots(){
-        pop(point);sound(point,SoundEvents.ROOTED_DIRT_BREAK,.95f,.72f);
+        pop(point);sound(point,"wood_hit",.69f);
         for(var x:foes(dragon,point.add(0,.35,0),radius)){
             if(!hardControl(x)||x.getY()>point.y+2.5)continue;
+            hit(dragon,x,point,IMPACT);
             snare(dragon,x,ROOTS,rank,duration);
         }
     }

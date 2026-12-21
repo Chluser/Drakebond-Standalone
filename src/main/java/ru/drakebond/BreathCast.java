@@ -43,6 +43,7 @@ final class BreathCast {
         // an autonomous bite cannot start on the very same tick as an inhale.
         offset = EndCombat.center(target).subtract(dragon.position());
         dragon.breathe(state(0),offset,0);
+        Sigils.fx(dragon,skill,rank,Elements.CAST,dragon.position(),offset.normalize());
     }
 
     private int state(int age) {return BreathPose.state(age,rank,skill==FROST)|(skill==JET?2048:0);}
@@ -95,7 +96,7 @@ final class BreathCast {
             }
             released = true;
             Sigils.get(dragon).putLong(Sigils.CD[skill],world.getGameTime()+20L*spec(dragon,skill).seconds());
-            if(School.of(dragon)!=School.CLASSIC)ElementSounds.cast(dragon,skill,mouth);
+            ElementSounds.cast(dragon,skill,mouth);
             Sigils.fx(dragon,skill,rank,1,mouth,rig.direction);
             if (rider != null) Sigils.sendBar(dragon,rider);
         }

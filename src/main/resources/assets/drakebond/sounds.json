@@ -166,5 +166,57 @@
   "skill.tree": {
     "subtitle": "subtitles.drakebond.skill.tree",
     "sounds": [{"name": "drakebond:skills/tree", "attenuation_distance": 32}]
+  },
+  "skill.blast": {
+    "subtitle": "subtitles.drakebond.skill.blast",
+    "sounds": [{"name": "drakebond:skills/blast", "attenuation_distance": 32}]
+  },
+  "skill.arcane": {
+    "subtitle": "subtitles.drakebond.skill.arcane",
+    "sounds": [{"name": "drakebond:skills/arcane", "attenuation_distance": 32}]
+  },
+  "skill.roar": {
+    "subtitle": "subtitles.drakebond.skill.roar",
+    "sounds": [{"name": "drakebond:skills/roar", "attenuation_distance": 32}]
+  },
+  "skill.ice_hit": {
+    "subtitle": "subtitles.drakebond.skill.ice_hit",
+    "sounds": [{"name": "drakebond:skills/ice_hit", "attenuation_distance": 32}]
+  },
+  "skill.ice_tap": {
+    "subtitle": "subtitles.drakebond.skill.ice_tap",
+    "sounds": [{"name": "drakebond:skills/ice_tap", "attenuation_distance": 32}]
+  },
+  "skill.shatter": {
+    "subtitle": "subtitles.drakebond.skill.shatter",
+    "sounds": [{"name": "drakebond:skills/shatter", "attenuation_distance": 32}]
+  },
+  "skill.fire_hit": {
+    "subtitle": "subtitles.drakebond.skill.fire_hit",
+    "sounds": [{"name": "drakebond:skills/fire_hit", "attenuation_distance": 44}]
+  },
+  "skill.bite": {
+    "subtitle": "subtitles.drakebond.skill.bite",
+    "sounds": [{"name": "drakebond:skills/bite", "attenuation_distance": 32}]
+  },
+  "skill.water_hit": {
+    "subtitle": "subtitles.drakebond.skill.water_hit",
+    "sounds": [{"name": "drakebond:skills/water_hit", "attenuation_distance": 32}]
+  },
+  "skill.decay": {
+    "subtitle": "subtitles.drakebond.skill.decay",
+    "sounds": [{"name": "drakebond:skills/decay", "attenuation_distance": 32}]
+  },
+  "skill.wood_hit": {
+    "subtitle": "subtitles.drakebond.skill.wood_hit",
+    "sounds": [{"name": "drakebond:skills/wood_hit", "attenuation_distance": 32}]
+  },
+  "skill.ritual": {
+    "subtitle": "subtitles.drakebond.skill.ritual",
+    "sounds": [{"name": "drakebond:skills/ritual", "attenuation_distance": 32}]
+  },
+  "skill.arcane_hit": {
+    "subtitle": "subtitles.drakebond.skill.arcane_hit",
+    "sounds": [{"name": "drakebond:skills/arcane_hit", "attenuation_distance": 32}]
   }
 }

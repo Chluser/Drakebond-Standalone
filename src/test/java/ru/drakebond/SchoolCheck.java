@@ -22,8 +22,22 @@ public final class SchoolCheck {
                 check(school.index(id)==i,"duplicate page");
                 if(school!=School.CLASSIC)check(unique.add(id),"shared combat spell");
                 check(Art.range(id,1)==Art.range(id,2),"mounted strength");
-                check(Art.damage(id,3)==2*Art.damage(id,2),"master damage");
+                check(Art.baseDamage(id,3)==2*Art.baseDamage(id,2),"master base damage");
+                for(int rank=1;rank<=3;rank++)
+                    check(Art.damage(id,rank)-Art.baseDamage(id,rank)==12,"single-cast impact");
                 check(Sigils.CD[id]!=null && Art.FULL[id]!=null,"spell metadata");
+            }
+            for(int i=0;i<6;i++)for(int j=0;j<6;j++){
+                if(i==j)continue;
+                var tag=new CompoundTag();
+                tag.putIntArray("Levels",new int[]{1,2,3,1,2,3,3});
+                tag.putInt("Primary",i+1);tag.putInt("Secondary",j+1);
+                tag.putLong("GlobalUntil",107);tag.putLong("RitualUntil",144);
+                for(int k=0;k<6;k++)tag.putLong(Sigils.CD[school.spell(k)],192);
+                check(Sigils.clearEquipped(tag,school)==2,"reset both slots");
+                check(!tag.contains("GlobalUntil")&&tag.getLong("RitualUntil")==144,"protect learning ritual");
+                for(int k=0;k<6;k++)check(tag.contains(Sigils.CD[school.spell(k)])==(k!=i&&k!=j),"reset only equipped");
+                check(tag.getIntArray("Levels")[6]==3&&tag.getInt("Primary")==i+1&&tag.getInt("Secondary")==j+1,"preserve slots");
             }
             for(int first=0;first<=6;first++)for(int second=0;second<=6;second++) {
                 if(first!=0&&first==second)continue;

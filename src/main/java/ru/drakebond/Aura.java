@@ -40,7 +40,8 @@ final class Aura {
         if(f.type()==2){a.trail();return;}
         if(f.type()==6){a.eject();return;}
         if(f.type()==3){
-            a.sound(f.spell()==ARC?AMETHYST_BLOCK_RESONATE:FIRE_EXTINGUISH,.85f,.72f);
+            if(level.getEntity(f.dragon()) instanceof ru.drakebond.worldgen.boss.CrownMotherEntity)
+                a.sound(f.spell()==ARC?AMETHYST_BLOCK_RESONATE:FIRE_EXTINGUISH,.85f,.72f);
             a.burst(f.pos(),32,.36);a.ring(f.pos(),1.15,27,a.color,.08);return;
         }
         if(effects.size()<40)effects.add(a);
@@ -132,19 +133,22 @@ final class Aura {
             if(t%2==0)ring(center.add(0,.15,0),radius*.94,24,blast?color:light,.06);
             return t<8;
         }
+        boolean mother=world.getEntity(f.dragon()) instanceof ru.drakebond.worldgen.boss.CrownMotherEntity;
         if(t==0){
-            sound(i==JET?DOLPHIN_SPLASH:voices[i],i==ROAR?.84f:.67f,i==ARC?1.39f:i==ROAR?.86f:1.04f);
-            if(i==GRACE)sound(ALLAY_ITEM_GIVEN,.74f,1.15f);
-            if(i==FROST)sound(FIRE_EXTINGUISH,.52f,1.37f);
+            if(mother){
+                sound(voices[i],i==ROAR?.84f:.67f,i==ARC?1.39f:i==ROAR?.86f:1.04f);
+                if(i==GRACE)sound(ALLAY_ITEM_GIVEN,.74f,1.15f);
+                if(i==FROST)sound(FIRE_EXTINGUISH,.52f,1.37f);
+            }
             if(i==BLAST||i==ARC)burst(anchor,13,.13);
         }
         if(i==FIRE||i==FROST||i==JET){
-            if(t==4)sound(i==FIRE?FIRECHARGE_USE:i==JET?PLAYER_SPLASH:AMETHYST_BLOCK_CHIME,.53f,i==FIRE?.7f:1.57f);
+            if(mother&&t==4)sound(i==FIRE?FIRECHARGE_USE:AMETHYST_BLOCK_CHIME,.53f,i==FIRE?.7f:1.57f);
             return t<5;
         }
         if(i!=ROAR&&i!=GRACE)return false;
         int ticks=16+6*m;
-        if(t==3)sound(i==ROAR?WARDEN_SONIC_BOOM:AMETHYST_BLOCK_CHIME,.43f,i==ROAR?.85f:1.6f);
+        if(mother&&t==3)sound(i==ROAR?WARDEN_SONIC_BOOM:AMETHYST_BLOCK_CHIME,.43f,i==ROAR?.85f:1.6f);
         double radius=range(i,f.rank())*(t+1.)/ticks;
         Vec3 base=anchor.add(0,-1.1,0);
         ring(base,radius,Math.min(74,16+(int)(4*radius)),color,.045);
@@ -153,15 +157,16 @@ final class Aura {
         return t+1<ticks;
     }
     private void flourish(Vec3 at){
-        var effect=new net.minecraft.nbt.CompoundTag();
-        effect.putByte("Type",(byte)(f.rank()==3?2:0));
-        effect.putIntArray("Colors",new int[]{TINT[i]&0xffffff,0xffdb8b,0xfff5df});
-        effect.putIntArray("FadeColors",new int[]{TINT[i]&0xffffff,0xf4fcff});
-        effect.putBoolean("Trail",f.rank()>1);
-        effect.putBoolean("Flicker",true);
-        var list=new net.minecraft.nbt.ListTag();list.add(effect);
-        var data=new net.minecraft.nbt.CompoundTag();data.put("Explosions",list);
-        world.createFireworks(at.x,at.y,at.z,0,0,0,data);
+        // Let the ritual recording carry the impact without a second firework sound.
+        int rays=8+4*f.rank();
+        for(int k=0;k<rays;k++) {
+            double a=TAU*k/rays, slope=.22+.14*(k%3);
+            for(int j=1;j<=6;j++){
+                double r=.36*j;
+                Vec3 pos=at.add(Math.cos(a)*r,r*slope,Math.sin(a)*r);
+                dot(j==6?END_ROD:j%2==0?light:color,pos,Math.cos(a)*.12,.025*j,Math.sin(a)*.12);
+            }
+        }
     }
     private boolean ritual(int t){
         var dragon=world.getEntity(f.dragon());
@@ -169,10 +174,7 @@ final class Aura {
         double h=dragon==null?2.4:Math.max(1.45,dragon.getBbHeight());
         double radius=1.55+.25*f.rank();
         Vec3 middle=anchor.add(0,h*.62,0);
-        if(t==0){sound(BEACON_ACTIVATE,.72f,1.22f);sound(ENCHANTMENT_TABLE_USE,.6f,.68f);}
         if(t<64){
-            if(t%12==0)sound(AMETHYST_BLOCK_CHIME,.8f,(float)(.65*Math.pow(2,t/52.)));
-            if(t==40)sound(RESPAWN_ANCHOR_CHARGE,.46f,1.3f);
             if(t%5==0)ring(anchor.add(0,.12,0),radius,32,light,0);
             if(t%8==0){
                 for(int j=0;j<6;j++){
@@ -194,12 +196,10 @@ final class Aura {
         }
         if(t==64){
             if(i==CARGO)sound(CHEST_OPEN,.8f,1.14f);
-            sound(TOTEM_USE,.45f,1.24f);sound(PLAYER_LEVELUP,.78f,1.25f);
             burst(middle,45,.41);flourish(anchor.add(0,h+.5,0));
             for(int j=0;j<34;j++)dot(END_ROD,anchor.add(.2*Math.cos(j),j*.16,.2*Math.sin(j)),0,.12,0);
         }
         if(t>64&&t<84)ring(anchor.add(0,.3,0),radius+(t-64)*.18,26,color,.03);
-        if(t==78)sound(FIREWORK_ROCKET_TWINKLE,.46f,1.43f);
         if(t>64){
             double a=t*.4;
             for(int j=0;j<3;j++){

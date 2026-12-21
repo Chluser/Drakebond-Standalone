@@ -107,6 +107,10 @@ public final class BondScreen extends Screen {
     @Override public boolean keyPressed(int key,int scan,int mods){
         if(key==GLFW.GLFW_KEY_ESCAPE || Client.KEY.matches(key,scan)){onClose();return true;}
         if(modal())return true;
+        if(tab==4 && Client.RESET.matches(key,scan) && minecraft.player!=null && minecraft.player.isCreative()){
+            if(requestTime==0)Client.resetEquipped(v.id());
+            return true;
+        }
         if(key==GLFW.GLFW_KEY_TAB){changeTab((tab+(hasShiftDown()?4:1))%5);return true;}
         if(tab==4){
             if(key==GLFW.GLFW_KEY_DOWN||key==GLFW.GLFW_KEY_UP)art=(art+(key==GLFW.GLFW_KEY_UP?Art.N-1:1))%Art.N;

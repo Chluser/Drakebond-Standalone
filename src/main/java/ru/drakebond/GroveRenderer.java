@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-/** Articulated little sentinels and a branching, staged growth animation. Their
+/** Articulated woodland sentinels. Their
  * surfaces sample the active block atlas so they also respect texture packs. */
 final class GroveRenderer extends EntityRenderer<GroveEntity> {
     private final BlockRenderDispatcher dispatcher;
@@ -29,11 +29,11 @@ final class GroveRenderer extends EntityRenderer<GroveEntity> {
         ps.mulPose(Axis.YP.rotationDegrees(-yaw));
         float t=entity.tickCount+pt;
         float gone=1-DragonStrike.ease((entity.deathTime+pt)/20f);
-        float size=DragonStrike.ease(t/(entity.tree()?21:9))*gone;
+        float size=DragonStrike.ease(t/9)*gone;
         if(size>.001f){
             ps.scale(size,size,size);
             Model model=new Model(ps,out,light,t);
-            if(entity.tree())model.tree();else model.guard(entity,pt);
+            model.guard(entity,pt);
         }
         ps.popPose();
         super.render(entity,yaw,pt,ps,out,light);
@@ -100,48 +100,6 @@ final class GroveRenderer extends EntityRenderer<GroveEntity> {
             cube(Blocks.OAK_LOG,0,-.143,.238,.14,.08,.105);
             cube(Blocks.MOSS_BLOCK,0,.216,-.02,.64,.128,.52);
             cube(Blocks.AZALEA_LEAVES,-.08,.315,-.042,.407,.162,.384);
-        }
-        void tree(){
-            float crown=DragonStrike.ease((t-13)/20);
-            cube(Blocks.OAK_LOG,0,1.63,0,1.03,3.26,1.03);
-            cube(Blocks.STRIPPED_OAK_LOG,0,3.42,0,.77,1.73,.77);
-            for(int k=0;k<8;k++){
-                p.pushPose();p.mulPose(Axis.YP.rotationDegrees(45*k));
-                cube(Blocks.OAK_LOG,0,.53,.57,.45,1.11,.5);
-                cube(Blocks.OAK_LOG,0,.25,1.04,.34,.5,.61);
-                cube(Blocks.MOSS_BLOCK,0,.14,1.53,.39,.27,.54);
-                if(k%2==0){
-                    cube(Blocks.MOSS_BLOCK,0,1.52,.535,.41,1.35,.11);
-                    cube(Blocks.VERDANT_FROGLIGHT,0,1.57,.607,.16,.67,.075);
-                }
-                p.popPose();
-            }
-            if(crown<.01)return;
-            for(int k=0;k<7;k++){
-                p.pushPose();
-                p.mulPose(Axis.YP.rotationDegrees(k*137.5f));
-                p.translate(0,1.93+k*.241,0);
-                p.scale(crown,crown,crown);
-                p.mulPose(Axis.XP.rotation(.76f));
-                cube(Blocks.OAK_LOG,0,1,0,.42,2.1,.42);
-                p.translate(0,1.75,0);
-                p.mulPose(Axis.XP.rotation(-.76f));
-                cube(Blocks.OAK_LOG,0,.24,.39,.27,.245,1.16);
-                p.mulPose(Axis.ZP.rotation(.04f*Mth.sin(t*.12f+k)));
-                cube(Blocks.AZALEA_LEAVES,0,.52,.52,1.86,.87,1.65);
-                cube(Blocks.FLOWERING_AZALEA_LEAVES,.18,.97,.43,1.38,.63,1.31);
-                cube(Blocks.AZALEA_LEAVES,-.62,.29,.79,.98,.69,1.01);
-                cube(Blocks.MOSS_BLOCK,.53,-.08,1.012,.08,.62,.08);
-                cube(Blocks.SHROOMLIGHT,.53,-.445,1.012,.268,.298,.268);
-                cube(Blocks.OCHRE_FROGLIGHT,.53,-.64,1.012,.13,.115,.13);
-                p.popPose();
-            }
-            p.pushPose();
-            p.translate(0,4.52,0);p.scale(crown,crown,crown);
-            cube(Blocks.AZALEA_LEAVES,0,.32,0,2.71,1.08,2.49);
-            cube(Blocks.FLOWERING_AZALEA_LEAVES,0,1.07,0,1.86,.91,1.94);
-            cube(Blocks.AZALEA_LEAVES,-.24,1.6,.15,1.07,.51,1.31);
-            p.popPose();
         }
     }
 }

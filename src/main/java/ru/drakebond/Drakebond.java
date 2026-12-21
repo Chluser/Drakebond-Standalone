@@ -41,6 +41,7 @@ public final class Drakebond {
         GateStaff.register(context.getModEventBus());
         CargoMenu.register(context.getModEventBus());
         GroveEntity.register(context.getModEventBus());
+        GroveBlocks.register(context.getModEventBus());
         ElementSounds.register(context.getModEventBus());
         Net.init();
         MinecraftForge.EVENT_BUS.register(new Gates());

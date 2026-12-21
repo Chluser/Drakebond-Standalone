@@ -12,7 +12,7 @@ import static ru.drakebond.Art.*;
 import static ru.drakebond.Net.CH;
 
 final class Sigils {
-    static final int BUY=1,EQUIP=2,CAST=3,OPEN_CARGO=4;
+    static final int BUY=1,EQUIP=2,CAST=3,OPEN_CARGO=4,RESET=5;
     static final String[] CD=Arrays.copyOf(new String[]{"BlastUntil","ArcaneUntil","RoarUntil","FlameUntil","FrostUntil","GraceUntil"},COUNT);
     static { for(int i=N;i<COUNT;i++)CD[i]=KEYS[i]+"Until"; }
     static final int RITUAL=100;
@@ -140,11 +140,26 @@ final class Sigils {
     }
     private static final Map<ServerPlayer,Long> cooldown=new WeakHashMap<>();
     static void act(ServerPlayer p,Action msg){
-        if(!p.isAlive()||p.isSpectator()||p.isRemoved()||msg.op<1||msg.op>OPEN_CARGO || p.containerMenu!=p.inventoryMenu)return;
+        if(!p.isAlive()||p.isSpectator()||p.isRemoved()||msg.op<1||msg.op>RESET || p.containerMenu!=p.inventoryMenu)return;
         long now=p.serverLevel().getGameTime();
         if(Objects.equals(cooldown.put(p,now),now))return;
         if(!(p.serverLevel().getEntity(msg.id) instanceof EndDrake d)||!Drakebond.pet(d)||!d.isTamedFor(p)
           ||(p.getVehicle()!=d&&p.distanceToSqr(d)>144))return;
+        if(msg.op==RESET){
+            if(!p.isCreative()||p.gameMode.getGameModeForPlayer()!=net.minecraft.world.level.GameType.CREATIVE)return;
+            var a=get(d);
+            int count=clearEquipped(a,School.of(d));
+            if(count>0){
+                SpellEngine.resetBreath(d);
+                Drakebond.data(d).remove("RestAt");
+            }
+            String message=count>0?"drakebond.reset.done":"drakebond.reset.empty";
+            SpellEngine.say(p,message);
+            if(d.getControllingPassenger()==p)sendBar(d,p);
+            CH.send(PacketDistributor.PLAYER.with(()->p),Net.handle(p,new Net.Request(d.getUUID(),Net.SYNC,0,null)));
+            menu(p,d.getUUID(),message);
+            return;
+        }
         if(msg.op==OPEN_CARGO){
             CargoMenu.open(p,d);
             return;
@@ -157,6 +172,19 @@ final class Sigils {
         String report=modify(d,p,msg);
         menu(p,msg.id,report);
         if(d.getControllingPassenger()==p)sendBar(d,p);
+    }
+    // The client cannot request arbitrary spell IDs, a ritual reset or a new rank.
+    static int clearEquipped(CompoundTag a,School school){
+        int count=0;
+        int[] ranks=ranks(a);
+        for(int s=0;s<2;s++){
+            int page=slot(a,s);
+            if(page<0||ranks[page]<1)continue;
+            a.remove(CD[school.spell(page)]);
+            count++;
+        }
+        if(count>0)a.remove("GlobalUntil");
+        return count;
     }
     static String modify(EndDrake d,ServerPlayer p,Action msg){
         CompoundTag a=get(d);int i=msg.index,rev=a.getInt("Revision");
@@ -181,6 +209,7 @@ final class Sigils {
         r[i]++;
         a.putIntArray("Levels",r);a.putInt("Revision",rev+1);a.putLong("RitualUntil",t+RITUAL);
         fx(d,spell,r[i],0,d.position(),Vec3.ZERO);
+        if(!d.isSilent())ElementSounds.play(d.level(),"ritual",d.position(),.89f,1);
         return "drakebond.status.learned";
     }
 }

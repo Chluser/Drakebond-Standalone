@@ -39,6 +39,7 @@ final class ElementRules {
     }
     static int windup(int spell){
         return switch(spell){
+            case FIRE,FROST,JET -> BreathPose.WINDUP;
             case FANG,TRAIL -> 5;
             case METEOR,TREE,PHOENIX,ZERO,GUARDS -> 14;
             case LANCE,WAVE,PRISON,DEPTHS -> 9;

@@ -94,3 +94,11 @@ tasks.register('checkSchools', JavaExec) {
     mainClass = 'ru.drakebond.SchoolCheck'
 }
 tasks.named('check') { dependsOn 'checkSchools' }
+
+tasks.register('checkGroveSave', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.GroveSaveCheck'
+}
+tasks.named('check') { dependsOn 'checkGroveSave' }

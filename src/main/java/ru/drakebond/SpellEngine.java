@@ -27,6 +27,10 @@ final class SpellEngine {
     private final Map<ServerLevel,List<Cast>> active=new IdentityHashMap<>();
     static SpellEngine instance;
     SpellEngine(){instance=this;}
+    static void resetBreath(EndDrake d){
+        var casts=instance.active.get(d.level());
+        if(casts!=null && casts.removeIf(c->c.d==d && c.breath!=null))d.breathe(0,Vec3.ZERO,0);
+    }
     @SubscribeEvent public void start(ServerStartingEvent e){Art.load();active.clear();}
     @SubscribeEvent public void stop(ServerStoppedEvent e){active.clear();}
     @SubscribeEvent public void unload(LevelEvent.Unload e){if(e.getLevel() instanceof ServerLevel l)active.remove(l);}
@@ -107,6 +111,10 @@ final class SpellEngine {
         if(i>=N && !breath)return true;
         Vec3 origin=d.getEyePosition();
         if(i==GRACE&&School.of(d)==School.GROVE)Elements.bless(d,rank);
+        else if(!breath){
+            ElementSounds.cast(d,i,origin);
+            fx(d,i,rank,Elements.CAST,d.position(),dir);
+        }
         if(!breath)fx(d,i,rank,1,origin,dir);
         if(i==ROAR||i==GRACE){pulse(d,i,rank);return true;}
         var list=instance.active.computeIfAbsent(l,key->new ArrayList<>());
@@ -118,6 +126,7 @@ final class SpellEngine {
     }
     static void pulse(EndDrake d,int i,int rank){
         int radius=range(i,rank),m=multiplier(rank);
+        if(i==GRACE)Elements.repelEnemies(d,d.getBoundingBox().getCenter(),radius);
         for(var x:d.level().getEntitiesOfClass(LivingEntity.class,d.getBoundingBox().inflate(radius))){
             if(d.distanceToSqr(x)>radius*radius)continue;
             if(i==GRACE){
@@ -125,6 +134,7 @@ final class SpellEngine {
                     if(Elements.friend(d,x))effect(x,MobEffects.REGENERATION,8*m,m,d);
                 }else if(allies(d,x))effect(x,MobEffects.REGENERATION,10*m,2*m,d);
             }else if(allowed(d,x)){
+                Elements.hit(d,x,d.position(),IMPACT);
                 effect(x,MobEffects.MOVEMENT_SLOWDOWN,20*m,4*m,d);
                 effect(x,MobEffects.WEAKNESS,20*m,m,d);
             }
@@ -165,6 +175,7 @@ final class SpellEngine {
             if(amount>0)EndCombat.hurt(part,b.source,amount);
         }
         fx(b.dragon,BLAST,b.rank,3,b.pos,Vec3.ZERO);
+        fx(b.dragon,BLAST,b.rank,Elements.BURST,b.pos,new Vec3(radius,0,0));
     }
 
     private static final class Cast {
@@ -222,6 +233,8 @@ final class SpellEngine {
                     }
                 }
                 fx(d,i,r,3,end,Vec3.ZERO);
+                fx(d,i,r,Elements.BURST,end,new Vec3(2.4,0,0));
+                if(!d.isSilent())ElementSounds.play(l,"arcane_hit",end,.84f,1);
                 return false;
             }
             return travelled<range(i,r);

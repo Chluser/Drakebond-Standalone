@@ -42,11 +42,15 @@ public final class ElementVisuals {
     }
     static void accept(ClientLevel w,Sigils.Flash packet){
         int kind=packet.type(), id=packet.spell();
+        if(kind==CAST)active.removeIf(f->f.id==id && f.p.dragon()==packet.dragon()
+                && (f.kind==FIELD||f.kind==TRAIL_NODE||f.kind==FALL||f.kind==CAST));
         if(kind==BREAK || kind==THAW || kind==BIND)active.removeIf(f->
                 kind==BREAK ? f.id==id && f.kind==FIELD && f.p.dragon()==packet.dragon()
                         : f.kind==BIND && (int)f.p.vec().x==(int)packet.vec().x
                           && (kind==THAW || f.id==id || (id==PRISON && f.id==FROST) || id==CLEANSE));
-        if(active.size()>=192)active.remove(0);
+        if(kind==FIELD && (id==DOME||id==MANTLE))
+            active.removeIf(f->f.kind==FIELD && f.id==id && f.p.dragon()==packet.dragon());
+        if(active.size()>=128)active.remove(0);
         active.add(new Effect(w,packet));
     }
     static void tick(ClientLevel w){
@@ -73,8 +77,9 @@ public final class ElementVisuals {
                 case CAST -> ElementRules.windup(id)+10;
                 case FALL -> (int)p.vec().z;
                 case LINE -> id==WAVE?5:4;
-                case HIT -> 7;
+                case HIT -> 10;
                 case SIPHON -> 10;
+                case SPROUT -> 74;
                 default -> 16;
             };
             boolean mobile=kind==CAST||kind==SIPHON||kind==FIELD&&(id==MANTLE||id==THORNS||id==DOME||id==SHELL);
@@ -101,6 +106,17 @@ public final class ElementVisuals {
             int t=age++;
             Entity camera=Minecraft.getInstance().getCameraEntity();
             if(camera==null||camera.position().distanceToSqr(at)>64*64)return true;
+            if(kind==SPROUT){
+                for(int j=0;j<3;j++){
+                    double angle=t*.17+j*TAU/3,radius=1.2+Math.min(3,Math.max(0,(t-26)*.085));
+                    Vec3 pt=at.add(radial(angle,radius)).add(0,Math.min(8.7,.124*t),0);
+                    mote(j==0?ParticleTypes.HAPPY_VILLAGER:dust,pt,new Vec3(0,.044,0));
+                }
+                return true;
+            }
+            if(kind==BIND&&id==PRISON&&life-t==3) {
+                for(int j=0;j<18;j++)mote(ParticleTypes.SNOWFLAKE,at.add(disk(.5,rand()*2.2)),disk(.19,.16));
+            }
             if(kind==BURST||kind==HIT||kind==BREAK||kind==THAW){
                 if(t==0)for(int j=0;j<(kind==HIT?10:34);j++){
                     Vec3 velocity=disk(kind==HIT?.15:.37,rand()*.32);
@@ -184,7 +200,30 @@ public final class ElementVisuals {
         Vec3 c=f.origin(pt),data=f.p.vec();
         int a=(int)(220*Math.min(1,Math.min(t+1,(f.life-t)*.65)));
         double r=data.x;
+        if(m.eye().distanceToSqr(c)<42*42 && Minecraft.getInstance().options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL){
+            switch(f.kind) {
+                case CAST -> SpellMotion.windup(m,f.id,c,data,t,a);
+                case FIELD -> SpellMotion.eddies(m,f.id,c,r,t,a);
+                case BURST, BREAK, THAW, HIT -> {
+                    if(f.kind!=HIT||f.id!=DOME){
+                        double size=f.kind==HIT?1.26:f.kind==BURST?Math.max(1.7,r):3.1;
+                        Vec3 base=(f.id==ZERO||f.id==SHELL)?c.add(0,-1.23,0):f.kind==THAW?c.add(0,-.8,0):c;
+                        SpellMotion.burst(m,f.id,base,size,x,a);
+                    }
+                }
+                case BIND -> SpellMotion.bind(m,f.id,c,f.anchor==null?1.8:f.anchor.getBbHeight(),Math.max(.56,data.z*.72+.2),t,x,a);
+            }
+        }
         switch(f.kind){
+            case SPROUT -> {
+                for(int j=0;j<3;j++){
+                    double angle=t*.17+j*TAU/3,height=Math.min(8.7,.124*t);
+                    double radius=1.2+Math.min(3,Math.max(0,(t-26)*.085));
+                    Vec3 head=c.add(radial(angle,radius)).add(0,height,0);
+                    m.crystal(head,head.add(0,.43,0),.126,0xffffda68,a);
+                    m.arc(c.add(0,height,0),radius,.052,j==0?0xffffdc6d:0xff9fe45c,a/2,angle,-1.95,-.22,-1.7);
+                }
+            }
             case CAST -> {
                 float release=DragonStrike.ease(t/ElementRules.windup(f.id));
                 for(int k=0;k<3;k++){
@@ -226,6 +265,9 @@ public final class ElementVisuals {
                     Vec3 tip=c.add(data.scale(.3+pt));
                     m.glow(c,tip,.24,0xff81eaff,a);
                     m.crystal(c.subtract(data.scale(.23)),tip,.27,0xff75bfff,a);
+                    Vec3 side=data.normalize().cross(UP).normalize().scale(.19);
+                    for(int sign:new int[]{-1,1})
+                        m.glow(c.add(side.scale(sign)),tip,.045,0xffc7feff,a);
                 }else m.glow(c,c.add(data),.38,color,a);
             }
             case TRAIL_NODE -> {
@@ -253,7 +295,7 @@ public final class ElementVisuals {
                 }
             }
             case HIT,BURST,BREAK,THAW -> {
-                double burst=f.kind==HIT?1.15:f.id==ZERO||f.id==PHOENIX||f.id==CLEANSE?Art.range(f.id,f.rank):
+                double burst=f.kind==HIT?1.15:f.kind==THAW?2:f.id==ZERO||f.id==PHOENIX||f.id==CLEANSE?Art.range(f.id,f.rank):
                         Math.max(1.35,Math.min(7,data.x));
                 m.ring(c,burst*(1-(1-x)*(1-x)),.13*(1-x),color,a);
                 int count=f.kind==HIT?7:16;
@@ -348,10 +390,12 @@ public final class ElementVisuals {
                 }
             }
             case PRISON -> {
+                grow*=Math.min(1,(f.life-t)*.18);
                 for(int k=0;k<7;k++){
                     double angle=k*TAU/7;
                     Vec3 foot=c.add(radial(angle,r*.72));
-                    Vec3 point=c.add(radial(angle,r*.92)).add(0,grow*(height+.17+.51*(k%3)),0);
+                    double phase=DragonStrike.ease((Math.max(0,t-(k%4)))/6f);
+                    Vec3 point=c.add(radial(angle,r*.92)).add(0,grow*phase*(height+.17+.51*(k%3)),0);
                     m.crystal(foot,point,r*.52,0xff478ff4,a/3);
                     m.line(foot,point,.055,0xffb3f4ff,a*2/3);
                 }
