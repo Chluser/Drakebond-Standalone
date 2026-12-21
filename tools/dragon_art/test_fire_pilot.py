@@ -30,26 +30,33 @@ def run():
     shared=ROOT/'src/main/java/ru/drakebond/legacy/client/DragonModel.java'
     assert 'createSharedBodyLayer()' in shared.read_text() and 'fireDetails' not in shared.read_text()
     assert not list((ASSETS/'models/entity/dragon/breed/properties').glob('*.json'))
-    b=boxes('fire'); bounds=set(); old=set()
+    b=boxes('fire'); bounds=set(); old=set(); detail={}
     for box in b.values():
         uvs=set()
         for u,v,r,d in box.faces().values():
             uvs|={(x,y) for x in range(u,r) for y in range(v,d)}
         if box.name.startswith('fire_'):
             assert not uvs&bounds,box.name
+            for px in uvs:detail[px]=box.name[5:]
             bounds|=uvs
         else:old|=uvs
     assert not old&bounds
     for px in bounds: assert min(px)>=0 and max(px)<256
-    rgba=Image.open(SKINS/'fire/body.png');glow=Image.open(SKINS/'fire/glow.png');saddle=Image.open(SKINS/'fire/saddle.png')
+    expected={'ghost':{'shaft':210,'blade':210,'point':210,'brow':173,'tip':165},
+              'end':{'blade':151,'point':151}}
     unused={mat for mat in UV}-{p.mat for p in [*head(),*toes(False),*toes(True)]}
     assert not unused,unused
     swatches=[]
     for breed in BREEDS:
         imgs=[Image.open(SKINS/breed/(k+'.png')) for k in ('body','glow','saddle')]
+        found={}
         for px in bounds:
             assert imgs[0].getpixel(px)[3]==255 and imgs[2].getpixel(px)[3]==0
-            assert imgs[1].getpixel(px)[3] in ((0,95) if breed in ('end','ghost','ice','nether') else (0,))
+            alpha=imgs[1].getpixel(px)[3]
+            if alpha:
+                assert alpha==expected[breed][detail[px]],(breed,px)
+                found[detail[px]]=alpha
+        assert found==expected.get(breed,{})
         swatches.append(hashlib.sha256(bytes(c for px in sorted(bounds) for c in imgs[0].getpixel(px))).hexdigest())
     assert len(set(swatches))==8
     joints=0; separations=0

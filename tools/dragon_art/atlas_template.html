@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drakebond · Атлас драконов</title>
+<style>
+*{box-sizing:border-box}html{background:#090f19;--accent:#ffa64e;--edge:#28394e;--soft:#a4b7ca;color-scheme:dark;font:15px/1.48 system-ui,sans-serif}
+body{margin:0 auto;width:min(1440px,100%);color:#eaf1f6;padding:22px clamp(14px,3vw,44px) 25px}header,.row,.tools,.group,.badge,.legend,.step,footer{display:flex;align-items:center}header,footer,.row{justify-content:space-between;gap:12px}
+header{margin-bottom:20px;border-bottom:1px solid var(--edge);padding-bottom:18px}.badge{gap:12px;font-size:15px;font-weight:800;letter-spacing:4px;color:#ffe1a3}.badge svg{width:34px;height:36px}.tag{color:var(--soft);font-size:13px;border:1px solid var(--edge);padding:5px 10px;border-radius:4px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.1vw,34px);line-height:1.22;font-weight:720;letter-spacing:-.7px}h2{font-size:12px;color:#8da3bc;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}button{font:inherit;background:#152034;color:inherit;border:1px solid #30445d;cursor:pointer;border-radius:4px;padding:8px 14px;min-height:36px;transition:background .12s,border-color .12s}button:disabled{opacity:.42;cursor:default}button:hover:enabled,button:focus-visible{border-color:var(--accent);outline:none;background:#23334a}button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#111b29)}
+main{display:grid;grid-template-columns:clamp(188px,18vw,246px) 1fr;gap:clamp(16px,2.1vw,30px);align-items:stretch}aside{min-width:0}#list{display:grid;gap:6px;grid-template-rows:repeat(9,minmax(45px,1fr));height:calc(100% - 29px)}.pick{--accent:var(--tone);display:flex;align-items:center;gap:10px;padding:4px 8px;text-align:left;font-weight:570;font-size:14px;line-height:1.2;color:#cddae8;border-color:#26394d;background:#101b2a}
+.pick img{width:54px;height:37px;object-fit:contain;image-rendering:pixelated}.pick[aria-pressed=true]{box-shadow:inset 3px 0 var(--tone)}.pick:last-child{border-top-color:#bd9045}
+article{min-width:0}#about{margin:7px 0 15px;color:#c4d2e0;line-height:1.5;min-height:24px}.step{gap:7px}.step button{color:var(--accent);width:38px;height:36px;padding:0;line-height:1;font-size:19px}#index{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;margin-right:5px;white-space:nowrap}#stage{position:relative;overflow:hidden;border:1px solid #35495b;border-radius:7px;isolation:isolate;background:radial-gradient(ellipse at 50% 46%,#50647c,#293a4f 52%,#112031 98%)}#stage:before{content:'';position:absolute;inset:0;background:linear-gradient(to right,#89a4c20e 1px,transparent 1px),linear-gradient(to bottom,#8da8c110 1px,transparent 1px);background-size:35px 35px;pointer-events:none}
+#stage.night{background:radial-gradient(ellipse at center,#1d273c,#050a12)}canvas,#still{touch-action:none;width:100%;height:clamp(384px,58vh,766px);display:block;cursor:grab}canvas:active{cursor:grabbing}#still{object-fit:contain;cursor:default}[hidden]{display:none!important}.zoom{position:absolute;right:13px;bottom:13px;display:flex;gap:5px}.zoom button{font-size:20px;line-height:1;background:#0d1728cc;padding:0;min-width:35px;min-height:34px}.legend{pointer-events:none;position:absolute;bottom:17px;left:16px;gap:9px;color:#d4dfef;font-size:12px}.legend i{width:9px;height:9px;border:2px solid var(--accent);transform:rotate(45deg)}.tools,.group{gap:6px;flex-wrap:wrap}.tools{margin:12px 0 5px;justify-content:space-between}#light,#seat{display:flex;align-items:center;gap:9px}#light:before,#seat:before{display:block;content:'';width:8px;height:8px;border:1px solid #94acc5;transform:rotate(45deg)}#light[aria-pressed=true]:before,#seat[aria-pressed=true]:before{background:var(--accent);border-color:var(--accent)}
+footer{color:#8fa4bf;font-size:12px;margin:17px 0 0;padding-top:13px;border-top:1px solid var(--edge)}#mode{color:var(--accent);white-space:nowrap;font-size:12px}
+@media(max-width:950px){.tools button{font-size:13px;padding:7px 10px}.pick{font-size:13px;gap:7px}.pick img{width:45px}}
+@media(max-width:760px){body{padding:10px}header{margin-bottom:12px;padding-bottom:10px}.tag{font-size:11px}.badge{font-size:12px;letter-spacing:2px;gap:6px}.badge svg{width:26px}main{display:flex;flex-direction:column-reverse}h2{display:none}#list{height:auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:5px}.pick{flex-direction:column;gap:4px;justify-content:center;text-align:center;padding:5px 1px}.pick img{width:55px;height:33px}.tools{justify-content:center;gap:8px}#about{font-size:13px;min-height:40px;margin-bottom:8px}.legend{display:none}canvas,#still{height:clamp(260px,43vh,500px)}footer{font-size:11px;flex-wrap:wrap}.step button{width:30px}.step{gap:3px}#index{font-size:11px}h1{font-size:21px}}
+</style></head>
+<body>
+<header><div class="badge"><svg viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true"><path fill="#845934" d="M1 4h6v5H4v4H2zm30 0h-6v5h3v4h2zM4 3h7V1h10v2h7v17h-3v5h-3v3h-3v3h-2v2h-2v-2h-2v-3h-3v-3H7v-5H4z"/><path fill="#f3c27b" d="M6 5h6V3h8v2h6v14h-3v5h-4v3h-2v2h-2v-2h-2v-3H9v-5H6z"/><path fill="#112034" d="M8 7h6V5h4v2h6v11h-3v4h-3v3h-4v-3h-3v-4H8z"/><path fill="#fff2b0" d="M15 8h2v4h2v2h2v2h-2v2h-2v3h-2v-3h-2v-2h-2v-2h2v-2h2z"/></svg>DRAKEBOND</div><div class="tag">Атлас драконов · 1.20.1</div></header>
+<main><aside><h2>Выбор дракона</h2><nav id="list" aria-label="Драконы"></nav></aside>
+<article>
+<div class="row"><h1 id="title" aria-live="polite"></h1><div class="step"><span id="index"></span><button id="prev" aria-label="Предыдущий дракон">←</button><button id="next" aria-label="Следующий дракон">→</button></div></div>
+<p id="about"></p>
+<div id="stage"><canvas id="canvas" aria-label="Интерактивная модель дракона"></canvas><img id="still" hidden alt="Общий вид"><div class="legend"><i></i>Тяните мышью для поворота · Колесо для масштаба</div><div class="zoom"><button id="minus" aria-label="Отдалить">−</button><button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс">↺</button><button id="plus" aria-label="Приблизить">+</button></div></div>
+<div class="tools"><div class="group" id="poses"><button>В полёте</button><button>На земле</button><button>Голова</button><button>Крыло</button></div><div class="group"><button id="light">Сумерки</button><button id="seat">Седло</button></div></div>
+</article></main>
+<footer><span>Модели и текстуры из тестовой версии Drakebond. Освещение и позы в игре могут отличаться.</span><span id="mode">3D · WebGL</span></footer>
+<script id="data" type="application/json">ASSETS_HERE</script>
+<script>
+const data=JSON.parse(document.getElementById("data").textContent), $=id=>document.getElementById(id);
+const canvas=$('canvas'), gl=canvas.getContext("webgl2",{alpha:true,antialias:true,preserveDrawingBuffer:true});
+const entries=data.entries, menu=$('list'), poses=$('poses').children;
+let current=0,mode=0,dusk=false,tack=false,az=-1,el=.9,zoom=1,scene,drag=null,cycle=0;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const normalized=v=>{let m=Math.hypot(...v);return v.map(x=>x/m)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function initViewer(){
+ const program=gl.createProgram();
+ function attach(type,source){
+  const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ }
+ attach(gl.VERTEX_SHADER,`#version 300 es
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec2 uv;
+ layout(location=2) in vec3 normal;
+ layout(location=3) in float groupID;
+ uniform mat3 basis;
+ uniform vec4 view;
+ centroid out vec2 tex;
+ flat out vec3 norm;
+ flat out int part;
+ void main(){
+   vec3 q=basis*position;
+   gl_Position=vec4((q.xy-view.xy)*view.zw,-q.z/512.,1.);
+   tex=uv/256.; norm=normal;part=int(groupID+.1);
+ }`);
+ attach(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ centroid in vec2 tex;
+ flat in vec3 norm;
+ flat in int part;
+ uniform bool saddled;
+ uniform int isolate;
+ uniform float daylight;
+ uniform mat3 basis;
+ uniform sampler2D hideMap;
+ uniform sampler2D glowMap;
+ uniform sampler2D seatMap;
+ uniform int pass;
+ out vec4 pixel;
+ void main(){
+   if((basis*norm).z<=0.0 || (saddled&&part==3) || (isolate>0&&part!=isolate))discard;
+   vec4 hide=texture(hideMap,tex), glow=texture(glowMap,tex);
+   if(saddled){ vec4 saddle=texture(seatMap,tex);if(saddle.a>.1){hide=saddle;glow=vec4(0.);} }
+   bool clearSurface=hide.a<.1 && glow.a<.96;
+   if(clearSurface && glow.a<.05)discard;
+   if(clearSurface!=(pass==1))discard;
+   float light=.615+.345*max(dot(norm,normalize(vec3(.21,-.97,-.44))),0.)+.135*max(dot(norm,normalize(vec3(-1.,-.24,.38))),0.);
+   vec3 base=hide.rgb*light*daylight;
+   if(clearSurface)pixel=glow;
+   else pixel=vec4(mix(base,glow.rgb,glow.a),1.);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ let loc=n=>gl.getUniformLocation(program,n);
+ let textures=['hideMap','glowMap','seatMap'].map((n,i)=>{
+   let texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.uniform1i(loc(n),i);
+   for(const a of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST);
+   for(const a of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE);
+   return texture;
+ });
+ let models=data.frames.map(code=>{
+   const values=new Float32Array(Uint8Array.from(atob(code),c=>c.charCodeAt(0)).buffer);
+   const vbo=gl.createBuffer(),vao=gl.createVertexArray();
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
+   for(let [i,n,offset] of [[0,3,0],[1,2,3],[2,3,5],[3,1,8]]){
+    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,36,offset*4);
+   }
+   return {vao,values};
+ });
+ function upload(bitmaps){
+   bitmaps.forEach((img,i)=>{
+     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+   });
+ }
+ function render(){
+    let ratio=Math.min(2,window.devicePixelRatio||1),width=Math.round(canvas.clientWidth*ratio),height=Math.round(canvas.clientHeight*ratio);
+    if(!width||!height)return;
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    gl.viewport(0,0,width,height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    let {vao,values}=models[mode==0||mode==3?0:1];
+    let face=[Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)],right=normalized(cross(face,[0,-1,0])),up=cross(right,face);
+    const isolate=mode==2?1:mode==3?2:0;
+    let x0=1e6,y0=1e6,x1=-1e6,y1=-1e6;
+    for(let i=0;i<values.length;i+=9){
+       if(isolate&&values[i+8]!==isolate)continue;
+       const a=values.subarray(i,i+3);
+       let x=dot(a,right),y=dot(a,up);
+       x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);
+    }
+    const fit=Math.min(width/(x1-x0),height/(y1-y0))*.89*zoom;
+    gl.uniformMatrix3fv(loc('basis'),false,[right[0],up[0],face[0],right[1],up[1],face[1],right[2],up[2],face[2]]);
+    gl.uniform4f(loc('view'),(x0+x1)/2,(y0+y1)/2,fit*2/width,fit*2/height);
+    gl.uniform1i(loc('saddled'),tack&&current!==8);gl.uniform1i(loc('isolate'),isolate);gl.uniform1f(loc('daylight'),dusk?.21:1);
+    gl.bindVertexArray(vao);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+    gl.uniform1i(loc('pass'),0);gl.drawArrays(gl.TRIANGLES,0,values.length/9);
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(loc('pass'),1);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,values.length/9);gl.depthMask(true);
+    document.body.dataset.painted=entries[current].key+'-'+mode;
+ }
+ return {upload,render};
+}
+
+function fallback(){
+ scene=null;canvas.hidden=true;$('still').hidden=false;
+ document.querySelectorAll('.zoom,.legend').forEach(x=>x.hidden=true);
+ $('mode').textContent='Рендеры модели';
+ $('seat').disabled=true;$('light').disabled=true;
+}
+if(gl)try{scene=initViewer()}catch(error){console.warn(error);fallback()}
+else fallback();
+function refresh(){
+  Array.from(poses).forEach((el,i)=>el.setAttribute('aria-pressed',mode===i));
+  $('light').setAttribute('aria-pressed',dusk);
+  $('seat').disabled=!scene||current===8||mode>1;
+  $('seat').setAttribute('aria-pressed',tack&&current!==8&&mode<=1);
+  $('stage').classList.toggle('night',dusk);
+  if(scene)scene.render();
+  else $('still').src=entries[current].views[mode];
+}
+function resetCamera(){
+ [az,el]=[[.22,1.21],[-1.11,.28],[-1.05,.23],[.59,1.28]][mode];
+ zoom=1;refresh();
+}
+function pick(index){
+    current=(index+entries.length)%entries.length;
+    const entry=entries[current],run=++cycle;
+    document.documentElement.style.setProperty('--accent',entry.tone);
+    $('title').textContent=entry.title;
+    $('about').textContent=entry.note;
+    $('index').textContent='0'+(current+1)+' / 09';
+    Array.from(menu.children).forEach((b,i)=>b.setAttribute('aria-pressed',current===i));
+    if(!scene){refresh();return;}
+    Promise.all(entry.maps.map(src=>new Promise((res,err)=>{
+        let img=new Image();img.onload=()=>res(img);img.onerror=err;img.src=src;
+    }))).then(imgs=>{
+        if(cycle!==run)return;
+        scene.upload(imgs);refresh();
+    }).catch(()=>{fallback();refresh()});
+}
+entries.forEach((v,i)=>{
+    const b=document.createElement('button');b.className='pick';b.style.setProperty('--tone',v.tone);
+    const pic=document.createElement('img');pic.alt='';pic.src=v.views[2];
+    b.append(pic,document.createTextNode(v.short));b.onclick=()=>pick(i);menu.append(b);
+});
+Array.from(poses).forEach((p,i)=>p.onclick=()=>{mode=i;resetCamera()});
+$('prev').onclick=()=>pick(current-1);$('next').onclick=()=>pick(current+1);
+$('light').onclick=()=>{dusk=!dusk;refresh()};$('seat').onclick=()=>{tack=!tack;refresh()};
+function scale(q){zoom=Math.max(.56,Math.min(3.2,zoom*q));refresh()}
+$('reset').onclick=resetCamera;$('plus').onclick=()=>scale(1.17);$('minus').onclick=()=>scale(1/1.17);
+canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0011))};
+canvas.ondblclick=resetCamera;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,az,el]};
+canvas.onpointermove=e=>{if(!drag)return;az=drag[2]+(e.clientX-drag[0])*.009;el=Math.max(-1.54,Math.min(1.54,drag[3]+(e.clientY-drag[1])*.007));refresh()};
+canvas.onlostpointercapture=()=>drag=null;
+document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pick(current+(e.key==='ArrowRight'?1:-1))}
+    if(e.key==='0')resetCamera();
+});
+window.addEventListener('resize',refresh);
+if(location.hash){let preset=entries.findIndex(v=>v.key===location.hash.slice(1));if(preset>=0)current=preset}
+resetCamera();pick(current);
+</script>
+</body></html>

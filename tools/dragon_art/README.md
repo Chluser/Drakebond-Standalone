@@ -1,7 +1,7 @@
 # Current shared-model edition
-For the currently shipped mesh and atlas generator use [SHARED-MODEL.md](SHARED-MODEL.md), not the historical Fire-only guide below.
+See [SHARED-MODEL.md](SHARED-MODEL.md) for the four-panel UV layout, per-breed death masks, reconstruction commands and offline viewer. The following notes describe historical releases. The old source ZIP comparison and its command line belong to those releases.
 
-# Current update: Fire geometry
+# Historical update · Fire geometry
 The approved Fire pilot is documented in [FIRE-PILOT.md](FIRE-PILOT.md). For the current compare command, pass the previous Original-Breed-Atlases-source.zip to verify_art.py --base-zip, not the older Ghost-only ZIP. The prior edition design notes below are preserved for provenance.
 
 # Original dragon art, December 2026

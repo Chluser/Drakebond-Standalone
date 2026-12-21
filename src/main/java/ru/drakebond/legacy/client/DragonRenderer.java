@@ -172,7 +172,8 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
             if (dragon.deathTime > 0)
             {
                 var delta = dragon.deathTime / (float) dragon.getMaxDeathTime();
-                model.renderToBuffer(ps, buffer.getBuffer(CustomRenderTypes.DISSOLVE), light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, delta);
+                var mask = CustomRenderTypes.DISSOLVE.apply(getTextureLocation(dragon));
+                model.renderToBuffer(ps, buffer.getBuffer(mask), light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, delta);
                 model.renderToBuffer(ps, buffer.getBuffer(RenderType.entityDecal(getTextureLocation(dragon))), light, OverlayTexture.pack(0, true), 1f, 1f, 1f, 1f);
             }
         }
@@ -180,7 +181,18 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
 
     private static class CustomRenderTypes extends RenderType
     {
-        private static final RenderType DISSOLVE = RenderType.dragonExplosionAlpha(DISSOLVE_TEXTURE);
+        // The burn-away pass must respect each breed's cutouts, including the
+        // membranes carried on the glow layer. External breeds keep the fallback.
+        private static final Function<ResourceLocation, RenderType> DISSOLVE = Util.memoize(body -> {
+            String path = body.getPath();
+            if (path.endsWith("/body.png")) {
+                var mask = ResourceLocation.fromNamespaceAndPath(body.getNamespace(),
+                        path.substring(0, path.length() - "body.png".length()) + "dissolve.png");
+                if (Minecraft.getInstance().getResourceManager().getResource(mask).isPresent())
+                    return RenderType.dragonExplosionAlpha(mask);
+            }
+            return RenderType.dragonExplosionAlpha(DISSOLVE_TEXTURE);
+        });
         private static final RenderType GHOST_WING_DEPTH = create("drakebond_ghost_wing_depth", DefaultVertexFormat.NEW_ENTITY,
                 VertexFormat.Mode.QUADS, 256, false, false, CompositeState.builder()
                         .setShaderState(RENDERTYPE_ENTITY_CUTOUT_SHADER)

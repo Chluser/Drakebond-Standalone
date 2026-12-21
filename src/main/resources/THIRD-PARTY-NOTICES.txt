@@ -16,6 +16,13 @@ VSCO 2 Community Edition recordings by Versilian Studios and contributors (CC0 1
 https://versilian-studios.com/vsco-community/
 https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
 The choir, low percussion layer and Mother's awakening roar are synthesized. See tools/crown_music.
+
+Drakebond · Individual hides and wing patterns
+The current 36 textures in textures/entity/dragon are generated from the original material
+programs in tools/dragon_art. ImageGen was used for a wing concept study. The generator
+samples no reference or upstream image. Separate panel UVs retain the existing model
+dimensions and poses. The historical credit record and inherited licenses remain below.
+
 2026-12-19 Original Breed Atlas edition: the 24 dragon body, glow and saddle maps and the shared dissolve map below are historical entries, replaced by newly authored art. The new pixels were made from a clean geometry-derived UV map; no old pixel, alpha mask, reference raster or traced silhouette is sampled. The listed dragon egg art, existing Alpha 1 legacy assets and upstream geometry/code keep their prior attribution. This art update does not change the inherited model or its GPL terms. New assets and hashes: assets/drakebond/dragon-art-origins.json. Authoring source: tools/dragon_art.
 Historic upstream art: source paths and original SHA-256 values follow. Only entries outside textures/entity/dragon/ remain active in this edition.
 f2f741e8ed6bd8cd0b25906bdbd69e71a9d9fa524726a7760b71cbca86c56ee0  assets/dragonmounts/textures/block/aether_dragon_egg.png

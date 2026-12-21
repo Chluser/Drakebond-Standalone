@@ -57,7 +57,7 @@ def geom(pose='stand',phase=.38,original=False):
         add('arm_bone',arm,wing,mir,mir);add('arm_membrane',arm,wing,mir,mir);add('forearm_bone',fore,wing,mir,mir)
         for i,angle in enumerate(fings):
             child=fore@trans(47*side,0,0)@rot(.005*(i+1),-angle*side,0)
-            add('finger_bone',child,wing,mir,mir);add('last_membrane' if i==3 else 'finger_membrane',child,wing,mir,mir)
+            add('finger_bone',child,wing,mir,mir);add(PANELS[i],child,wing,mir,mir)
         for hind,key in ((False,'fore'),(True,'hind')):
             g=key+str(side)
             T,C,F,O=(b[key+'_'+k] for k in ('thigh','crus','foot','toe'))
@@ -100,7 +100,8 @@ def getfaces(pose,original):return faces(geom(pose,original=original))
 
 def image_view(size,view,pose='stand',group=None,padding=.85,original=False,isolated=False,light=(.15,-.94,-.55),breed='fire',saddled=False,night=False):
     W,H=size
-    tex=[np.asarray(Image.open(ASSETDIR/breed/(x+'.png')).convert('RGBA'),dtype=np.float32)/255 for x in ('body','glow','saddle')]
+    tex=[np.asarray(Image.open(ASSETDIR/breed/(x+'.png')).convert('RGBA'),dtype=np.float32)/255 for x in ('body','glow')]
+    tex.append(np.zeros_like(tex[0]) if breed=='crown_mother' else np.asarray(Image.open(ASSETDIR/breed/'saddle.png'),dtype=np.float32)/255)
     v=np.array(view,float);v/=np.linalg.norm(v);u=np.cross(v,(0,-1,0));u/=np.linalg.norm(u);up=np.cross(u,v)
     meshq=[]
     translucent=[]

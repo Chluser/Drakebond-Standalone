@@ -1,110 +1,136 @@
 #!/usr/bin/env python3
 """Round-trip, geometry support and manifest checks for the original atlas edition."""
-import argparse, io, re, tempfile, zipfile
-from collections import Counter
+import argparse, tempfile
+from itertools import combinations
 from hashlib import sha256
 from pathlib import Path
-from PIL import Image,ImageDraw
+from PIL import Image
 from uv_layout import *
 from paint_atlas import paint, dissolve
 SKINS=ASSETS/'textures/entity/dragon'
 MANIFEST=ASSETS/'dragon-art-origins.json'
-ROOTDIR=ROOT
-EXPECTED={f'{b}/{l}.png' for b in BREEDS for l in ('body','glow','saddle')}|{'dissolve.png'}
-BASESHA='240832d431b869327617ab4e2ba613fea515aa6a6f89f1758507c2a0b8cc341b'
+EXPECTED={f'{b}/{l}.png' for b in ALL_DRAGONS for l in ('body','glow','dissolve','saddle')
+          if (b,l)!=('crown_mother','saddle')}|{'dissolve.png'}
 def manifest():
     return {
-     'artwork':'Drakebond Original Breed Atlases on the shared approved model, 2026-12-19',
-     'attribution':'Original procedural texture design authored for this Drakebond work; no upstream PNG, stencil or mask used in generation.',
+     'artwork':'Drakebond / Wing patterns and nine individual hides',
+     'attribution':'Original pixel material code for Drakebond. Wing silhouette planning used a generated concept study. No upstream or concept art pixels sampled.',
      'artwork_license':'GPL-3.0-only (this source distribution); see LICENSE and historical third-party notices',
      'generator':'tools/dragon_art/paint_atlas.py',
      'model_java_sha256':prove_java(),
-     'base_source_zip_sha256':'621d839d18a25be53bcdcfb3ab6efe1441dec9abc55c3f52ec56e341481d5b7b',
+     'atlas_size':[SIZE,SIZE],
+     'finger_panels':list(PANELS),
      'textures':{k:sha256((SKINS/k).read_bytes()).hexdigest() for k in sorted(EXPECTED)}
     }
-def pixels(image):
-    if hasattr(image, 'get_flattened_data'):
-        return image.get_flattened_data()
-    return list(image.getdata())
-def alpha_mask(boxes,only_membrane=False):
-    im=Image.new('1',(SIZE,SIZE))
-    d=ImageDraw.Draw(im)
-    for box in boxes:
-        if only_membrane and box.material!='membrane':continue
-        for u,v,x,y in box.faces().values():
-            if x>u and y>v:d.rectangle((max(0,u),max(0,v),min(255,x-1),min(255,y-1)),fill=1)
-    return pixels(im)
+
+
+
+def layout_signature(img,pixels):
+    # Number each colour by first encounter. Pure palette swaps have exactly
+    # the same signature, independently of RGB and of light/dark ordering.
+    table={}
+    return bytes(table.setdefault(img.getpixel(t),len(table)) for t in sorted(pixels))
+
+
+def region(box,face=None):
+    return {(x,y) for key,(u,v,x2,y2) in box.faces().items() if face in (None,key)
+            for x in range(u,x2) for y in range(v,y2)}
+
+
+def occupied(im):
+    return {(x,y) for y in range(SIZE) for x in range(SIZE) if im.getpixel((x,y))[3]}
+
+
 def inspect():
-    for breed in BREEDS:
-        a={l:Image.open(SKINS/breed/(l+'.png')) for l in ('body','glow','saddle')}
-        bounds=alpha_mask(boxes(breed).values())
-        membrane=alpha_mask(boxes(breed).values(),True)
-        values={}
-        for layer,i in a.items():
-            assert i.format=='PNG' and i.size==(256,256) and i.mode=='RGBA'
-            px=pixels(i)
-            assert all(p[3]>0 or p[:3]==(0,0,0) for p in px)
-            assert all(p[3]==0 or bounds[k] for k,p in enumerate(px))
-            assert 0<sum(p[3]>0 for p in px)<65536
-            values[layer]=[p[3] for k,p in enumerate(px) if membrane[k] and p[3]]
+    active=active_boxes('fire')
+    shared={'back1':'back','back2':'back','tail_scale':'neck_scale','nostril_mirror':'nostril'}
+    atlas={}
+    membranes=set()
+    all_cells={(x,y) for x in range(SIZE) for y in range(SIZE)}
+    for b in active:
+        assert region(b)<=all_cells,b.name
+        if b.material=='membrane':membranes.update(region(b))
+        for t in region(b):
+            name=shared.get(b.name,b.name)
+            assert atlas.setdefault(t,name)==name,(t,b.name,atlas[t])
+    solids=set(atlas)-membranes
+    assert len(atlas)==44620
+    parts=boxes('fire')
+    styles={part:set() for part in ('head','body','tail','fore_thigh')}
+    outlines={}
+    for breed in ALL_DRAGONS:
+        folder=SKINS/breed
+        body,glow,mask=(Image.open(folder/(k+'.png')) for k in ('body','glow','dissolve'))
+        saddle=Image.open(folder/'saddle.png') if breed in BREEDS else None
+        for img in (body,glow,mask,saddle):
+            if img is None:continue
+            assert img.format=='PNG' and img.size==(SIZE,SIZE) and img.mode=='RGBA'
+            assert all(p[3]>0 or p[:3]==(0,0,0) for n,p in img.getcolors(SIZE*SIZE))
+            assert 0<len(occupied(img))<SIZE*SIZE
+        base=occupied(body)
+        lit=occupied(glow)
+        assert base|lit<=set(atlas)
+        assert solids<=base and {a for _,(*c,a) in body.getcolors(SIZE*SIZE)}=={0,255}
+        assert occupied(mask)==base|lit
+        assert len(mask.getcolors(SIZE*SIZE))>120
+        if saddle is not None:assert occupied(saddle)<=region(parts['body'])
+        skin=(base|lit)&membranes
+        assert 8700<len(skin)<15000,(breed,len(skin))
         if breed in ('ghost','ice'):
-            assert not values['body'] and 4500 < len(values['glow']) < 16000
-            assert min(values['glow'])>=246 if breed=='ghost' else (100<min(values['glow'])<max(values['glow'])<210)
-        else:
-            assert 4500<len(values['body'])<16000 and set(values['body'])=={255}
-        assert not values['saddle']
-        galpha=tuple(minmax(values['glow'])) if values['glow'] else None
-        print(f'{breed:8s} membrane body={len(values["body"]):5d} glow={len(values["glow"]):5d} alpha={galpha} bounds=pass')
-    o=Image.open(SKINS/'dissolve.png')
-    assert o.format=='PNG' and o.size==(SIZE,SIZE) and o.mode=='RGBA'
-    assert len(set(pixels(o.getchannel('A'))))>120
-    assert len(set(manifest()['textures'].values()))==25
-def minmax(x):return min(x),max(x)
-def proof(base):
-    """Compare shared mesh and texture set with the accepted Fire-only edition."""
-    assert sha256(base.read_bytes()).hexdigest()=='621d839d18a25be53bcdcfb3ab6efe1441dec9abc55c3f52ec56e341481d5b7b'
-    z=zipfile.ZipFile(base);assert z.testzip() is None
-    pref=z.namelist()[0].split('/')[0]+'/'; root='src/main/resources/assets/drakebond/'
-    keep=['src/main/java/ru/drakebond/legacy/client/DragonAnimator.java','src/main/java/ru/drakebond/legacy/client/FireDragonDetails.java',
-        'src/main/java/ru/drakebond/legacy/dragon/TameableDragon.java','LICENSE',
-        'src/main/resources/THIRD-PARTY-NOTICES.txt']
-    for n in z.namelist():
-        k=n.removeprefix(pref)
-        if k.startswith(('src/main/java/ru/drakebond/legacy/dragon/','src/main/resources/data/')):keep.append(k)
-    for k in keep:
-        assert (ROOTDIR/k).read_bytes()==z.read(pref+k),k
-    rend='src/main/java/ru/drakebond/legacy/client/DragonRenderer.java'
-    for text in ['public final RenderLayer<TameableDragon, DragonModel> GLOW_LAYER','public final RenderLayer<TameableDragon, DragonModel> SADDLE_LAYER','public final RenderLayer<TameableDragon, DragonModel> DEATH_LAYER','private static class CustomRenderTypes']:
-        assert (ROOTDIR/rend).read_text().split(text,1)[1]==z.read(pref+rend).decode().split(text,1)[1]
-    def old(k):return Image.open(io.BytesIO(z.read(pref+root+'textures/entity/dragon/'+k))).convert('RGBA')
-    for breed in BREEDS:
-        for lay in (('body','glow','saddle') if breed=='fire' else ('saddle',)):
-            k=breed+'/'+lay+'.png';assert (SKINS/k).read_bytes()==z.read(pref+root+'textures/entity/dragon/'+k),k
-    # Active Fire UVs use the identical old dissolve mask even after retiring unused Water islands.
-    im=Image.open(SKINS/'dissolve.png')
-    prev=old('dissolve.png')
-    for box in boxes('fire').values():
-        for u,v,r,d in box.faces().values():
-            if r>u and d>v:
-                rect=(max(0,u),max(0,v),min(256,r),min(256,d))
-                assert im.crop(rect).tobytes()==prev.crop(rect).tobytes(),box.name
-    print('PASS: identical accepted Fire art on all active UVs, same static detail builder, unchanged ghost depth and gameplay.')
+            assert not base&membranes
+            alpha={glow.getpixel(t)[3] for t in skin}
+            if breed=='ghost':assert min(alpha)>=246
+            else:assert 100<min(alpha)<max(alpha)<210
+        else:assert not (lit-base)
+        for part,keys in styles.items():
+            sig=layout_signature(body,region(parts[part],'east'))
+            assert sig not in keys,(part,breed,'duplicate pattern')
+            keys.add(sig)
+        panel_masks=[]
+        for panel in (*PANELS,'arm_membrane'):
+            box=parts[panel]
+            sides=[]
+            for face in ('down','up'):
+                u,v,x,y=box.faces()[face]
+                sides.append({(a-u,b-v) for a,b in region(box,face)&skin})
+            assert sides[0]==sides[1] and len(sides[0])>250,(breed,panel)
+            check=sides[0].copy()
+            to_visit=[check.pop()]
+            while to_visit:
+                x,y=to_visit.pop()
+                for pt in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                    if pt in check:
+                        check.remove(pt)
+                        to_visit.append(pt)
+            assert not check,(breed,panel,'detached texels')
+            panel_masks.append(sides[0])
+        assert all(a!=b for a,b in combinations(panel_masks[:3],2)),breed
+        outlines[breed]=skin
+        print(f'{breed:12s}  wing coverage {len(skin):5d}   lit {len(lit):5d}   solid, mirrored, saddle and dissolve OK')
+    for a,b in combinations(ALL_DRAGONS,2):
+        assert len(outlines[a]^outlines[b])>120,(a,b,'too few distinct edge pixels')
+    assert len(set(manifest()['textures'].values()))==len(EXPECTED)
+    assert occupied(Image.open(SKINS/'dissolve.png'))==solids
+    print('PASS 44,620 mapped texels, matching upper/lower masks and 9 independent material patterns.')
+
+
 def rebuild():
-    with tempfile.TemporaryDirectory() as d:
-        q=Path(d)
-        for k in BREEDS:paint(k,q)
-        dissolve(q)
-        for k in sorted(EXPECTED):assert (q/k).read_bytes()==(SKINS/k).read_bytes(), k
-    print('Every PNG deterministically rebuilt from geometry and authored functions, independent of upstream images.')
+    with tempfile.TemporaryDirectory() as folder:
+        fresh=Path(folder)
+        for k in ALL_DRAGONS:paint(k,fresh)
+        dissolve(fresh)
+        for k in sorted(EXPECTED):
+            with Image.open(fresh/k) as check,Image.open(SKINS/k) as shipped:
+                assert check.tobytes()==shipped.tobytes(), k
+    print('All 36 surfaces rebuilt from source, including the Mother and the fallback.')
+
+
 if __name__=='__main__':
     a=argparse.ArgumentParser()
-    a.add_argument('--base-zip',type=Path)
     a.add_argument('--write-manifest',action='store_true')
     a.add_argument('--rebuild',action='store_true')
-    p=a.parse_args()
-    if p.write_manifest:MANIFEST.write_text(json.dumps(manifest(),indent=2)+'\n')
-    assert manifest()==json.loads(MANIFEST.read_text())
+    args=a.parse_args()
     inspect()
-    if p.base_zip:proof(p.base_zip)
-    if p.rebuild:rebuild()
-
+    if args.rebuild:rebuild()
+    if args.write_manifest:MANIFEST.write_text(json.dumps(manifest(),indent=2)+'\n',encoding='utf-8',newline='\n')
+    assert manifest()==json.loads(MANIFEST.read_text(encoding='utf-8'))

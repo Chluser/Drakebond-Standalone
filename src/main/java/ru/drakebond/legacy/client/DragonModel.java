@@ -172,24 +172,27 @@ public class DragonModel extends EntityModel<TameableDragon>
         var direction = mirror? "left_" : "right_";
 
         var wingArmCube = CubeListBuilder.create().mirror(mirror);
-        centerMirroredBox(wingArmCube.texOffs(0, 152), mirror, -28, -3, -3, 28, 6, 6); // bone
+        centerMirroredBox(wingArmCube.texOffs(184, 76), mirror, -28, -3, -3, 28, 6, 6); // bone
         centerMirroredBox(wingArmCube.texOffs(116, 232), mirror, -28, 0, 2, 28, 0, 24); // skin
 
         var foreArmCube = centerMirroredBox(CubeListBuilder.create().mirror(mirror).texOffs(0, 164), mirror, -48, -2, -2, 48, 4, 4); // bone
 
-        var shortSkinCube = CubeListBuilder.create().mirror(mirror);
-        centerMirroredBox(shortSkinCube.texOffs(0, 172), mirror, -70, -1, -1, 70, 2, 2); // bone
-        centerMirroredBox(shortSkinCube.texOffs(-49, 176), mirror, -70, 0, 1, 70, 0, 48); // skin
         var shortSkinPos = mirrorXPos(-47, 0, 0, mirror);
-
-        var lastFingerCube = CubeListBuilder.create().mirror(mirror);
-        centerMirroredBox(lastFingerCube.texOffs(0, 172), mirror, -70, -1, -1, 70, 2, 2); // bone
-        centerMirroredBox(lastFingerCube.texOffs(-32, 224), mirror, -70, 0, 1, 70, 0, 32); // shortskin
-
         var arm = root.addOrReplaceChild(direction + "wing_arm", wingArmCube, mirrorXPos(-10, 5, 4, mirror));
         var foreArm = arm.addOrReplaceChild(direction + "wing_forearm", foreArmCube, mirrorXPos(-28, 0, 0, mirror));
-        for (int j = 1; j < 4; j++) foreArm.addOrReplaceChild(direction + "wing_finger_" + j, shortSkinCube, shortSkinPos);
-        foreArm.addOrReplaceChild(direction + "wing_finger_4", lastFingerCube, shortSkinPos);
+        // The four panels fan out from the same joint. Give each a separate
+        // front/back UV pair so a motif can cross the entire open wing.
+        foreArm.addOrReplaceChild(direction + "wing_finger_1", finger(mirror, -48, 176, 48), shortSkinPos);
+        foreArm.addOrReplaceChild(direction + "wing_finger_2", finger(mirror, 67, 0, 48), shortSkinPos);
+        foreArm.addOrReplaceChild(direction + "wing_finger_3", finger(mirror, -48, 110, 48), shortSkinPos);
+        foreArm.addOrReplaceChild(direction + "wing_finger_4", finger(mirror, -32, 224, 32), shortSkinPos);
+    }
+
+    private static CubeListBuilder finger(boolean mirror, int u, int v, int depth)
+    {
+        var cube = CubeListBuilder.create().mirror(mirror);
+        centerMirroredBox(cube.texOffs(0, 172), mirror, -70, -1, -1, 70, 2, 2);
+        return centerMirroredBox(cube.texOffs(u, v), mirror, -70, 0, 1, 70, 0, depth);
     }
 
     private static void buildLegs(PartDefinition root)
@@ -221,7 +224,7 @@ public class DragonModel extends EntityModel<TameableDragon>
 
         float thighOfs = -(thighThick / 2f);
 
-        PartDefinition thigh = root.addOrReplaceChild(baseName + "thigh", CubeListBuilder.create().texOffs(112, hind? 29 : 0).addBox(thighOfs, thighOfs, thighOfs, thighThick, thighLength, thighThick), mirrorXPos(thighPosX, thighPosY, thighPosZ, mirror));
+        PartDefinition thigh = root.addOrReplaceChild(baseName + "thigh", CubeListBuilder.create().texOffs(144, hind? 194 : 164).addBox(thighOfs, thighOfs, thighOfs, thighThick, thighLength, thighThick), mirrorXPos(thighPosX, thighPosY, thighPosZ, mirror));
 
         // crus variables
         float crusPosX = 0;
@@ -240,7 +243,7 @@ public class DragonModel extends EntityModel<TameableDragon>
         float crusOfs = -(crusThick / 2f);
 
         PartDefinition crus = thigh.addOrReplaceChild(baseName + "crus",
-                CubeListBuilder.create().texOffs(hind? 152 : 148, hind? 29 : 0).addBox(crusOfs, crusOfs, crusOfs, crusThick, crusLength, crusThick),
+                CubeListBuilder.create().texOffs(184, hind? 194 : 164).addBox(crusOfs, crusOfs, crusOfs, crusThick, crusLength, crusThick),
                 mirrorXPos(crusPosX, crusPosY, crusPosZ, mirror));
 
         // foot variables
@@ -257,7 +260,7 @@ public class DragonModel extends EntityModel<TameableDragon>
         float footOfsZ = footLength * -0.75f;
 
         PartDefinition foot = crus.addOrReplaceChild(baseName + "foot",
-                CubeListBuilder.create().texOffs(hind? 180 : 210, hind? 29 : 0).addBox(footOfsX, footOfsY, footOfsZ, footWidth, footHeight, footLength),
+                CubeListBuilder.create().texOffs(hind? 195 : 212, hind? 52 : 164).addBox(footOfsX, footOfsY, footOfsZ, footWidth, footHeight, footLength),
                 mirrorXPos(footPosX, footPosY, footPosZ, mirror));
 
         // toe variables

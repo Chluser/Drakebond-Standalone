@@ -120,6 +120,15 @@ tasks.register('checkSlots', JavaExec) {
 }
 tasks.named('check') { dependsOn 'checkSlots' }
 
+tasks.register('checkDragonAtlases', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.DragonAtlasCheck'
+    systemProperty 'java.awt.headless', 'true'
+}
+tasks.named('check') { dependsOn 'checkDragonAtlases' }
+
 tasks.register('checkGroveSave', JavaExec) {
     dependsOn testClasses
     workingDir layout.buildDirectory

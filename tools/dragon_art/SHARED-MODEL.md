@@ -1,16 +1,41 @@
-# Shared Drakebond geometry • 8 breeds
+# Drakebond · Развёртка и окраска
 
-Base: approved Fire pilot source, SHA-256 `621d839d18a25be53bcdcfb3ab6efe1441dec9abc55c3f52ec56e341481d5b7b`. This is a private source edition, not a binary or a publication. The accepted Fire-only model was first shown in the five-view study. Its ancestry and licence are unchanged.
+Сетка дракона общая для восьми пород и Матери драконов. Рога состоят из четырёх секций, на каждой лапе три когтя. Количество кубов, поворотные узлы, размеры модели и анимации остались прежними. Рабочий размер каждой карты — 256 × 256 пикселей.
 
-## Runtime
-The renderer bakes exactly one model layer: `DragonModel.createSharedBodyLayer()`. Its skull and paws use the identical compiled geometry definition designed for Fire. All eight use paired tail ridges, normal-width legs, the same four-section horns, cheek scutes, toe pads and three separate claws per foot. There is no model selection by breed; the old geometry-property resource listener and three obsolete alternate-shape properties have been retired. Breed texture lookup and material passes still run separately, including the Ghost wing depth mask, Ice translucency, saddle overlay and death dissolve. External packs that targeted the old per-breed geometry switches should not expect them to change this shared mesh.
+## Слои
 
-## Art
-Fire body, glow and saddle are identical to the accepted Fire-only ZIP, byte for byte. All 7 other body atlases have custom markings on the new model islands and no artificial painted claw across the foot. The new small emissive growth band is used for Ghost, End, Ice and Nether; Aether, Forest and Water keep their luminous accents elsewhere. The existing saddle correctly wraps the unchanged torso; all eight saddle files remain byte-identical. The common dissolve no longer generates pixels used only by abandoned Water tail-horn islands; no pixel sampled by the approved Fire geometry changed. The code keeps the same animation, controls, gameplay, breeds, saves, world data, combat rules and attribution.
+* `body.png` задаёт матовую поверхность. Голова, тело, кости и лапы полностью непрозрачны.
+* `glow.png` отвечает за светящиеся глаза и узоры, а у ледяного и призрачного драконов ещё и за перепонки. Отдельная запись глубины сохранена для призрачного крыла.
+* `saddle.png` у восьми ездовых пород содержит только покрывало, подпруги и пряжки на туловище.
+* `dissolve.png` в папке каждой породы покрывает ровно видимую поверхность, включая полупрозрачные участки. Общая карта уровнем выше служит запасным вариантом для внешних пород.
 
-## Verification
-* `python3 tools/dragon_art/paint_atlas.py` reproduces the original breed art and the shared dissolve FROM SCRATCH.
-* `python3 tools/dragon_art/verify_art.py --rebuild --base-zip /path/to/Drakebond-2.0.0-alpha.2-Fire-Geometry-Source.zip` checks material hashes, Fire preservation, shared dissolve over Fire UV, upstream behaviour and attribution, visibility of membrane texels, and full reconstruction.
-* `python3 tools/dragon_art/test_fire_pilot.py` checks the single baked model, 8 distinct fit-to-geometry palette sets, no UV conflicts, texture coverage, saddle leakage, 100 oriented-box attachment checks and 464 clearance checks across representative standing and gliding poses. These are geometry checks, not a proof over all possible ticks.
-* `python3 tools/dragon_art/shared_model_sheet.py turntable.png` reproduces the clearly labelled comparative model renders.
-* Actual client QA, when available, is reported separately from the geometry tests. Death and third-party shaders are not asserted by the mesh tests.
+## Совместимость с наборами ресурсов
+
+При переходе на это оформление проверьте сторонние наборы ресурсов, заменяющие тело, свечение и седло. Перенесены развёртки верхней части крыла и лап. Теперь все четыре перепонки используют отдельные пары прямоугольников, а левая и правая стороны тела совпадают по рисунку. Рисунок крыла задан с двух сторон. При работе с собственной текстурой вырезайте одинаковые отверстия с обеих сторон и в соответствующей карте исчезновения. Наборам, заменяющим только интерфейс, изменения не нужны.
+
+| Область | Начало первой поверхности в пикселях | Размер одной поверхности |
+| --- | --- | --- |
+| Первое полотно | 0, 176 | 70 × 48 |
+| Второе полотно | 115, 0 | 70 × 48 |
+| Третье полотно | 0, 110 | 70 × 48 |
+| Последнее полотно | 0, 224 | 70 × 32 |
+| Плечо | 140, 232 | 28 × 24 |
+
+Вторая поверхность каждого полотна начинается вплотную справа от первой. Порядок задан в `DragonModel.buildWing` и `uv_layout.PANELS`. Полная таблица развёртки выгружается флагом `--layout`.
+
+## Исходники и проверка
+
+Используйте Python 3.10+ и Pillow, для геометрических проверок и интерактивного атласа также нужен NumPy. Команды запускаются из корня проекта.
+
+```sh
+python tools/dragon_art/paint_atlas.py
+python tools/dragon_art/verify_art.py --write-manifest --rebuild
+python tools/dragon_art/test_fire_pilot.py
+python tools/dragon_art/atlas_viewer.py build/dragon-atlas.html
+```
+
+Команда `paint_atlas.py` собирает девять комплектов с нуля. Для одного комплекта используйте, например, `--breeds ghost`. Чтобы проверить готовый комплект без перезаписи манифеста, запустите `verify_art.py --rebuild`. Для выборочной проверки после изменения модели сравните хеш Java в `dragon-art-origins.json`.
+
+Палитры и пиксельные маски морд находятся в `pigments.py`, узоры по анатомическим зонам в `hides.py`, контуры и мотивы перепонок в `wing_patterns.py`, сёдла в `saddlery.py`. Эскиз для выбора мотивов создан с помощью ImageGen. Текстуры вычисляются из локальных координат развёртки, без чтения исходных картинок или готовых масок.
+
+Проверки охватывают 44 620 активных пикселей, защиту от перекрытий, соответствие видимой поверхности карте исчезновения, поля прозрачности, отсутствие свечения вне модели и уникальность узоров после удаления информации о палитре. Проверка `test_fire_pilot.py` выполняет 100 проверок соединений и 464 проверки зазоров для двух фиксированных поз. Интерактивный просмотрщик использует эти позы и игровые текстуры. В игре освещение, движения, размер и поза босса определяются рендерером Minecraft.

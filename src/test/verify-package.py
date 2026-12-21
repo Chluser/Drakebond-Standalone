@@ -129,13 +129,14 @@ with zipfile.ZipFile(p) as z:
  assert all(p in files for p in ['LICENSE-Dragon-Mounts-Legacy.txt','THIRD-PARTY-NOTICES.txt'])
  breeds=('aether','end','fire','forest','ghost','ice','nether','water')
  root='assets/drakebond/textures/entity/dragon/'
- expected={name+'/'+layer+'.png' for name in breeds for layer in ('body','glow','saddle')}|{'dissolve.png'}
+ expected={name+'/'+layer+'.png' for name in breeds for layer in ('body','glow','saddle','dissolve')}|{'dissolve.png'}
  manifest=obj('assets/drakebond/dragon-art-origins.json')
  model=(project/'src/main/java/ru/drakebond/legacy/client/DragonModel.java').read_text(encoding='utf-8')
  assert manifest['model_java_sha256']==sha256(model.encode('utf-8')).hexdigest(),'Dragon model and art manifest disagree'
  assets=manifest['textures']
- assert set(assets)==expected and len(set(assets.values()))==25
- boss={'crown_mother/body.png','crown_mother/glow.png'}
+ boss={'crown_mother/body.png','crown_mother/glow.png','crown_mother/dissolve.png'}
+ assert set(assets)==expected|boss and len(set(assets.values()))==36
+ assert manifest['atlas_size']==[256,256] and len(set(manifest['finger_panels']))==4
  hooks=obj('assets/drakebond/worldgen/crown_claws.json')
  assert len(hooks)==len({tuple(h[0]) for h in hooks})==10
  assert all(len(h)==5 and all(len(point)==3 for point in h) for h in hooks)
@@ -145,7 +146,7 @@ with zipfile.ZipFile(p) as z:
  assert {n.removeprefix(root) for n in files if n.startswith(root) and n.endswith('.png')}==expected|boss
  for k in expected|boss:
   b=z.read(root+k)
-  if k in assets: assert sha256(b).hexdigest()==assets[k],k
+  assert sha256(b).hexdigest()==assets[k],k
   assert b[:16].hex()=='89504e470d0a1a0a0000000d49484452',k
   assert struct.unpack('>IIBB',b[16:26])==(256,256,8,6),k
  en,ru=(obj('assets/drakebond/lang/'+locale+'.json') for locale in ('en_us','ru_ru'))
@@ -161,4 +162,4 @@ with zipfile.ZipFile(p) as z:
    assert prefix+'.drakebond.'+name in en,(prefix,name)
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 48 elemental arts, 144 recipes, 66 spell cues, 5 grove tiles, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 48 elemental arts, 144 recipes, 66 spell cues, 5 grove tiles, 36 verified dragon maps incl. boss and fallback, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')

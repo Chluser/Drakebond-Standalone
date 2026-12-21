@@ -69,7 +69,7 @@ def geometry(breed,pose,phase=0,saddled=True):
         add('arm_bone',arm,m,m);add('arm_membrane',arm,m,m);add('forearm_bone',fore,m,m)
         for i,angle in enumerate(fingers):
             child=fore@trans(47*side,0,0)@rot(.005*(i+1),-angle*side,0)
-            add('finger_bone',child,m,m);add('last_membrane' if i==3 else 'finger_membrane',child,m,m)
+            add('finger_bone',child,m,m);add(PANELS[i],child,m,m)
         for hind,key in ((False,'fore'),(True,'hind')):
             T,C,F,O=(b[f'{key}_{k}'] for k in ('thigh','crus','foot','toe'))
             if pose=='folded':
@@ -205,4 +205,3 @@ if __name__=='__main__':
     a.add_argument('--breeds',choices=BREEDS,nargs='+',default=BREEDS)
     a.add_argument('--out',type=Path,required=True)
     p=a.parse_args();compose(p.breeds,p.out)
-
