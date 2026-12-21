@@ -48,6 +48,18 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
     }
 
     @Override
+    public void render(TameableDragon dragon,float yaw,float pt,PoseStack pose,MultiBufferSource out,int light)
+    {
+        if(dragon instanceof EndDrake d && d.veiled()) {
+            var skin=getTextureLocation(dragon);
+            var glow=getGlowTexture(dragon);
+            var tack=getTextureForLayer(dragon.getBreed(),LAYER_SADDLE);
+            out=ru.drakebond.SpectralRenderer.fade(out,skin,.39f,glow,tack);
+        }
+        super.render(dragon,yaw,pt,pose,out,light);
+    }
+
+    @Override
     public boolean shouldRender(TameableDragon dragon, Frustum pCamera, double pCamX, double pCamY, double pCamZ)
     {
         return dragon.getBreed() != null && super.shouldRender(dragon, pCamera, pCamX, pCamY, pCamZ);
@@ -130,14 +142,15 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
             if (dragon.deathTime == 0)
             {
                 var texture = getGlowTexture(dragon);
-                if (GHOST_GLOW.equals(texture))
+                boolean spirit=dragon instanceof EndDrake d && d.veiled();
+                if (!spirit && GHOST_GLOW.equals(texture))
                 {
                     // Ghost's membrane exists in glow.png, not body.png. Cutout writes Z only
                     // for painted texels, leaving the colour/blending of the usual pass intact.
                     model.renderWings(pMatrixStack, buffer.getBuffer(CustomRenderTypes.GHOST_WING_DEPTH),
                             pPackedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
                 }
-                var type = CustomRenderTypes.glow(texture);
+                var type = spirit ? RenderType.entityTranslucent(texture) : CustomRenderTypes.glow(texture);
                 model.renderToBuffer(pMatrixStack, buffer.getBuffer(type), pPackedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
             }
        }

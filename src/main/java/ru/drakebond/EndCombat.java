@@ -11,6 +11,7 @@ import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 
 /** Keep the boss as the order/lock identity, but resolve hits on its actual moving parts.
  * The 16 x 8 parent box is only a broad phase and has large empty corners. */
@@ -40,6 +41,10 @@ final class EndCombat {
 
     static Entity nearest(Entity target, Vec3 point) {
         if (!(target instanceof EnderDragon boss)) return target;
+        if (boss.isNoAi()) {
+            Entity body=focus(boss);
+            if (detached(body))return body;
+        }
         EnderDragonPart best = boss.head;
         double distance = best.getBoundingBox().distanceToSqr(point);
         for (var part : boss.getSubEntities()) {
@@ -60,13 +65,30 @@ final class EndCombat {
         return target;
     }
 
+    // With NoAI the parent can spawn correctly while its parts never leave (0,0,0).
+    // Resolve only the orphan torso at the parent's feet. Keep the actual part for
+    // vanilla damage attribution and leave an animated boss's geometry untouched.
+    static boolean detached(Entity part) {
+        return part instanceof EnderDragonPart p && "body".equals(p.name) && p.parentMob.isNoAi()
+                && p.distanceToSqr(p.parentMob)>9;
+    }
+    static Vec3 position(Entity part){
+        return detached(part)?((EnderDragonPart)part).parentMob.position():part.position();
+    }
+    static AABB bounds(Entity part){
+        return detached(part)?part.getBoundingBox().move(position(part).subtract(part.position())):part.getBoundingBox();
+    }
     static Vec3 center(Entity target) {
-        return focus(target).getBoundingBox().getCenter();
+        return bounds(focus(target)).getCenter();
     }
 
     record Hit(Entity part, Vec3 point) {}
     static Hit clip(Entity target, Vec3 start, Vec3 end, double margin) {
         if (!(target instanceof EnderDragon boss)) return clipBox(target,start,end,margin);
+        if (boss.isNoAi()){
+            Entity body=focus(boss);
+            if(detached(body))return clipBox(body,start,end,margin);
+        }
         Hit best = null;
         for (var part : boss.getSubEntities()) {
             var hit = clipBox(part,start,end,margin);
@@ -77,7 +99,7 @@ final class EndCombat {
     }
 
     private static Hit clipBox(Entity part, Vec3 start, Vec3 end, double margin) {
-        var box = part.getBoundingBox().inflate(margin);
+        var box = bounds(part).inflate(margin);
         if (box.contains(start)) return new Hit(part,start);
         var contact = box.clip(start,end);
         return contact.isPresent() ? new Hit(part,contact.get()) : null;

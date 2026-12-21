@@ -48,14 +48,26 @@ with zipfile.ZipFile(p) as z:
                 'jet vortex wave cleanse dome depths roots spores grace guards thorns tree').split()
  skills=obj('breed_abilities.json')['skills']
  assert set(skills)==set(school_keys) and len(skills)==24
+ more=('leech veil dread double echo army blast erupt chains wither bastion rift '
+       'bolt blade roar dash dive tempest arcane blink miasma gravity seal collapse').split()
+ others=obj('otherworld_abilities.json')['skills']
+ assert not (set(skills) & set(others)) and set(others)==set(more) and len(others)==24
+ school_keys.extend(more)
+ skills.update(others)
+ assert len(skills)==48
+ realm_icons=z.read('assets/drakebond/textures/gui/realms.png')
+ assert struct.unpack_from('>II',realm_icons,16)==(168,72)
+ for name in ('Otherworld','Revenant','SpectralRenderer','RealmVisuals','RealmCast','RealmSpace','RealmRules'):
+  assert 'ru/drakebond/'+name+'.class' in files
  icons=z.read('assets/drakebond/textures/gui/elements.png')
  assert struct.unpack_from('>II',icons,16)==(168,72)
  assert 'assets/drakebond/textures/item/sunfruit.png' in files
  assert 'assets/drakebond/models/item/sunfruit.json' in files
- extra_cues='blast arcane roar ice_hit ice_tap shatter fire_hit bite water_hit decay wood_hit ritual arcane_hit'.split()
+ extra_cues=('ice_hit ice_tap shatter fire_hit bite water_hit decay wood_hit ritual arcane_hit '
+             'ghost_hit soul_break magma_hit chain_snap thunder_hit gale_hit warp_hit void_break').split()
  clips={prefix+'skills/'+key+'.ogg' for key in school_keys+extra_cues}
  assert {n for n in files if n.endswith('.ogg')}=={prefix+name+'.ogg' for name,_,_ in original.values()}|clips
- assert len({sha256(z.read(path)).digest() for path in clips})==37
+ assert len(clips)==len({sha256(z.read(path)).digest() for path in clips})==66
  for key in extra_cues:
   name='skills/'+key
   assert sounds['skill.'+key]['sounds'][0]['name']=='drakebond:'+name
@@ -139,4 +151,4 @@ with zipfile.ZipFile(p) as z:
    assert prefix+'.drakebond.'+name in en,(prefix,name)
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 24 elemental arts, 72 recipes, 37 spell cues, 5 grove tiles, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 48 elemental arts, 144 recipes, 66 spell cues, 5 grove tiles, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')

@@ -14,7 +14,7 @@ public final class BreathPose {
     public final Vec3 mouth, direction;
     public final double reach;
     public final int rank;
-    public final boolean frost,water;
+    public final boolean frost,water,wither,leech;
 
     static int state(int age, int rank, boolean frost) {
         return age | rank << 8 | (frost ? 1024 : 0);
@@ -29,6 +29,8 @@ public final class BreathPose {
         rank = (state >> 8) & 3;
         frost = (state & 1024) != 0;
         water = (state & 2048) != 0;
+        leech = (state & 4096) != 0;
+        wither = (state & 8192) != 0;
         weight = blend(age);
         reach = length;
         float heading = yaw * Mth.DEG_TO_RAD;
@@ -72,6 +74,7 @@ public final class BreathPose {
     }
 
     public double radius(double along) {
-        return Art.multiplier(rank) * (.38 + (water?.58:1.42) * along / Art.range(Art.FIRE,rank));
+        if(leech)return (.23+.07*Math.sin(along*1.7))*(rank==3?1.3:1);
+        return Art.multiplier(rank) * (.38 + (water?.58:wither?2.45:1.42) * along / Art.range(Art.FIRE,rank));
     }
 }

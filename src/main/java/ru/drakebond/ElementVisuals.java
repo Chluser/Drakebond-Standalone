@@ -42,6 +42,11 @@ public final class ElementVisuals {
     }
     static void accept(ClientLevel w,Sigils.Flash packet){
         int kind=packet.type(), id=packet.spell();
+        if(kind==RealmFx.END){
+            active.removeIf(f->f.id==id && f.p.dragon()==packet.dragon() &&
+                    (f.kind==RealmFx.FIELD || f.kind==RealmFx.MARK || f.kind==RealmFx.GATE));
+            return;
+        }
         if(kind==CAST)active.removeIf(f->f.id==id && f.p.dragon()==packet.dragon()
                 && (f.kind==FIELD||f.kind==TRAIL_NODE||f.kind==FALL||f.kind==CAST));
         if(kind==BREAK || kind==THAW || kind==BIND)active.removeIf(f->
@@ -60,7 +65,7 @@ public final class ElementVisuals {
         }
     }
 
-    private static final class Effect {
+    static final class Effect {
         final ClientLevel level;
         final Sigils.Flash p;
         final int id,kind,rank,life,color;
@@ -71,6 +76,13 @@ public final class ElementVisuals {
             level=w;this.p=p;id=p.spell();kind=p.type();rank=p.rank();color=TINT[id];
             dust=Aura.dust(color,id==BLIZZARD?.82f:1.04f);
             life=switch(kind) {
+                case RealmFx.FIELD,RealmFx.GATE,RealmFx.MARK -> Math.max(1,(int)p.vec().y);
+                case RealmFx.DROP -> 10;
+                case RealmFx.SHARD -> 9;
+                case RealmFx.SURGE -> 31;
+                case RealmFx.THREAD -> id==BOLT||id==TEMPEST?6:9;
+                case RealmFx.STREAK -> id==BLADE?4:6;
+                case RealmFx.RING -> 12;
                 case FIELD -> (int)p.vec().y;
                 case TRAIL_NODE -> ElementRules.duration(id,rank);
                 case BIND -> id==FROST?160:(int)p.vec().y;
@@ -82,14 +94,15 @@ public final class ElementVisuals {
                 case SPROUT -> 74;
                 default -> 16;
             };
-            boolean mobile=kind==CAST||kind==SIPHON||kind==FIELD&&(id==MANTLE||id==THORNS||id==DOME||id==SHELL);
+            boolean mobile=kind==CAST||kind==SIPHON||kind==FIELD&&(id==MANTLE||id==THORNS||id==DOME||id==SHELL)
+                    ||kind==RealmFx.FIELD&&(id==VEIL||id==BASTION||id==TEMPEST||id==BLINK);
             caster=w.getEntity(p.dragon());
-            anchor=kind==BIND?w.getEntity((int)p.vec().x):mobile?caster:null;
+            anchor=kind==BIND||kind==RealmFx.MARK?w.getEntity((int)p.vec().x):mobile?caster:null;
         }
         Vec3 origin(float pt){
             if(anchor==null)return p.pos();
             Vec3 at=anchor.getPosition(pt);
-            return kind==BIND ? at : at.add(0,anchor.getBbHeight()*.5,0);
+            return kind==BIND || kind==RealmFx.MARK ? at : at.add(0,anchor.getBbHeight()*.5,0);
         }
         void mote(ParticleOptions type,Vec3 pos,Vec3 speed){
             level.addParticle(type,pos.x,pos.y,pos.z,speed.x,speed.y,speed.z);
@@ -101,11 +114,16 @@ public final class ElementVisuals {
         }
         boolean tick(){
             if(anchor!=null&&!anchor.isAlive())return false;
-            if((kind==FIELD||kind==TRAIL_NODE||kind==FALL) && caster!=null && !caster.isAlive())return false;
+            if((kind==FIELD||kind==TRAIL_NODE||kind==FALL||kind==RealmFx.GATE||kind==RealmFx.FIELD||
+                    kind==RealmFx.MARK) && caster!=null && !caster.isAlive())return false;
             Vec3 at=origin(1);
             int t=age++;
             Entity camera=Minecraft.getInstance().getCameraEntity();
             if(camera==null||camera.position().distanceToSqr(at)>64*64)return true;
+            if(kind>=RealmFx.FIELD){
+                RealmVisuals.particles(this,at,t);
+                return true;
+            }
             if(kind==SPROUT){
                 for(int j=0;j<3;j++){
                     double angle=t*.17+j*TAU/3,radius=1.2+Math.min(3,Math.max(0,(t-26)*.085));
@@ -200,6 +218,10 @@ public final class ElementVisuals {
         Vec3 c=f.origin(pt),data=f.p.vec();
         int a=(int)(220*Math.min(1,Math.min(t+1,(f.life-t)*.65)));
         double r=data.x;
+        if(f.kind>=RealmFx.FIELD){
+            RealmVisuals.draw(m,f,c,data,t,x,a);
+            return;
+        }
         if(m.eye().distanceToSqr(c)<42*42 && Minecraft.getInstance().options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL){
             switch(f.kind) {
                 case CAST -> SpellMotion.windup(m,f.id,c,data,t,a);

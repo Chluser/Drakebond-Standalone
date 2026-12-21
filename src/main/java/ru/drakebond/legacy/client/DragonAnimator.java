@@ -197,7 +197,11 @@ public class DragonAnimator
             animTail(model);
             float folded = ground;
             if (strike.type() == DragonStrike.POUNCE) ground *= 1 - .93f * strike.weight();
-            if (spell.active()) ground *= 1 - .89f*spell.flare();
+            if (spell.active()) ground *= 1 - .89f*Math.max(0,spell.flare());
+            float tuck=Math.max(0,-spell.flare());
+            if(dragon instanceof EndDrake pet && pet.skyMotion().lengthSqr()>.01)
+                tuck=pet.skyMotion().y>.35?.11f:.85f;
+            ground=Mth.lerp(tuck,ground,1);
             animWings(model);
             ground = folded;
             if (strike.type() == DragonStrike.POUNCE) {
@@ -207,7 +211,7 @@ public class DragonAnimator
                 mirrorRotate(model.wingForearms[0], model.wingForearms[1], 0,
                         model.wingForearms[0].yRot, -.42f * lift);
             }
-            if (spell.active()) {
+            if (spell.active() && spell.flare()>0) {
                 float lift = Mth.lerp(spell.flare(),model.wingArms[0].zRot,.64f+spell.recoil());
                 mirrorRotate(model.wingArms[0],model.wingArms[1],model.wingArms[0].xRot,
                         model.wingArms[0].yRot,lift);
@@ -710,6 +714,10 @@ public class DragonAnimator
         float pitchMoving = Mth.clamp(yTrail.get(pt, 5, 0) * 10, -pitchMovingMax, pitchMovingMax);
         float pitchHover = 60;
         float normal = terpSmoothStep(pitchHover, pitchMoving, speed);
+        if(dragon instanceof EndDrake pet && pet.skyMotion().lengthSqr()>.01){
+            var vector=pet.skyMotion();
+            return Mth.clamp((float)Math.atan2(vector.y,vector.horizontalDistance())*Mth.RAD_TO_DEG,-67,52);
+        }
         return dragon instanceof EndDrake pet ? normal * (1 - pet.strikeFrame(pt).weight())
                 * (1 - pet.breathWeight(pt)) + pet.elementPose(pt).lift()*Mth.RAD_TO_DEG : normal;
     }

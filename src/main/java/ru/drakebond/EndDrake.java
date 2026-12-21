@@ -35,6 +35,8 @@ public final class EndDrake extends TameableDragon {
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> WARD =
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> VEILED =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.BOOLEAN);
     final CompanionCombat combat = new CompanionCombat(this);
     int nextExitHint;
     private final FlightBank turn = new FlightBank();
@@ -81,10 +83,13 @@ public final class EndDrake extends TameableDragon {
         entityData.define(FORM, 0L);
         entityData.define(RUSH, new Vector3f());
         entityData.define(WARD, 0);
+        entityData.define(VEILED, false);
     }
 
     void armor(int id) { entityData.set(WARD,id); }
     int armor() { return entityData.get(WARD); }
+    void veil(boolean on) { entityData.set(VEILED,on); }
+    public boolean veiled() { return entityData.get(VEILED); }
 
     void perform(int id) { entityData.set(FORM, level().getGameTime()<<8 | id+1); }
     public ElementPose elementPose(float partial) {
@@ -96,6 +101,18 @@ public final class EndDrake extends TameableDragon {
         if(velocity==Vec3.ZERO && !isVehicle())setDeltaMovement(getDeltaMovement().scale(.15));
     }
     boolean rushing() { return entityData.get(RUSH).lengthSquared()>.0001f; }
+    public Vec3 skyMotion(){
+        int art=(int)(entityData.get(FORM)&255)-1;
+        return (art==Art.DASH || art==Art.DIVE) && rushing()?new Vec3(entityData.get(RUSH)):Vec3.ZERO;
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){
+        super.onSyncedDataUpdated(key);
+        if(key==RUSH && !rushing() && isVehicle()){
+            // The local rider owns vehicle motion. Also bleed off the residual burst
+            // here when the server clears it, or flight drag carries us past the reticle.
+            setDeltaMovement(getDeltaMovement().scale(.12));
+        }
+    }
 
     @Override public void travel(Vec3 input) {
         if(!rushing()||!isAlive()){
@@ -148,6 +165,7 @@ public final class EndDrake extends TameableDragon {
     }
 
     @Override public boolean shouldFly() {
+        if(rushing() && isTame() && School.of(this)==School.AETHER)return true;
         // A low pursuit may never cross the usual height threshold on a remote client.
         if (!isServer() && isTame() && !isVehicle()) return entityData.get(FLYING);
         return super.shouldFly();

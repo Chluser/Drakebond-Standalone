@@ -20,10 +20,16 @@ final class Art {
     static final int BLAST=0,ARC=1,ROAR=2,FIRE=3,FROST=4,GRACE=5,CARGO=6,N=7;
     static final int FANG=7,TRAIL=8,MANTLE=9,METEOR=10,PHOENIX=11,
         LANCE=12,PRISON=13,SHELL=14,BLIZZARD=15,ZERO=16,JET=17,VORTEX=18,WAVE=19,
-        CLEANSE=20,DOME=21,DEPTHS=22,ROOTS=23,SPORES=24,GUARDS=25,THORNS=26,TREE=27,COUNT=28;
+        CLEANSE=20,DOME=21,DEPTHS=22,ROOTS=23,SPORES=24,GUARDS=25,THORNS=26,TREE=27,
+        LEECH=28,VEIL=29,DREAD=30,DOUBLE=31,ECHO=32,ARMY=33,
+        ERUPT=34,CHAINS=35,WITHER=36,BASTION=37,RIFT=38,
+        BOLT=39,BLADE=40,DASH=41,DIVE=42,TEMPEST=43,
+        BLINK=44,MIASMA=45,GRAVITY=46,SEAL=47,COLLAPSE=48,COUNT=49;
     static final String[] KEYS={"blast","arcane","roar","flame","frost","grace","cargo",
         "fang","trail","mantle","meteor","phoenix","lance","prison","shell","blizzard","zero",
-        "jet","vortex","wave","cleanse","dome","depths","roots","spores","guards","thorns","tree"};
+        "jet","vortex","wave","cleanse","dome","depths","roots","spores","guards","thorns","tree",
+        "leech","veil","dread","double","echo","army","erupt","chains","wither","bastion","rift",
+        "bolt","blade","dash","dive","tempest","blink","miasma","gravity","seal","collapse"};
     static final String[] TITLE=new String[COUNT],FULL=new String[COUNT];
     static {
         for(int i=0;i<COUNT;i++){
@@ -35,7 +41,11 @@ final class Art {
         0xffffa054,0xffffc05b,0xffff845a,0xfffc9367,0xffffd66b,
         0xff88dbff,0xffa8bbff,0xff8ef3ff,0xffa6d7ff,0xffd4fbff,
         0xff5fe2ff,0xff79adff,0xff62ffe9,0xff78f2da,0xffa4edff,0xff819fff,
-        0xffc7ea77,0xffa3e663,0xfff1c376,0xff8fd792,0xffc5fc81};
+        0xffc7ea77,0xffa3e663,0xfff1c376,0xff8fd792,0xffc5fc81,
+        0xff75ffdc,0xffa4efee,0xffbd9af6,0xff8ae5ff,0xffd49aff,0xff64e8ca,
+        0xffff812a,0xffffbd48,0xff67e8dc,0xffe6af92,0xffff4c26,
+        0xff95dfff,0xffedfcff,0xffb0f4ff,0xffffd66b,0xffaabaff,
+        0xffb49aff,0xffff73cf,0xffa78cff,0xffffa7ff,0xffd773ff};
     static final String[] ROMAN={"—","I","II","III"};
     static int multiplier(int rank){return rank>=3?2:1;}
     static int range(int id,int rank){
@@ -46,6 +56,10 @@ final class Art {
             case LANCE -> 26; case PRISON -> 18; case BLIZZARD -> 24; case ZERO -> 12;
             case VORTEX -> 22; case WAVE -> 16; case CLEANSE -> 8; case DOME -> 6; case DEPTHS -> 20;
             case ROOTS -> 16; case SPORES -> 20; case TREE -> 15;
+            case LEECH -> 22; case VEIL -> 5; case DREAD -> 11; case DOUBLE -> 20; case ECHO -> 30; case ARMY -> 18;
+            case ERUPT -> 18; case CHAINS -> 22; case WITHER -> 20; case BASTION -> 7; case RIFT -> 26;
+            case BOLT -> 26; case BLADE -> 24; case DASH -> 18; case DIVE -> 30; case TEMPEST -> 13;
+            case BLINK -> 22; case MIASMA -> 28; case GRAVITY -> 22; case SEAL -> 28; case COLLAPSE -> 26;
             default -> 10;
         }*multiplier(rank);
     }
@@ -55,7 +69,9 @@ final class Art {
     static int baseDamage(int id,int rank){
         return switch(id) {
             case BLAST -> 14; case ARC,FANG,METEOR,DEPTHS -> 10; case FIRE,LANCE -> 9;
-            case FROST,WAVE,PHOENIX -> 8; case JET -> 6; case ZERO -> 14;
+            case FROST,WAVE,PHOENIX,LEECH,WITHER,BLADE -> 8; case JET,DASH,BLINK,RIFT,SEAL -> 6; case ZERO,COLLAPSE -> 14;
+            case BOLT -> 9; case ERUPT,GRAVITY -> 10; case DIVE -> 12;
+            case CHAINS,MIASMA -> 4; case DOUBLE,ARMY -> 3; case TEMPEST -> 5;
             case TRAIL,MANTLE,ROOTS,BLIZZARD -> 2; default -> 0;
         }*multiplier(rank);
     }
@@ -115,18 +131,25 @@ final class Art {
             if(!Files.exists(extra)){
                 try(var in=Art.class.getResourceAsStream("/breed_abilities.json")){Files.copy(Objects.requireNonNull(in),extra);}
             }
-            parse(Files.readString(p,StandardCharsets.UTF_8),Files.readString(extra,StandardCharsets.UTF_8));
+            Path realms=p.resolveSibling("otherworld_abilities.json");
+            if(!Files.exists(realms)){
+                try(var in=Art.class.getResourceAsStream("/otherworld_abilities.json")){Files.copy(Objects.requireNonNull(in),realms);}
+            }
+            parse(Files.readString(p,StandardCharsets.UTF_8),Files.readString(extra,StandardCharsets.UTF_8),
+                    Files.readString(realms,StandardCharsets.UTF_8));
             broken=false;
         }catch(Exception e){
-            LogUtils.getLogger().error("Drakebond: invalid abilities.json or breed_abilities.json, purchases disabled",e);
-            try(var in=Art.class.getResourceAsStream("/abilities.json");var extra=Art.class.getResourceAsStream("/breed_abilities.json")){
+            LogUtils.getLogger().error("Drakebond: invalid ability configuration, purchases disabled",e);
+            try(var in=Art.class.getResourceAsStream("/abilities.json");var extra=Art.class.getResourceAsStream("/breed_abilities.json");
+                    var realms=Art.class.getResourceAsStream("/otherworld_abilities.json")){
                 parse(new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8),
-                    new String(Objects.requireNonNull(extra).readAllBytes(),StandardCharsets.UTF_8));
+                    new String(Objects.requireNonNull(extra).readAllBytes(),StandardCharsets.UTF_8),
+                    new String(Objects.requireNonNull(realms).readAllBytes(),StandardCharsets.UTF_8));
                 config.breakBlocks=false;config.autoCast=false;broken=true;
             }catch(IOException failure){throw new UncheckedIOException(failure);}
         }
     }
-    private static void parse(String s,String breeds){
+    private static void parse(String s,String breeds,String realms){
         Config c=new Gson().fromJson(s,Config.class);
         // An existing 1.2 pack may customize all six combat skills. Inherit just the new entry.
         if(!c.skills.containsKey(KEYS[CARGO])){
@@ -136,13 +159,16 @@ final class Art {
             }catch(IOException ex){throw new UncheckedIOException(ex);}
         }
         var old=definitions(c,false);
-        var next=definitions(new Gson().fromJson(breeds,Config.class),true);
+        Config specialized=new Gson().fromJson(breeds,Config.class);
+        Config other=new Gson().fromJson(realms,Config.class);
+        for(int i=0;i<COUNT;i++)if(i<FIRE||i>=LEECH)specialized.skills.put(KEYS[i],other.skills.get(KEYS[i]));
+        var next=definitions(specialized,true);
         specs=old;elemental=next;config=c;
     }
     private static Spec[] definitions(Config c,boolean specialized){
         Spec[] defs=new Spec[COUNT];
         for(int i=0;i<COUNT;i++){
-            if(specialized ? i==CARGO || i<FIRE : i>=N)continue;
+            if(specialized ? i==CARGO : i>=N)continue;
             Entry a=Objects.requireNonNull(c.skills.get(KEYS[i]),KEYS[i]);
             if((i!=CARGO&&(a.cooldown<1||a.cooldown>600))||a.levels.length!=3||a.recipes.size()!=3)throw new IllegalArgumentException(KEYS[i]);
             List<Tier> levels=new ArrayList<>();

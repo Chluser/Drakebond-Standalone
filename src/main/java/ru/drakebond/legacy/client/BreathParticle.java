@@ -44,10 +44,13 @@ final class BreathParticle extends TextureSheetParticle {
         angle = random.nextFloat() * Mth.TWO_PI;
         radius = core ? random.nextFloat() * .23f : (float)Math.sqrt(random.nextFloat());
         size = (.09f + random.nextFloat() * .12f) * (pose.rank == 3 ? 1.33f : 1);
-        String sprite = pose.water ? (core ? "generic_6" : "bubble") :
+        String sprite = pose.leech ? (core ? "glitter_6" : "generic_6") : pose.wither ? (core?"soul_fire_flame":"generic_5") :
+                pose.water ? (core ? "generic_6" : "bubble") :
                 pose.frost ? (i%4 == 0 ? "glitter_6" : "generic_6") : (core ? "generic_5" : "flame");
         setSprite(atlas.getSprite(ResourceLocation.fromNamespaceAndPath("minecraft",sprite)));
-        if (pose.water) setColor(core ? .25f : .64f, core ? .69f : .94f, 1);
+        if (pose.leech) setColor(core?.86f:.21f, core?1:.92f, core?.98f:.84f);
+        else if (pose.wither) setColor(core?.6f:.11f, core?1:.095f, core?.98f:.17f);
+        else if (pose.water) setColor(core ? .25f : .64f, core ? .69f : .94f, 1);
         else if (pose.frost) setColor(core ? .86f : .23f + .38f * radius, core ? 1 : .82f, 1);
         else setColor(1, core ? .89f : .54f + .37f * radius, core ? .45f : .24f);
     }
@@ -62,6 +65,7 @@ final class BreathParticle extends TextureSheetParticle {
         if (pose == null || pose.reach <= .01) return;
         float t = age + pt;
         float fraction = (seed + t * (core ? .157f : .119f)) % 1;
+        if(pose.leech)fraction=1-fraction;
         double along = pose.reach * fraction;
         float phase = angle + t * .16f + fraction * 4;
         double spread = pose.radius(along) * radius * Math.min(1, .2 + along * .57);
@@ -74,6 +78,8 @@ final class BreathParticle extends TextureSheetParticle {
         z = zo = point.z;
         alpha = (core ? .95f : .82f) * Mth.clamp((1 - fraction) * 9, 0, 1);
         quadSize = size * (.64f + .96f * fraction);
+        if(pose.wither&&!core)quadSize*=1.8f;
+        if(pose.leech)quadSize*=.73f;
         super.render(buffer, camera, pt);
     }
 

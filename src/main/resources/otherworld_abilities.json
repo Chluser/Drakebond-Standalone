@@ -1,0 +1,196 @@
+{
+  "skills": {
+    "leech": {
+      "levels": [3, 8, 15], "cooldown": 10,
+      "recipes": [
+        {"minecraft:bone": 4, "minecraft:redstone": 6},
+        {"minecraft:soul_sand": 4, "minecraft:fermented_spider_eye": 2},
+        {"minecraft:ghast_tear": 1, "minecraft:soul_lantern": 3, "minecraft:diamond": 1}
+      ]
+    },
+    "veil": {
+      "levels": [6, 12, 20], "cooldown": 23,
+      "recipes": [
+        {"minecraft:glass": 6, "minecraft:string": 6},
+        {"minecraft:phantom_membrane": 1, "minecraft:soul_torch": 6},
+        {"minecraft:ghast_tear": 2, "minecraft:amethyst_shard": 12, "minecraft:ender_pearl": 3}
+      ]
+    },
+    "dread": {
+      "levels": [10, 18, 27], "cooldown": 22,
+      "recipes": [
+        {"minecraft:bone_block": 2, "minecraft:cobweb": 1},
+        {"minecraft:soul_soil": 5, "minecraft:spider_eye": 5},
+        {"minecraft:bone_block": 5, "minecraft:ghast_tear": 1, "minecraft:soul_sand": 8}
+      ]
+    },
+    "double": {
+      "levels": [15, 24, 33], "cooldown": 29,
+      "recipes": [
+        {"minecraft:amethyst_shard": 8, "minecraft:glass": 8},
+        {"minecraft:phantom_membrane": 2, "minecraft:ender_pearl": 2},
+        {"minecraft:ghast_tear": 2, "minecraft:diamond": 2, "minecraft:tinted_glass": 8}
+      ]
+    },
+    "echo": {
+      "levels": [22, 30, 40], "cooldown": 21,
+      "recipes": [
+        {"minecraft:note_block": 3, "minecraft:amethyst_shard": 10},
+        {"minecraft:sculk": 6, "minecraft:quartz": 12},
+        {"minecraft:sculk_sensor": 2, "minecraft:diamond": 2, "minecraft:amethyst_block": 5}
+      ]
+    },
+    "army": {
+      "levels": [30, 40, 50], "cooldown": 58,
+      "recipes": [
+        {"minecraft:bone_block": 4, "minecraft:soul_sand": 8},
+        {"minecraft:soul_lantern": 4, "minecraft:phantom_membrane": 3, "minecraft:emerald": 6},
+        {"minecraft:wither_skeleton_skull": 1, "minecraft:ghast_tear": 3, "minecraft:diamond": 3}
+      ]
+    },
+    "blast": {
+      "levels": [3, 8, 15], "cooldown": 14,
+      "recipes": [
+        {"minecraft:gunpowder": 6, "minecraft:fire_charge": 2},
+        {"minecraft:tnt": 3, "minecraft:blaze_rod": 2},
+        {"minecraft:tnt": 6, "minecraft:diamond": 2, "minecraft:ghast_tear": 1}
+      ]
+    },
+    "erupt": {
+      "levels": [6, 12, 20], "cooldown": 12,
+      "recipes": [
+        {"minecraft:magma_block": 4, "minecraft:coal": 8},
+        {"minecraft:lava_bucket": 1, "minecraft:magma_cream": 3},
+        {"minecraft:blackstone": 12, "minecraft:blaze_rod": 4, "minecraft:diamond": 1}
+      ]
+    },
+    "chains": {
+      "levels": [10, 18, 27], "cooldown": 16,
+      "recipes": [
+        {"minecraft:chain": 4, "minecraft:gold_ingot": 3},
+        {"minecraft:gilded_blackstone": 1, "minecraft:iron_ingot": 6},
+        {"minecraft:chain": 10, "minecraft:magma_cream": 5, "minecraft:diamond": 2}
+      ]
+    },
+    "wither": {
+      "levels": [15, 24, 33], "cooldown": 18,
+      "recipes": [
+        {"minecraft:soul_soil": 6, "minecraft:coal_block": 1},
+        {"minecraft:nether_wart": 10, "minecraft:soul_campfire": 2},
+        {"minecraft:wither_rose": 2, "minecraft:blaze_powder": 6, "minecraft:diamond": 2}
+      ]
+    },
+    "bastion": {
+      "levels": [22, 30, 40], "cooldown": 33,
+      "recipes": [
+        {"minecraft:blackstone": 16, "minecraft:gold_ingot": 8},
+        {"minecraft:obsidian": 8, "minecraft:netherite_scrap": 1},
+        {"minecraft:netherite_ingot": 1, "minecraft:crying_obsidian": 4}
+      ]
+    },
+    "rift": {
+      "levels": [30, 40, 50], "cooldown": 58,
+      "recipes": [
+        {"minecraft:obsidian": 10, "minecraft:magma_cream": 5},
+        {"minecraft:crying_obsidian": 6, "minecraft:blaze_rod": 6, "minecraft:ghast_tear": 2},
+        {"minecraft:netherite_scrap": 2, "minecraft:magma_block": 16, "minecraft:ender_eye": 3}
+      ]
+    },
+    "bolt": {
+      "levels": [3, 8, 15], "cooldown": 10,
+      "recipes": [
+        {"minecraft:copper_ingot": 8, "minecraft:redstone": 6},
+        {"minecraft:lightning_rod": 2, "minecraft:glowstone_dust": 6},
+        {"minecraft:diamond": 1, "minecraft:copper_block": 4, "minecraft:prismarine_crystals": 6}
+      ]
+    },
+    "blade": {
+      "levels": [6, 12, 20], "cooldown": 8,
+      "recipes": [
+        {"minecraft:feather": 8, "minecraft:iron_ingot": 3},
+        {"minecraft:quartz": 8, "minecraft:sugar": 8},
+        {"minecraft:phantom_membrane": 2, "minecraft:diamond": 1, "minecraft:feather": 16}
+      ]
+    },
+    "roar": {
+      "levels": [10, 18, 27], "cooldown": 28,
+      "recipes": [
+        {"minecraft:bone": 4, "minecraft:leather": 2},
+        {"minecraft:bone_block": 2, "minecraft:copper_ingot": 6},
+        {"minecraft:gold_ingot": 6, "minecraft:amethyst_shard": 8, "minecraft:diamond": 1}
+      ]
+    },
+    "dash": {
+      "levels": [15, 24, 33], "cooldown": 13,
+      "recipes": [
+        {"minecraft:feather": 12, "minecraft:sugar": 12},
+        {"minecraft:phantom_membrane": 2, "minecraft:gunpowder": 8},
+        {"minecraft:diamond": 2, "minecraft:ender_pearl": 4, "minecraft:honey_bottle": 2}
+      ]
+    },
+    "dive": {
+      "levels": [22, 30, 40], "cooldown": 16,
+      "recipes": [
+        {"minecraft:flint": 10, "minecraft:feather": 10},
+        {"minecraft:iron_block": 2, "minecraft:phantom_membrane": 2},
+        {"minecraft:diamond": 2, "minecraft:blaze_rod": 4, "minecraft:gold_block": 2}
+      ]
+    },
+    "tempest": {
+      "levels": [30, 40, 50], "cooldown": 50,
+      "recipes": [
+        {"minecraft:lightning_rod": 4, "minecraft:lapis_block": 2},
+        {"minecraft:prismarine_crystals": 12, "minecraft:ghast_tear": 2, "minecraft:copper_block": 4},
+        {"minecraft:heart_of_the_sea": 1, "minecraft:diamond": 3, "minecraft:phantom_membrane": 4}
+      ]
+    },
+    "arcane": {
+      "levels": [3, 8, 15], "cooldown": 12,
+      "recipes": [
+        {"minecraft:amethyst_shard": 6, "minecraft:ender_pearl": 1},
+        {"minecraft:lapis_lazuli": 12, "minecraft:spider_eye": 4, "minecraft:ender_pearl": 2},
+        {"minecraft:ender_eye": 3, "minecraft:amethyst_block": 4, "minecraft:diamond": 2}
+      ]
+    },
+    "blink": {
+      "levels": [6, 12, 20], "cooldown": 14,
+      "recipes": [
+        {"minecraft:ender_pearl": 2, "minecraft:redstone": 8},
+        {"minecraft:popped_chorus_fruit": 4, "minecraft:ender_pearl": 4},
+        {"minecraft:ender_eye": 3, "minecraft:diamond": 2, "minecraft:chorus_flower": 1}
+      ]
+    },
+    "miasma": {
+      "levels": [10, 18, 27], "cooldown": 18,
+      "recipes": [
+        {"minecraft:fermented_spider_eye": 2, "minecraft:obsidian": 4},
+        {"minecraft:chorus_fruit": 6, "minecraft:blaze_powder": 3},
+        {"minecraft:dragon_breath": 1, "minecraft:amethyst_block": 4, "minecraft:diamond": 2}
+      ]
+    },
+    "gravity": {
+      "levels": [15, 24, 33], "cooldown": 22,
+      "recipes": [
+        {"minecraft:obsidian": 8, "minecraft:quartz": 8},
+        {"minecraft:shulker_shell": 1, "minecraft:end_stone": 8},
+        {"minecraft:shulker_shell": 2, "minecraft:crying_obsidian": 6, "minecraft:diamond": 2}
+      ]
+    },
+    "seal": {
+      "levels": [22, 30, 40], "cooldown": 21,
+      "recipes": [
+        {"minecraft:ender_eye": 2, "minecraft:amethyst_shard": 12},
+        {"minecraft:clock": 1, "minecraft:purpur_block": 8},
+        {"minecraft:chorus_flower": 2, "minecraft:ender_eye": 4, "minecraft:diamond": 2}
+      ]
+    },
+    "collapse": {
+      "levels": [30, 40, 50], "cooldown": 52,
+      "recipes": [
+        {"minecraft:crying_obsidian": 8, "minecraft:ender_pearl": 6},
+        {"minecraft:purpur_pillar": 6, "minecraft:shulker_shell": 1, "minecraft:ender_eye": 4},
+        {"minecraft:dragon_breath": 2, "minecraft:end_crystal": 2, "minecraft:diamond": 4}
+      ]
+    }
+  }
+}

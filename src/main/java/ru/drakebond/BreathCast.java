@@ -46,7 +46,8 @@ final class BreathCast {
         Sigils.fx(dragon,skill,rank,Elements.CAST,dragon.position(),offset.normalize());
     }
 
-    private int state(int age) {return BreathPose.state(age,rank,skill==FROST)|(skill==JET?2048:0);}
+    private int state(int age) {return BreathPose.state(age,rank,skill==FROST)
+            |(skill==JET?2048:skill==LEECH?4096:skill==WITHER?8192:0);}
 
     private boolean track(ServerLevel world) {
         return target != null && target.level() == world && SpellEngine.allowed(dragon,target)
@@ -73,7 +74,7 @@ final class BreathCast {
         }
         if (age <= END && track(world)) {
             offset = EndCombat.center(target).subtract(dragon.position());
-        } else if (!released) {
+        } else if (!released || skill==LEECH && age<=END) {
             finish();
             return false;
         }
@@ -101,12 +102,30 @@ final class BreathCast {
             if (rider != null) Sigils.sendBar(dragon,rider);
         }
         int tick = age - WINDUP;
+        if(skill==LEECH){
+            Vec3 point=EndCombat.center(target);
+            if(!Targeting.clear(dragon,mouth,point)){
+                finish();
+                return false;
+            }
+            dragon.breathe(state,offset,(float)mouth.distanceTo(point));
+            if((tick-1)%PERIOD==0){
+                float before=target.getHealth();
+                if(EndCombat.hurt(EndCombat.nearest(target,mouth),EndCombat.source(dragon,SOURCE),
+                        damage(skill,rank)*(float)PERIOD/DURATION)){
+                    float taken=Math.max(0,before-target.getHealth());
+                    if(taken>0)dragon.heal(taken*(rank==3?.65f:.5f));
+                    Sigils.fx(dragon,skill,rank,RealmFx.THREAD,point,mouth.subtract(point));
+                }
+            }
+            return true;
+        }
         double reach = range(skill,rank) * Math.min(1, tick / 4.);
         Vec3 end = Targeting.clip(dragon,mouth,mouth.add(rig.direction.scale(reach))).getLocation();
         double length = mouth.distanceTo(end);
         dragon.breathe(state,offset,(float)length);
         if (length < .01) return true;
-        for (var v : world.getEntitiesOfClass(LivingEntity.class,new AABB(mouth,end).inflate(width(rank)+4))) {
+        for (var v : world.getEntitiesOfClass(LivingEntity.class,new AABB(mouth,end).inflate(rig.radius(length)+4))) {
             if (!SpellEngine.allowed(dragon,v)) continue;
             Entity contact = contact(v,rig,length);
             if (contact == null) continue;
@@ -123,6 +142,10 @@ final class BreathCast {
 
     private Entity contact(LivingEntity victim, BreathPose rig, double length) {
         if (victim instanceof EnderDragon boss) {
+            if(boss.isNoAi() && EndCombat.detached(EndCombat.focus(boss))){
+                var body=EndCombat.focus(boss);
+                return inCone(body,rig,length)?body:null;
+            }
             // Head first. Even if several parts overlap, one boss takes one pulse.
             for (var part : boss.getSubEntities()) if (inCone(part,rig,length)) return part;
             return null;
@@ -131,7 +154,7 @@ final class BreathCast {
     }
 
     private boolean inCone(Entity part, BreathPose rig, double length) {
-        var box = part.getBoundingBox();
+        var box = EndCombat.bounds(part);
         double along = box.getCenter().subtract(rig.mouth).dot(rig.direction);
         if (along < -part.getBbWidth()*.5 || along > length + part.getBbWidth()*.5) return false;
         double distance = Math.max(0,Math.min(length,along));
@@ -149,6 +172,12 @@ final class BreathCast {
             Elements.impulse(v,rig.direction.scale(force).add(0,.035,0),1.25);
         }
         else if (skill == FIRE) v.setSecondsOnFire(5*m);
+        else if (skill == WITHER) {
+            if(pulse) {
+                SpellEngine.effect(v,MobEffects.WITHER,4*m,m,dragon);
+                Otherworld.denyHealing(dragon,v,rank);
+            }
+        }
         else {
             if (v.isOnFire()) v.clearFire();
             SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,8*m,3*m,dragon);

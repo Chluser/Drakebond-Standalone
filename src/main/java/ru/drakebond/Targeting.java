@@ -12,6 +12,7 @@ final class Targeting {
             || v instanceof ArmorStand || v.getUUID().equals(d.getOwnerUUID())|| !v.isAttackable())return false;
         var owner=d.getOwner();
         if(v instanceof GroveEntity g && g.serves(d))return false;
+        if(v instanceof Revenant shade && shade.serves(d))return false;
         if(v instanceof Player player){
             if(!pvp||player.isCreative()||!(owner instanceof Player o)||!o.canHarmPlayer(player))return false;
             if(d.level().getServer()!=null&&!d.level().getServer().isPvpAllowed())return false;
@@ -34,7 +35,9 @@ final class Targeting {
     /** Rank candidates by angular distance to the sight line; closer wins when the ray crosses both. */
     static boolean locks(int skill) {
         return skill==Art.ARC || skill==Art.FIRE || skill==Art.FROST || skill==Art.JET
-                || skill==Art.FANG || skill==Art.PRISON || skill==Art.DEPTHS;
+                || skill==Art.FANG || skill==Art.PRISON || skill==Art.DEPTHS
+                || skill==Art.LEECH || skill==Art.WITHER || skill==Art.ECHO || skill==Art.CHAINS
+                || skill==Art.BOLT || skill==Art.DIVE || skill==Art.BLINK || skill==Art.SEAL;
     }
     static LivingEntity pick(EndDrake d,Player rider,int skill,int rank,boolean pvp,boolean friends){
         if(!locks(skill)||rank<1)return null;
@@ -63,7 +66,7 @@ final class Targeting {
 
     static boolean area(int id) {
         return id==Art.METEOR || id==Art.BLIZZARD || id==Art.VORTEX || id==Art.ROOTS
-                || id==Art.SPORES || id==Art.TREE;
+                || id==Art.SPORES || id==Art.TREE || id==Art.RIFT || id==Art.GRAVITY || id==Art.COLLAPSE;
     }
 
     /** Ground spells accept an empty point or a visible target. Never pick behind a wall. */

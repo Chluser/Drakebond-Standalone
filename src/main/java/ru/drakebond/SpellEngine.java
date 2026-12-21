@@ -35,6 +35,7 @@ final class SpellEngine {
     @SubscribeEvent public void stop(ServerStoppedEvent e){active.clear();}
     @SubscribeEvent public void unload(LevelEvent.Unload e){if(e.getLevel() instanceof ServerLevel l)active.remove(l);}
     static boolean allowed(EndDrake d,LivingEntity v){return Targeting.allowed(d,v,config.hurtOtherPlayers,config.friendlyFire);}
+    static boolean channel(int id){return id==FIRE||id==FROST||id==JET||id==WITHER||id==LEECH;}
     static void say(ServerPlayer p,String key,Object... args){p.displayClientMessage(Component.translatable(key,args),true);}
     static void manual(ServerPlayer p,EndDrake d,int which,int marked){
         var a=get(d);int page=slot(a,which);
@@ -50,7 +51,7 @@ final class SpellEngine {
             say(p,"drakebond.cast.target");return;
         }
         var dir=victim!=null?EndCombat.center(victim).subtract(d.getEyePosition()).normalize()
-            :i==BLAST||i==LANCE?Targeting.aim(d,p,range(i,rank)):p.getViewVector(1);
+            :i==BLAST||i==LANCE||i==BLADE||i==MIASMA?Targeting.aim(d,p,range(i,rank)):p.getViewVector(1);
         cast(d,i,rank,dir,victim,true);
     }
     static boolean allies(EndDrake d,LivingEntity x){
@@ -70,7 +71,7 @@ final class SpellEngine {
         if(d.getControllingPassenger() instanceof ServerPlayer p){
             if(d.tickCount%10==0)sendBar(d,p);return;
         }
-        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()
+        if(!config.autoCast||d.tickCount%10!=0||d.isVehicle()||d.isOrderedToSit()||d.isInSittingPose()||d.veiled()||d.rushing()
                 ||d.isNoAi()||d.combat.windingUp()||d.strikeFrame(0).type()!=null)return;
         var foe=d.getTarget();
         if(foe==null||!foe.isAlive()||!allowed(d,foe))return;
@@ -84,7 +85,8 @@ final class SpellEngine {
             if(page<0||ranks[page]==0)continue;
             int i=school.spell(page),rank=ranks[page];
             if(left(a,CD[i],now)>0)continue;
-            if((pass==0)!=(i==GRACE||i==CLEANSE||i==PHOENIX||i==ZERO||i==SHELL&&d.getHealthFraction()<.55f))continue;
+            if((pass==0)!=(i==GRACE||i==CLEANSE||i==PHOENIX||i==ZERO||i==VEIL||
+                    (i==SHELL||i==BASTION||i==LEECH)&&d.getHealthFraction()<.55f))continue;
             if(i==GRACE){
                 if(!needsHeal(d,range(i,rank)))continue;
                 cast(d,i,rank,Vec3.ZERO,null,false);return;
@@ -103,8 +105,9 @@ final class SpellEngine {
     }
     private static boolean cast(EndDrake d,int i,int rank,Vec3 dir,LivingEntity target,boolean manual){
         var a=get(d);var l=(ServerLevel)d.level();long now=l.getGameTime();
-        boolean breath=i==FIRE||i==FROST||i==JET;
+        boolean breath=channel(i);
         if(i>=N && !breath && !Elements.begin(d,i,rank,dir,target,manual))return false;
+        if(i!=VEIL)Otherworld.breakVeil(d);
         if(!breath)a.putLong(CD[i],now+20L*spec(d,i).seconds());
         a.putLong("GlobalUntil",now+(breath?BreathPose.END+BreathPose.RECOVERY:24));
         if(i!=GRACE)Drakebond.data(d).putLong("RestAt",now+200);
@@ -112,6 +115,7 @@ final class SpellEngine {
         Vec3 origin=d.getEyePosition();
         if(i==GRACE&&School.of(d)==School.GROVE)Elements.bless(d,rank);
         else if(!breath){
+            d.perform(i);
             ElementSounds.cast(d,i,origin);
             fx(d,i,rank,Elements.CAST,d.position(),dir);
         }
@@ -126,6 +130,8 @@ final class SpellEngine {
     }
     static void pulse(EndDrake d,int i,int rank){
         int radius=range(i,rank),m=multiplier(rank);
+        boolean gale=i==ROAR&&School.of(d)==School.AETHER;
+        if(gale)Otherworld.reflect(d,rank);
         if(i==GRACE)Elements.repelEnemies(d,d.getBoundingBox().getCenter(),radius);
         for(var x:d.level().getEntitiesOfClass(LivingEntity.class,d.getBoundingBox().inflate(radius))){
             if(d.distanceToSqr(x)>radius*radius)continue;
@@ -135,6 +141,7 @@ final class SpellEngine {
                 }else if(allies(d,x))effect(x,MobEffects.REGENERATION,10*m,2*m,d);
             }else if(allowed(d,x)){
                 Elements.hit(d,x,d.position(),IMPACT);
+                if(gale)Elements.impulse(x,x.position().subtract(d.position()).normalize().scale(m==1?1.15:1.75).add(0,.35,0),2);
                 effect(x,MobEffects.MOVEMENT_SLOWDOWN,20*m,4*m,d);
                 effect(x,MobEffects.WEAKNESS,20*m,m,d);
             }
@@ -169,9 +176,9 @@ final class SpellEngine {
         for(var entity:victims)if(entity instanceof LivingEntity x && allowed(b.dragon,x)){
             Entity part=EndCombat.nearest(x,b.pos);
             double dist=part==x ? x.getBoundingBox().getCenter().distanceTo(b.pos)
-                    : Math.sqrt(part.getBoundingBox().distanceToSqr(b.pos));
+                    : Math.sqrt(EndCombat.bounds(part).distanceToSqr(b.pos));
             if(dist>radius)continue;
-            float amount=(float)(damage(BLAST,b.rank)*(1-.55*dist/radius)*Explosion.getSeenPercent(b.pos,part));
+            float amount=(float)(damage(BLAST,b.rank)*(1-.55*dist/radius)*Explosion.getSeenPercent(b.pos,EndCombat.detached(part)?x:part));
             if(amount>0)EndCombat.hurt(part,b.source,amount);
         }
         fx(b.dragon,BLAST,b.rank,3,b.pos,Vec3.ZERO);
@@ -191,7 +198,7 @@ final class SpellEngine {
         int age;
         Cast(EndDrake d,int id,int rank,Vec3 origin,Vec3 dir,LivingEntity target,boolean manual){
             this.d=d;this.i=id;r=rank;m=multiplier(r);pos=origin;forward=dir;this.target=target;this.manual=manual;owner=d.getOwnerUUID();
-            breath=id==FIRE||id==FROST||id==JET?new BreathCast(d,id,rank,target,manual):null;
+            breath=channel(id)?new BreathCast(d,id,rank,target,manual):null;
         }
         boolean step(ServerLevel l){
             if(!d.isAlive()||d.level()!=l||!d.isTame()||!Objects.equals(owner,d.getOwnerUUID())||++age>100) {

@@ -69,6 +69,13 @@ record ElementMesh(VertexConsumer out,Matrix4f matrix,Vec3 eye) {
         }
         ring(mid,r,.04*r,color,Math.min(168,alpha*6));
     }
+    void billow(Vec3 p,double width,double height,double depth,int face,int top,int edge,int a){
+        Vec3 b=p.add(-width,-height,-depth),c=b.add(width*2,0,0),d=c.add(0,height*2,0),e=b.add(0,height*2,0);
+        Vec3 f=b.add(0,0,depth*2),g=c.add(0,0,depth*2),h=d.add(0,0,depth*2),i=e.add(0,0,depth*2);
+        quad(b,c,d,e,face,a);quad(g,f,i,h,face,a);
+        quad(c,g,h,d,edge,a);quad(f,b,e,i,edge,a);
+        quad(e,d,h,i,top,a);quad(f,g,c,b,face,a);
+    }
     void rock(Vec3 center,double s,float angle,int shade,int alpha) {
         Vec3 x=EAST.scale(s).yRot(angle);
         Vec3 y=UP.scale(s).xRot(angle*.7f).yRot(angle);

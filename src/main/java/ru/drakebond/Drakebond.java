@@ -41,6 +41,7 @@ public final class Drakebond {
         GateStaff.register(context.getModEventBus());
         CargoMenu.register(context.getModEventBus());
         GroveEntity.register(context.getModEventBus());
+        Revenant.register(context.getModEventBus());
         GroveBlocks.register(context.getModEventBus());
         ElementSounds.register(context.getModEventBus());
         Net.init();
@@ -49,6 +50,7 @@ public final class Drakebond {
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new SpellEngine());
         MinecraftForge.EVENT_BUS.register(new Elements());
+        MinecraftForge.EVENT_BUS.register(new Otherworld());
     }
 
     static boolean pet(EndDrake d) {

@@ -58,6 +58,11 @@ final class CompanionCombat {
     boolean windingUp() { return strike != null; }
 
     void pursue(Entity target) {
+        if (d.veiled() || d.rushing()) {
+            if (strike!=null)stop();
+            d.getNavigation().stop();
+            return;
+        }
         long now = d.level().getGameTime();
         if (opponent != target || (strike != null && now > impact)) {
             stop();
@@ -71,12 +76,12 @@ final class CompanionCombat {
             if (duelPart == null || d.distanceToSqr(boss) > 18*18) duelPart = EndCombat.focus(boss);
             else if (strike == null) {
                 var near = EndCombat.nearest(boss,chest);
-                if (Math.sqrt(near.getBoundingBox().distanceToSqr(chest)) + .85
-                        < Math.sqrt(duelPart.getBoundingBox().distanceToSqr(chest))) duelPart = near;
+                if (Math.sqrt(EndCombat.bounds(near).distanceToSqr(chest)) + .85
+                        < Math.sqrt(EndCombat.bounds(duelPart).distanceToSqr(chest))) duelPart = near;
             }
             focus = duelPart;
         }
-        Vec3 delta = focus.position().subtract(d.position());
+        Vec3 delta = EndCombat.position(focus).subtract(d.position());
         double gap = delta.horizontalDistance();
         float size = d.getScale();
         Vec3 forward = Vec3.directionFromRotation(0, d.getYRot());
@@ -99,6 +104,9 @@ final class CompanionCombat {
         if (rear) {
             Vec3 ahead = d.getEyePosition().add(forward.scale(6));
             d.getLookControl().setLookAt(ahead.x, ahead.y, ahead.z, 25, 16);
+        } else if(EndCombat.detached(focus)){
+            Vec3 body=EndCombat.bounds(focus).getCenter();
+            d.getLookControl().setLookAt(body.x,body.y,body.z,32,24);
         } else d.getLookControl().setLookAt(focus, 32, 24);
 
         double dot = dir.dot(forward);
@@ -125,9 +133,9 @@ final class CompanionCombat {
             double max = released == POUNCE ? 3.95 : reach + .35;
             if (!airSlam && visible && looking && !high && edge <= max * size && gap > .1 && released.aligned(dot)) {
                 Vec3 root = d.position().add(0, (rear ? 1.7 : 2.1)*size, 0);
-                var hit = EndCombat.clip(target,root,focus.getBoundingBox().getCenter(),0);
+                var hit = EndCombat.clip(target,root,EndCombat.bounds(focus).getCenter(),0);
                 Entity part = hit == null ? focus : hit.part();
-                Vec3 contact = hit == null ? focus.getBoundingBox().getCenter() : hit.point();
+                Vec3 contact = hit == null ? EndCombat.bounds(focus).getCenter() : hit.point();
                 if (d.doHurtTarget(part)) {
                     if (part instanceof LivingEntity living && living.isAlive())
                         living.knockback(released.push, -dir.x, -dir.z);
@@ -148,7 +156,7 @@ final class CompanionCombat {
 
     private boolean clear(Entity target, boolean behind) {
         Vec3 root = d.position().add(0, (behind ? 1.7 : 2.1) * d.getScale(), 0);
-        return Targeting.clear(d, root, target.getBoundingBox().getCenter());
+        return Targeting.clear(d, root, EndCombat.bounds(target).getCenter());
     }
 
     // Stationary and no-AI targets can be resting on the ground without setting onGround.

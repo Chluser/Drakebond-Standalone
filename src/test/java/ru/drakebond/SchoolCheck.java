@@ -41,8 +41,9 @@ public final class SchoolCheck {
             }
             for(int first=0;first<=6;first++)for(int second=0;second<=6;second++) {
                 if(first!=0&&first==second)continue;
-                for(int seed=0;seed<64;seed++){
+                for(int seed=0;seed<128;seed++){
                     CompoundTag tag=new CompoundTag();
+                    if(seed>=64)tag.putString("School","classic");
                     int[] ranks=new int[7];
                     for(int i=0;i<7;i++)ranks[i]=((seed>>i)+3*i)%4;
                     tag.putIntArray("Levels",ranks);
@@ -64,13 +65,16 @@ public final class SchoolCheck {
                     if(school==School.EMBER)check(next[0]==ranks[Art.FIRE],"flame");
                     if(school==School.RIME)check(next[0]==ranks[Art.FROST],"frost");
                     if(school==School.GROVE)check(next[2]==ranks[Art.GRACE],"grace");
+                    if(school==School.NETHER)check(next[0]==ranks[Art.BLAST],"nether blast");
+                    if(school==School.AETHER)check(next[2]==ranks[Art.ROAR],"aether roar");
+                    if(school==School.END)check(next[0]==ranks[Art.ARC],"end arcane");
                     Arrays.sort(ranks);Arrays.sort(next);
                     check(Arrays.equals(ranks,next),"lost rank");
                     ++count;
                 }
             }
         }
-        check(unique.size()==24,"number of specialized spells");
+        check(unique.size()==48,"number of specialized spells");
         System.out.println("PASS elemental catalog, slots, cooldowns and "+count+" migrations");
     }
 }

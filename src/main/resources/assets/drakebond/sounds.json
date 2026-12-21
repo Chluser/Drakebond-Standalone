@@ -218,5 +218,121 @@
   "skill.arcane_hit": {
     "subtitle": "subtitles.drakebond.skill.arcane_hit",
     "sounds": [{"name": "drakebond:skills/arcane_hit", "attenuation_distance": 32}]
+  },
+  "skill.leech": {
+    "subtitle": "subtitles.drakebond.skill.leech",
+    "sounds": [{"name": "drakebond:skills/leech", "attenuation_distance": 32}]
+  },
+  "skill.veil": {
+    "subtitle": "subtitles.drakebond.skill.veil",
+    "sounds": [{"name": "drakebond:skills/veil", "attenuation_distance": 32}]
+  },
+  "skill.dread": {
+    "subtitle": "subtitles.drakebond.skill.dread",
+    "sounds": [{"name": "drakebond:skills/dread", "attenuation_distance": 32}]
+  },
+  "skill.double": {
+    "subtitle": "subtitles.drakebond.skill.double",
+    "sounds": [{"name": "drakebond:skills/double", "attenuation_distance": 32}]
+  },
+  "skill.echo": {
+    "subtitle": "subtitles.drakebond.skill.echo",
+    "sounds": [{"name": "drakebond:skills/echo", "attenuation_distance": 32}]
+  },
+  "skill.army": {
+    "subtitle": "subtitles.drakebond.skill.army",
+    "sounds": [{"name": "drakebond:skills/army", "attenuation_distance": 32}]
+  },
+  "skill.erupt": {
+    "subtitle": "subtitles.drakebond.skill.erupt",
+    "sounds": [{"name": "drakebond:skills/erupt", "attenuation_distance": 32}]
+  },
+  "skill.chains": {
+    "subtitle": "subtitles.drakebond.skill.chains",
+    "sounds": [{"name": "drakebond:skills/chains", "attenuation_distance": 32}]
+  },
+  "skill.wither": {
+    "subtitle": "subtitles.drakebond.skill.wither",
+    "sounds": [{"name": "drakebond:skills/wither", "attenuation_distance": 32}]
+  },
+  "skill.bastion": {
+    "subtitle": "subtitles.drakebond.skill.bastion",
+    "sounds": [{"name": "drakebond:skills/bastion", "attenuation_distance": 32}]
+  },
+  "skill.rift": {
+    "subtitle": "subtitles.drakebond.skill.rift",
+    "sounds": [{"name": "drakebond:skills/rift", "attenuation_distance": 32}]
+  },
+  "skill.bolt": {
+    "subtitle": "subtitles.drakebond.skill.bolt",
+    "sounds": [{"name": "drakebond:skills/bolt", "attenuation_distance": 32}]
+  },
+  "skill.blade": {
+    "subtitle": "subtitles.drakebond.skill.blade",
+    "sounds": [{"name": "drakebond:skills/blade", "attenuation_distance": 32}]
+  },
+  "skill.dash": {
+    "subtitle": "subtitles.drakebond.skill.dash",
+    "sounds": [{"name": "drakebond:skills/dash", "attenuation_distance": 32}]
+  },
+  "skill.dive": {
+    "subtitle": "subtitles.drakebond.skill.dive",
+    "sounds": [{"name": "drakebond:skills/dive", "attenuation_distance": 32}]
+  },
+  "skill.tempest": {
+    "subtitle": "subtitles.drakebond.skill.tempest",
+    "sounds": [{"name": "drakebond:skills/tempest", "attenuation_distance": 32}]
+  },
+  "skill.blink": {
+    "subtitle": "subtitles.drakebond.skill.blink",
+    "sounds": [{"name": "drakebond:skills/blink", "attenuation_distance": 32}]
+  },
+  "skill.miasma": {
+    "subtitle": "subtitles.drakebond.skill.miasma",
+    "sounds": [{"name": "drakebond:skills/miasma", "attenuation_distance": 32}]
+  },
+  "skill.gravity": {
+    "subtitle": "subtitles.drakebond.skill.gravity",
+    "sounds": [{"name": "drakebond:skills/gravity", "attenuation_distance": 32}]
+  },
+  "skill.seal": {
+    "subtitle": "subtitles.drakebond.skill.seal",
+    "sounds": [{"name": "drakebond:skills/seal", "attenuation_distance": 32}]
+  },
+  "skill.collapse": {
+    "subtitle": "subtitles.drakebond.skill.collapse",
+    "sounds": [{"name": "drakebond:skills/collapse", "attenuation_distance": 32}]
+  },
+  "skill.ghost_hit": {
+    "subtitle": "subtitles.drakebond.skill.ghost_hit",
+    "sounds": [{"name": "drakebond:skills/ghost_hit", "attenuation_distance": 24}]
+  },
+  "skill.soul_break": {
+    "subtitle": "subtitles.drakebond.skill.soul_break",
+    "sounds": [{"name": "drakebond:skills/soul_break", "attenuation_distance": 32}]
+  },
+  "skill.magma_hit": {
+    "subtitle": "subtitles.drakebond.skill.magma_hit",
+    "sounds": [{"name": "drakebond:skills/magma_hit", "attenuation_distance": 24}]
+  },
+  "skill.chain_snap": {
+    "subtitle": "subtitles.drakebond.skill.chain_snap",
+    "sounds": [{"name": "drakebond:skills/chain_snap", "attenuation_distance": 32}]
+  },
+  "skill.thunder_hit": {
+    "subtitle": "subtitles.drakebond.skill.thunder_hit",
+    "sounds": [{"name": "drakebond:skills/thunder_hit", "attenuation_distance": 24}]
+  },
+  "skill.gale_hit": {
+    "subtitle": "subtitles.drakebond.skill.gale_hit",
+    "sounds": [{"name": "drakebond:skills/gale_hit", "attenuation_distance": 24}]
+  },
+  "skill.warp_hit": {
+    "subtitle": "subtitles.drakebond.skill.warp_hit",
+    "sounds": [{"name": "drakebond:skills/warp_hit", "attenuation_distance": 24}]
+  },
+  "skill.void_break": {
+    "subtitle": "subtitles.drakebond.skill.void_break",
+    "sounds": [{"name": "drakebond:skills/void_break", "attenuation_distance": 32}]
   }
 }

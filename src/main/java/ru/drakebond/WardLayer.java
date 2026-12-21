@@ -25,10 +25,11 @@ public final class WardLayer extends RenderLayer<TameableDragon,DragonModel> {
                                  float walk,float speed,float pt,float age,float yaw,float pitch){
         if(!(dragon instanceof EndDrake pet)||pet.armor()==0||!pet.isAlive()||pet.isInvisible())return;
         boolean ice=pet.armor()==Art.SHELL;
-        Block plate=ice?Blocks.BLUE_ICE:Blocks.SPRUCE_LOG;
-        Block edge=ice?Blocks.PACKED_ICE:Blocks.MOSS_BLOCK;
-        Block rune=ice?Blocks.SEA_LANTERN:Blocks.VERDANT_FROGLIGHT;
-        Block barb=ice?Blocks.PACKED_ICE:Blocks.STRIPPED_OAK_LOG;
+        boolean black=pet.armor()==Art.BASTION;
+        Block plate=black?Blocks.NETHERITE_BLOCK:ice?Blocks.BLUE_ICE:Blocks.SPRUCE_LOG;
+        Block edge=black?Blocks.GILDED_BLACKSTONE:ice?Blocks.PACKED_ICE:Blocks.MOSS_BLOCK;
+        Block rune=black?Blocks.SHROOMLIGHT:ice?Blocks.SEA_LANTERN:Blocks.VERDANT_FROGLIGHT;
+        Block barb=black?Blocks.POLISHED_BASALT:ice?Blocks.PACKED_ICE:Blocks.STRIPPED_OAK_LOG;
         pose.pushPose();
         pose.scale(.0625f,.0625f,.0625f);
         for(int side:new int[]{-1,1}){
@@ -51,10 +52,10 @@ public final class WardLayer extends RenderLayer<TameableDragon,DragonModel> {
                 pose.translate(side*(depth+.55),y-3.1,z);
                 pose.mulPose(Axis.ZP.rotationDegrees(side*(ice?27:43)));
                 pose.mulPose(Axis.XP.rotationDegrees(ice?-29:-43));
-                float h=ice?5+(j%3)*1.5f:9+(j%2)*2.5f;
+                float h=black?3+(j%2)*1.5f:ice?5+(j%3)*1.5f:9+(j%2)*2.5f;
                 piece(pose,out,light,plate,0,-1.2,0,4.6,4.7,4.7);
                 piece(pose,out,light,barb,0,-h*.5,0,3.15,h,3.15);
-                piece(pose,out,ice?0xf000f0:light,ice?rune:Blocks.BONE_BLOCK,0,-h-.85,0,1.65,2.5,1.65);
+                piece(pose,out,ice||black?0xf000f0:light,ice||black?rune:Blocks.BONE_BLOCK,0,-h-.85,0,1.65,2.5,1.65);
                 pose.popPose();
             }
         }

@@ -19,7 +19,8 @@ final class ElementSounds {
     private ElementSounds() {}
     static void register(IEventBus bus) {
         for(int i=0;i<Art.COUNT;i++)if(i!=Art.CARGO)register(Art.KEYS[i]);
-        for(String cue:new String[]{"ice_hit","ice_tap","shatter","fire_hit","bite","water_hit","decay","wood_hit","ritual","arcane_hit"})register(cue);
+        for(String cue:new String[]{"ice_hit","ice_tap","shatter","fire_hit","bite","water_hit","decay","wood_hit","ritual","arcane_hit",
+                "ghost_hit","soul_break","magma_hit","chain_snap","thunder_hit","gale_hit","warp_hit","void_break"})register(cue);
         SOUNDS.register(bus);
     }
     private static void register(String key){

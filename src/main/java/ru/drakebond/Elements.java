@@ -59,7 +59,8 @@ final class Elements {
 
     static boolean self(int id) {
         return switch(id) {
-            case MANTLE,PHOENIX,SHELL,ZERO,CLEANSE,DOME,GUARDS,THORNS -> true;
+            case MANTLE,PHOENIX,SHELL,ZERO,CLEANSE,DOME,GUARDS,THORNS,
+                 VEIL,DOUBLE,ARMY,BASTION,TEMPEST -> true;
             default -> false;
         };
     }
@@ -71,7 +72,7 @@ final class Elements {
         return SpellEngine.allies(d,v) && v!=d.getTarget() && !(v instanceof EnderDragon || v instanceof CrownMotherEntity);
     }
     static boolean hardControl(LivingEntity x){
-        return !(x instanceof EnderDragon || x instanceof CrownMotherEntity || x instanceof GroveEntity)
+        return !(x instanceof EnderDragon || x instanceof CrownMotherEntity || x instanceof GroveEntity || x instanceof Revenant)
                 && !x.getType().is(Tags.EntityTypes.BOSSES) && !x.isPassenger() && !x.isVehicle();
     }
     static boolean enemy(EndDrake d,LivingEntity v){
@@ -82,7 +83,7 @@ final class Elements {
     }
     static boolean inRange(EndDrake d,LivingEntity v,Vec3 center,double radius) {
         Entity part=EndCombat.nearest(v,center);
-        var box=part.getBoundingBox();
+        var box=EndCombat.bounds(part);
         return box.distanceToSqr(center)<=radius*radius && Targeting.clear(d,center,box.getCenter());
     }
     static List<LivingEntity> foes(EndDrake d,Vec3 point,double radius) {
@@ -123,6 +124,14 @@ final class Elements {
             case GUARDS -> distance<24;
             case TRAIL -> distance>5;
             case FANG -> distance>2;
+            case VEIL -> d.getHealthFraction() < .45f && !d.veiled();
+            case BASTION -> distance < 12 || d.getHealthFraction() < .65f;
+            case DIVE -> d.isFlying() && d.getY()-foe.getY()>=4;
+            case DASH -> d.isFlying() && distance>8;
+            case DOUBLE,ARMY,TEMPEST -> distance<=range(i,rank)+3;
+            case ERUPT -> d.onGround();
+            case CHAINS,SEAL -> hardControl(foe);
+            case BLINK -> distance>6;
             default -> true;
         };
     }
@@ -131,7 +140,7 @@ final class Elements {
         ServerPlayer rider=manual && d.getControllingPassenger() instanceof ServerPlayer p?p:null;
         if(manual&&rider==null)return false;
         ServerLevel world=(ServerLevel)d.level();
-        if ((i==DEPTHS || i==PRISON) && (target==null||!hardControl(target))) {
+        if ((i==DEPTHS || i==PRISON || i==CHAINS || i==SEAL) && (target==null||!hardControl(target))) {
             if(rider!=null)SpellEngine.say(rider,"drakebond.element.control");
             return false;
         }
@@ -163,6 +172,7 @@ final class Elements {
             if(rider!=null)SpellEngine.say(rider,"drakebond.element.chill");
             return false;
         }
+        if(i>=LEECH) return Otherworld.begin(d,i,rank,point,dir,target,rider);
         ElementCast cast=new ElementCast(d,i,rank,point,dir,target,rider);
         var effects=scene(world).effects;
         if(manual && rider.isCreative()){

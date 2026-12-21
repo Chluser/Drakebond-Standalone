@@ -23,6 +23,7 @@ import static ru.drakebond.Art.*;
 public final class Rider {
     static final ResourceLocation ICONS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/arts.png");
     private static final ResourceLocation CARGO_ICON=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/cargo.png");
+    private static final ResourceLocation REALMS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/realms.png");
     private static final ResourceLocation ELEMENTS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/elements.png");
     private static Sigils.Bar current;
     private static int elapsed;
@@ -90,7 +91,7 @@ public final class Rider {
                 var start=d.getEyePosition();
                 var dir=Targeting.aim(d,mc.player,range(i,rank));
                 impact=Targeting.trace(d,start,start.add(dir.scale(range(i,rank))),rank,current.pvp(),current.friends());
-            } else if ((Targeting.area(i)||i==LANCE)&&impact==null) {
+            } else if ((Targeting.area(i)||i==LANCE||i==BLADE||i==MIASMA)&&impact==null) {
                 impactColor=TINT[i];
                 impact=Targeting.location(d,mc.player,i,rank,current.pvp(),current.friends());
             } else if (Targeting.locks(i)) {
@@ -128,6 +129,7 @@ public final class Rider {
         if(i<0||i>=COUNT)return;
         RenderSystem.enableBlend();
         if(i==CARGO)g.blit(CARGO_ICON,x,y,size,size,0f,0f,24,24,24,24);
+        else if(i>=LEECH)g.blit(REALMS,x,y,size,size,(i-LEECH)%7*24f,(i-LEECH)/7*24f,24,24,168,72);
         else if(i>=N)g.blit(ELEMENTS,x,y,size,size,(i-N)%7*24f,(i-N)/7*24f,24,24,168,72);
         else g.blit(ICONS,x,y,size,size,i*24f,0f,24,24,144,24);
         RenderSystem.disableBlend();

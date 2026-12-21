@@ -23,7 +23,7 @@ final class CompanionLanding extends Goal {
     }
 
     @Override public boolean canUse() {
-        if (!dragon.isTame() || dragon.isVehicle() || dragon.isPassenger() || !dragon.isFlying()
+        if (!dragon.isTame() || dragon.isVehicle() || dragon.isPassenger() || dragon.rushing() || !dragon.isFlying()
                 || dragon.onGround() || dragon.isInWater()) return false;
         var owner = dragon.getOwner();
         // Leave long-distance teleportation to DragonFollowOwnerGoal.
