@@ -57,6 +57,13 @@ with zipfile.ZipFile(p) as z:
  assert len(skills)==48
  realm_icons=z.read('assets/drakebond/textures/gui/realms.png')
  assert struct.unpack_from('>II',realm_icons,16)==(168,72)
+ for name in ('BreedBanner','DragonTheme'):
+  assert 'ru/drakebond/'+name+'.class' in files
+ headers=z.read('assets/drakebond/textures/gui/breeds.png')
+ w,h=struct.unpack_from('>II',headers,16)
+ assert headers.startswith(b'\x89PNG') and w>=252 and h>=8*62 and h==w*2
+ assert 'assets/drakebond/textures/gui/sky.png' in files
+ assert 'assets/drakebond/textures/gui/crest.png' in files
  for name in ('Otherworld','Revenant','SpectralRenderer','RealmVisuals','RealmCast','RealmSpace','RealmRules'):
   assert 'ru/drakebond/'+name+'.class' in files
  icons=z.read('assets/drakebond/textures/gui/elements.png')

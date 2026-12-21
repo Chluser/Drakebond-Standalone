@@ -103,6 +103,15 @@ tasks.register('checkRealms', JavaExec) {
 }
 tasks.named('check') { dependsOn 'checkRealms' }
 
+tasks.register('checkThemes', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.ThemeCheck'
+    systemProperty 'java.awt.headless', 'true'
+}
+tasks.named('check') { dependsOn 'checkThemes' }
+
 tasks.register('checkGroveSave', JavaExec) {
     dependsOn testClasses
     workingDir layout.buildDirectory

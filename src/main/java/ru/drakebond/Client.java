@@ -37,7 +37,6 @@ public final class Client {
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
         hinted=false;pending=null;wait=0;
     }
-    static String name(EndDrake d){return d.getName().getString();}
     static void message(String text){
         var p=Minecraft.getInstance().player;
         if(p!=null)p.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD),true);
@@ -96,7 +95,7 @@ public final class Client {
             if(mc.screen!=null)return;
             if(view.result()!=Net.OK){message(tr("drakebond.error.away"));return;}
             for(var entity:mc.level.entitiesForRendering())if(entity instanceof EndDrake d && view.id().equals(d.getUUID())){
-                mc.setScreen(new BondScreen(name(d),view));return;
+                mc.setScreen(new BondScreen(d,view));return;
             }
             message(tr("drakebond.error.closer"));
         } else if(mc.screen instanceof BondScreen screen && view.id().equals(screen.v.id()))screen.update(view);

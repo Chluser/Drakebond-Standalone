@@ -152,10 +152,11 @@ public final class Rider {
         if(marked!=null)marker(mc,marked,g,false);
         if(secondary!=null&&secondary!=marked&&secondary!=preview)marker(mc,secondary,g,false);
         int y=Math.max(8,g.guiHeight()-124);
+        DragonTheme theme=DragonTheme.of(School.of(d));
         if(mc.player.isCreative() && (current.first()>=0 || current.second()>=0)) {
             String tip=tr("drakebond.reset.hint",Client.RESET.getTranslatedKeyMessage().getString());
             g.fill(5,y+48,13+mc.font.width(tip),y+61,0xaf07101e);
-            g.drawString(mc.font,tip,9,y+51,0xffa4deec,false);
+            g.drawString(mc.font,tip,9,y+51,theme.light,false);
         }
         for(int s=0;s<2;s++){
             int idx=s==0?current.first():current.second();if(idx<0||idx>=COUNT)continue;
@@ -169,7 +170,7 @@ public final class Rider {
             String status=key+" · "+detail;
             int w=Math.max(86,Math.max(mc.font.width(name),mc.font.width(status))+28);
             g.fill(x,yy,x+w,yy+22,0xd507101e);
-            g.fill(x,yy,x+2,yy+22,color);
+            g.fill(x,yy,x+2,yy+22,left>0||rank==1?color:theme.accent);
             icon(g,idx,x+4,yy+2,18);
             g.drawString(mc.font,name,x+24,yy+2,color,false);
             g.drawString(mc.font,status,x+24,yy+12,0xffedf5ff,false);
