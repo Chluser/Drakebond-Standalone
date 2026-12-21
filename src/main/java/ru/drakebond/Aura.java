@@ -32,8 +32,9 @@ final class Aura {
     }
     static void accept(Sigils.Flash f){
         var level=Minecraft.getInstance().level;
-        if(level==null||f.spell()<0||f.spell()>=N)return;
+        if(level==null||f.spell()<0||f.spell()>=COUNT)return;
         if(f.type()==4||f.type()==5){Rift.event(level,f);return;}
+        if(f.type()>=10){ElementVisuals.accept(level,f);return;}
         var a=new Aura(level,f);
         if(f.type()==CrownBossSpells.DIVE_WARNING){a.diveWarning(f.vec().x);return;}
         if(f.type()==2){a.trail();return;}
@@ -46,12 +47,13 @@ final class Aura {
     }
     static void tick(ClientLevel w){
         Rift.tick(w);
+        ElementVisuals.tick(w);
         for(int j=effects.size()-1;j>=0;j--){
             var a=effects.get(j);
             if(a.world!=w||!a.step())effects.remove(j);
         }
     }
-    static void clear(){effects.clear();Rift.clear();}
+    static void clear(){effects.clear();Rift.clear();ElementVisuals.clear();}
     private void sound(SoundEvent se,float volume,float pitch){
         world.playLocalSound(anchor.x,anchor.y,anchor.z,se,SoundSource.NEUTRAL,volume,pitch,false);
     }
@@ -62,7 +64,7 @@ final class Aura {
         for(int j=0;j<count;j++){
             double u=TAU*random.nextDouble(),y=random.nextDouble()*2-1;
             double radius=Math.sqrt(1-y*y),speed=(.35+.65*random.nextDouble())*velocity;
-            dot(j%4==0?END_ROD:j%2==0?color:spark[i],center,Math.cos(u)*speed*radius,speed*y,Math.sin(u)*speed*radius);
+            dot(j%4==0?END_ROD:j%2==0?color:i>=N?light:spark[i],center,Math.cos(u)*speed*radius,speed*y,Math.sin(u)*speed*radius);
         }
     }
     private void ring(Vec3 mid,double radius,int count,ParticleOptions type,double drift){
@@ -84,7 +86,7 @@ final class Aura {
             Vec3 p=anchor.add(radial.scale(.32));
             Vec3 v=radial.scale(.14).add(dir.scale(.28));
             world.addParticle(j%3==0?light:color,true,p.x,p.y,p.z,v.x,v.y,v.z);
-            if(j%2==0)dot(spark[i],p,v.x,v.y,v.z);
+            if(j%2==0)dot(i>=N?light:spark[i],p,v.x,v.y,v.z);
         }
         dot(FLASH,anchor,0,0,0);
     }
@@ -131,13 +133,13 @@ final class Aura {
             return t<8;
         }
         if(t==0){
-            sound(voices[i],i==ROAR?.84f:.67f,i==ARC?1.39f:i==ROAR?.86f:1.04f);
+            sound(i==JET?DOLPHIN_SPLASH:voices[i],i==ROAR?.84f:.67f,i==ARC?1.39f:i==ROAR?.86f:1.04f);
             if(i==GRACE)sound(ALLAY_ITEM_GIVEN,.74f,1.15f);
             if(i==FROST)sound(FIRE_EXTINGUISH,.52f,1.37f);
             if(i==BLAST||i==ARC)burst(anchor,13,.13);
         }
-        if(i==FIRE||i==FROST){
-            if(t==4)sound(i==FIRE?FIRECHARGE_USE:AMETHYST_BLOCK_CHIME,.53f,i==FIRE?.7f:1.57f);
+        if(i==FIRE||i==FROST||i==JET){
+            if(t==4)sound(i==FIRE?FIRECHARGE_USE:i==JET?PLAYER_SPLASH:AMETHYST_BLOCK_CHIME,.53f,i==FIRE?.7f:1.57f);
             return t<5;
         }
         if(i!=ROAR&&i!=GRACE)return false;
@@ -184,7 +186,7 @@ final class Aura {
             for(int j=0;j<3;j++){
                 double a=t*.185+TAU*j/3,y=(t/63.)*(h+1),r=radius*(1-.65*Math.pow(t/63.,4));
                 Vec3 p=anchor.add(r*Math.cos(a),y,r*Math.sin(a));
-                dot(color,p,0,.015,0);dot(spark[i],p,0,.035,0);
+                dot(color,p,0,.015,0);dot(i>=N?light:spark[i],p,0,.035,0);
                 if(t%3==0)dot(END_ROD,p,0,.025,0);
                 double k=a-t*.4;
                 dot(color,anchor.add(r*Math.cos(k),.2+h*(1-t/64.),r*Math.sin(k)),0,0,0);

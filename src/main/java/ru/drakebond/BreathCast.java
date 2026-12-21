@@ -42,8 +42,10 @@ final class BreathCast {
         // LivingTickEvent precedes the goal selector. Reserve the head immediately so
         // an autonomous bite cannot start on the very same tick as an inhale.
         offset = EndCombat.center(target).subtract(dragon.position());
-        dragon.breathe(BreathPose.state(0,rank,skill==FROST),offset,0);
+        dragon.breathe(state(0),offset,0);
     }
+
+    private int state(int age) {return BreathPose.state(age,rank,skill==FROST)|(skill==JET?2048:0);}
 
     private boolean track(ServerLevel world) {
         return target != null && target.level() == world && SpellEngine.allowed(dragon,target)
@@ -75,7 +77,7 @@ final class BreathCast {
             return false;
         }
 
-        int state = BreathPose.state(age,rank,skill==FROST);
+        int state = state(age);
         if (age <= WINDUP || age > END) {
             dragon.breathe(state,offset,0);
             return true;
@@ -92,7 +94,8 @@ final class BreathCast {
                 return false;
             }
             released = true;
-            Sigils.get(dragon).putLong(Sigils.CD[skill],world.getGameTime()+20L*specs[skill].seconds());
+            Sigils.get(dragon).putLong(Sigils.CD[skill],world.getGameTime()+20L*spec(dragon,skill).seconds());
+            if(School.of(dragon)!=School.CLASSIC)ElementSounds.cast(dragon,skill,mouth);
             Sigils.fx(dragon,skill,rank,1,mouth,rig.direction);
             if (rider != null) Sigils.sendBar(dragon,rider);
         }
@@ -106,7 +109,7 @@ final class BreathCast {
             if (!SpellEngine.allowed(dragon,v)) continue;
             Entity contact = contact(v,rig,length);
             if (contact == null) continue;
-            if (!(v instanceof EnderDragon)) applyStatus(v);
+            if (!(v instanceof EnderDragon)) applyStatus(v,rig,tick>=nextPulse.getOrDefault(v.getId(),0));
             if (tick >= nextPulse.getOrDefault(v.getId(),0)) {
                 nextPulse.put(v.getId(),tick+PERIOD);
                 var source = new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
@@ -136,13 +139,21 @@ final class BreathCast {
         return box.distanceToSqr(probe) <= spread*spread && Targeting.clear(dragon,rig.mouth,box.getCenter());
     }
 
-    private void applyStatus(LivingEntity v) {
+    private void applyStatus(LivingEntity v,BreathPose rig,boolean pulse) {
         int m = multiplier(rank);
-        if (skill == FIRE) v.setSecondsOnFire(5*m);
+        if (skill == JET) {
+            v.clearFire();
+            double near=1-Math.min(1,rig.mouth.distanceTo(v.position())/range(skill,rank));
+            double force=(.08+.22*near)*(rank==3?1.32:1)*(dragon.isInWater()?1.25:1);
+            Elements.impulse(v,rig.direction.scale(force).add(0,.035,0),1.25);
+        }
+        else if (skill == FIRE) v.setSecondsOnFire(5*m);
         else {
             if (v.isOnFire()) v.clearFire();
             SpellEngine.effect(v,MobEffects.MOVEMENT_SLOWDOWN,8*m,3*m,dragon);
-            if (v.canFreeze()) v.setTicksFrozen(Math.max(v.getTicksFrozen(),v.getTicksRequiredToFreeze()+160*m));
+            if (School.of(dragon)==School.RIME) {
+                if (pulse) Elements.chill(dragon,v,rank==3?25:20,rank);
+            } else if (v.canFreeze()) v.setTicksFrozen(Math.max(v.getTicksFrozen(),v.getTicksRequiredToFreeze()+160*m));
         }
     }
 }

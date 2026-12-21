@@ -1,0 +1,196 @@
+{
+  "skills": {
+    "flame": {
+      "levels": [3, 8, 15], "cooldown": 8,
+      "recipes": [
+        {"minecraft:coal": 6, "minecraft:magma_block": 1},
+        {"minecraft:blaze_powder": 3, "minecraft:magma_cream": 2},
+        {"minecraft:blaze_rod": 4, "minecraft:fire_charge": 5, "minecraft:diamond": 1}
+      ]
+    },
+    "fang": {
+      "levels": [6, 12, 20], "cooldown": 10,
+      "recipes": [
+        {"minecraft:flint": 5, "minecraft:bone": 4},
+        {"minecraft:iron_ingot": 4, "minecraft:fire_charge": 3},
+        {"minecraft:blaze_rod": 3, "minecraft:diamond": 1, "minecraft:ghast_tear": 1}
+      ]
+    },
+    "trail": {
+      "levels": [10, 18, 27], "cooldown": 15,
+      "recipes": [
+        {"minecraft:sugar": 8, "minecraft:charcoal": 6},
+        {"minecraft:magma_cream": 3, "minecraft:feather": 8},
+        {"minecraft:blaze_powder": 6, "minecraft:phantom_membrane": 2, "minecraft:diamond": 1}
+      ]
+    },
+    "mantle": {
+      "levels": [15, 24, 33], "cooldown": 26,
+      "recipes": [
+        {"minecraft:gold_ingot": 4, "minecraft:magma_block": 3},
+        {"minecraft:obsidian": 4, "minecraft:blaze_rod": 2},
+        {"minecraft:magma_cream": 6, "minecraft:ghast_tear": 2, "minecraft:diamond": 2}
+      ]
+    },
+    "meteor": {
+      "levels": [22, 30, 40], "cooldown": 36,
+      "recipes": [
+        {"minecraft:fire_charge": 4, "minecraft:gunpowder": 8},
+        {"minecraft:blaze_rod": 4, "minecraft:tnt": 3, "minecraft:obsidian": 4},
+        {"minecraft:end_stone": 12, "minecraft:blaze_powder": 10, "minecraft:ancient_debris": 1}
+      ]
+    },
+    "phoenix": {
+      "levels": [30, 40, 50], "cooldown": 55,
+      "recipes": [
+        {"minecraft:golden_apple": 1, "minecraft:blaze_rod": 4, "minecraft:feather": 8},
+        {"minecraft:ghast_tear": 3, "minecraft:fire_charge": 6, "minecraft:golden_apple": 2},
+        {"minecraft:dragon_breath": 2, "minecraft:golden_apple": 3, "minecraft:netherite_scrap": 1}
+      ]
+    },
+    "frost": {
+      "levels": [3, 8, 15], "cooldown": 10,
+      "recipes": [
+        {"minecraft:snowball": 12, "minecraft:lapis_lazuli": 3},
+        {"minecraft:snow_block": 6, "minecraft:prismarine_shard": 2},
+        {"minecraft:packed_ice": 3, "minecraft:amethyst_shard": 6, "minecraft:diamond": 1}
+      ]
+    },
+    "lance": {
+      "levels": [6, 12, 20], "cooldown": 10,
+      "recipes": [
+        {"minecraft:flint": 4, "minecraft:snow_block": 3},
+        {"minecraft:amethyst_shard": 6, "minecraft:iron_ingot": 4},
+        {"minecraft:packed_ice": 4, "minecraft:diamond": 1, "minecraft:prismarine_crystals": 3}
+      ]
+    },
+    "prison": {
+      "levels": [10, 18, 27], "cooldown": 22,
+      "recipes": [
+        {"minecraft:snow_block": 6, "minecraft:glass": 8},
+        {"minecraft:ice": 5, "minecraft:amethyst_block": 2},
+        {"minecraft:blue_ice": 1, "minecraft:diamond": 2, "minecraft:ender_pearl": 2}
+      ]
+    },
+    "shell": {
+      "levels": [15, 24, 33], "cooldown": 29,
+      "recipes": [
+        {"minecraft:iron_ingot": 6, "minecraft:snow_block": 5},
+        {"minecraft:packed_ice": 4, "minecraft:prismarine_shard": 6},
+        {"minecraft:blue_ice": 1, "minecraft:diamond": 2, "minecraft:scute": 1}
+      ]
+    },
+    "blizzard": {
+      "levels": [22, 30, 40], "cooldown": 33,
+      "recipes": [
+        {"minecraft:snow_block": 10, "minecraft:feather": 8},
+        {"minecraft:packed_ice": 6, "minecraft:phantom_membrane": 2},
+        {"minecraft:blue_ice": 2, "minecraft:ghast_tear": 2, "minecraft:end_stone": 10}
+      ]
+    },
+    "zero": {
+      "levels": [30, 40, 50], "cooldown": 52,
+      "recipes": [
+        {"minecraft:packed_ice": 6, "minecraft:amethyst_block": 3},
+        {"minecraft:blue_ice": 2, "minecraft:diamond": 2, "minecraft:ghast_tear": 2},
+        {"minecraft:dragon_breath": 2, "minecraft:blue_ice": 3, "minecraft:echo_shard": 1}
+      ]
+    },
+    "jet": {
+      "levels": [3, 8, 15], "cooldown": 8,
+      "recipes": [
+        {"minecraft:kelp": 8, "minecraft:cod": 3},
+        {"minecraft:lapis_lazuli": 6, "minecraft:prismarine_shard": 3},
+        {"minecraft:prismarine_crystals": 6, "minecraft:diamond": 1, "minecraft:pufferfish": 2}
+      ]
+    },
+    "vortex": {
+      "levels": [6, 12, 20], "cooldown": 17,
+      "recipes": [
+        {"minecraft:nautilus_shell": 1, "minecraft:kelp": 10},
+        {"minecraft:prismarine_shard": 5, "minecraft:magma_block": 3},
+        {"minecraft:ender_pearl": 3, "minecraft:diamond": 1, "minecraft:nautilus_shell": 2}
+      ]
+    },
+    "wave": {
+      "levels": [10, 18, 27], "cooldown": 17,
+      "recipes": [
+        {"minecraft:salmon": 4, "minecraft:sand": 12},
+        {"minecraft:prismarine_crystals": 5, "minecraft:iron_ingot": 4},
+        {"minecraft:sea_lantern": 2, "minecraft:sponge": 1, "minecraft:diamond": 1}
+      ]
+    },
+    "cleanse": {
+      "levels": [15, 24, 33], "cooldown": 28,
+      "recipes": [
+        {"minecraft:glistering_melon_slice": 3, "minecraft:seagrass": 6},
+        {"minecraft:golden_carrot": 4, "minecraft:prismarine_crystals": 4},
+        {"minecraft:ghast_tear": 2, "minecraft:golden_apple": 2, "minecraft:sea_lantern": 1}
+      ]
+    },
+    "dome": {
+      "levels": [22, 30, 40], "cooldown": 35,
+      "recipes": [
+        {"minecraft:glass": 12, "minecraft:pufferfish": 2},
+        {"minecraft:prismarine": 5, "minecraft:nautilus_shell": 2},
+        {"minecraft:heart_of_the_sea": 1, "minecraft:sea_lantern": 2, "minecraft:diamond": 1}
+      ]
+    },
+    "depths": {
+      "levels": [30, 40, 50], "cooldown": 45,
+      "recipes": [
+        {"minecraft:dark_prismarine": 3, "minecraft:magma_block": 8},
+        {"minecraft:sponge": 2, "minecraft:diamond": 2, "minecraft:ender_pearl": 4},
+        {"minecraft:heart_of_the_sea": 1, "minecraft:shulker_shell": 2, "minecraft:prismarine_crystals": 12}
+      ]
+    },
+    "roots": {
+      "levels": [3, 8, 15], "cooldown": 14,
+      "recipes": [
+        {"minecraft:vine": 4, "minecraft:bone_meal": 8},
+        {"minecraft:sweet_berries": 8, "minecraft:iron_ingot": 3},
+        {"minecraft:glow_berries": 6, "minecraft:amethyst_shard": 6, "minecraft:diamond": 1}
+      ]
+    },
+    "spores": {
+      "levels": [6, 12, 20], "cooldown": 18,
+      "recipes": [
+        {"minecraft:brown_mushroom": 4, "minecraft:red_mushroom": 4},
+        {"minecraft:spider_eye": 4, "minecraft:fermented_spider_eye": 1},
+        {"minecraft:crimson_fungus": 4, "minecraft:warped_fungus": 4, "minecraft:diamond": 1}
+      ]
+    },
+    "grace": {
+      "levels": [10, 18, 27], "cooldown": 32,
+      "recipes": [
+        {"minecraft:honeycomb": 4, "minecraft:golden_carrot": 2},
+        {"minecraft:golden_apple": 1, "minecraft:glowstone_dust": 6},
+        {"minecraft:ghast_tear": 2, "minecraft:golden_apple": 2, "minecraft:diamond": 1}
+      ]
+    },
+    "guards": {
+      "levels": [15, 24, 33], "cooldown": 38,
+      "recipes": [
+        {"minecraft:oak_log": 8, "minecraft:carved_pumpkin": 1},
+        {"minecraft:iron_block": 1, "minecraft:moss_block": 8},
+        {"minecraft:totem_of_undying": 1, "minecraft:oak_sapling": 6, "minecraft:emerald": 6}
+      ]
+    },
+    "thorns": {
+      "levels": [22, 30, 40], "cooldown": 32,
+      "recipes": [
+        {"minecraft:cactus": 8, "minecraft:iron_ingot": 5},
+        {"minecraft:sweet_berries": 12, "minecraft:obsidian": 4, "minecraft:emerald": 4},
+        {"minecraft:ancient_debris": 1, "minecraft:cactus": 12, "minecraft:diamond": 2}
+      ]
+    },
+    "tree": {
+      "levels": [30, 40, 50], "cooldown": 65,
+      "recipes": [
+        {"minecraft:flowering_azalea": 2, "minecraft:golden_apple": 1, "minecraft:moss_block": 8},
+        {"minecraft:emerald_block": 1, "minecraft:ghast_tear": 2, "minecraft:spore_blossom": 1},
+        {"minecraft:dragon_breath": 2, "minecraft:golden_apple": 3, "minecraft:totem_of_undying": 1}
+      ]
+    }
+  }
+}

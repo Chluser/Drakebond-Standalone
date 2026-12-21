@@ -70,5 +70,101 @@
       }
     ],
     "subtitle": "subtitles.entity.dragon.ambient.ghost"
+  },
+  "skill.flame": {
+    "subtitle": "subtitles.drakebond.skill.flame",
+    "sounds": [{"name": "drakebond:skills/flame", "attenuation_distance": 32}]
+  },
+  "skill.fang": {
+    "subtitle": "subtitles.drakebond.skill.fang",
+    "sounds": [{"name": "drakebond:skills/fang", "attenuation_distance": 32}]
+  },
+  "skill.trail": {
+    "subtitle": "subtitles.drakebond.skill.trail",
+    "sounds": [{"name": "drakebond:skills/trail", "attenuation_distance": 32}]
+  },
+  "skill.mantle": {
+    "subtitle": "subtitles.drakebond.skill.mantle",
+    "sounds": [{"name": "drakebond:skills/mantle", "attenuation_distance": 32}]
+  },
+  "skill.meteor": {
+    "subtitle": "subtitles.drakebond.skill.meteor",
+    "sounds": [{"name": "drakebond:skills/meteor", "attenuation_distance": 32}]
+  },
+  "skill.phoenix": {
+    "subtitle": "subtitles.drakebond.skill.phoenix",
+    "sounds": [{"name": "drakebond:skills/phoenix", "attenuation_distance": 32}]
+  },
+  "skill.frost": {
+    "subtitle": "subtitles.drakebond.skill.frost",
+    "sounds": [{"name": "drakebond:skills/frost", "attenuation_distance": 32}]
+  },
+  "skill.lance": {
+    "subtitle": "subtitles.drakebond.skill.lance",
+    "sounds": [{"name": "drakebond:skills/lance", "attenuation_distance": 32}]
+  },
+  "skill.prison": {
+    "subtitle": "subtitles.drakebond.skill.prison",
+    "sounds": [{"name": "drakebond:skills/prison", "attenuation_distance": 32}]
+  },
+  "skill.shell": {
+    "subtitle": "subtitles.drakebond.skill.shell",
+    "sounds": [{"name": "drakebond:skills/shell", "attenuation_distance": 32}]
+  },
+  "skill.blizzard": {
+    "subtitle": "subtitles.drakebond.skill.blizzard",
+    "sounds": [{"name": "drakebond:skills/blizzard", "attenuation_distance": 32}]
+  },
+  "skill.zero": {
+    "subtitle": "subtitles.drakebond.skill.zero",
+    "sounds": [{"name": "drakebond:skills/zero", "attenuation_distance": 32}]
+  },
+  "skill.jet": {
+    "subtitle": "subtitles.drakebond.skill.jet",
+    "sounds": [{"name": "drakebond:skills/jet", "attenuation_distance": 32}]
+  },
+  "skill.vortex": {
+    "subtitle": "subtitles.drakebond.skill.vortex",
+    "sounds": [{"name": "drakebond:skills/vortex", "attenuation_distance": 32}]
+  },
+  "skill.wave": {
+    "subtitle": "subtitles.drakebond.skill.wave",
+    "sounds": [{"name": "drakebond:skills/wave", "attenuation_distance": 32}]
+  },
+  "skill.cleanse": {
+    "subtitle": "subtitles.drakebond.skill.cleanse",
+    "sounds": [{"name": "drakebond:skills/cleanse", "attenuation_distance": 32}]
+  },
+  "skill.dome": {
+    "subtitle": "subtitles.drakebond.skill.dome",
+    "sounds": [{"name": "drakebond:skills/dome", "attenuation_distance": 32}]
+  },
+  "skill.depths": {
+    "subtitle": "subtitles.drakebond.skill.depths",
+    "sounds": [{"name": "drakebond:skills/depths", "attenuation_distance": 32}]
+  },
+  "skill.roots": {
+    "subtitle": "subtitles.drakebond.skill.roots",
+    "sounds": [{"name": "drakebond:skills/roots", "attenuation_distance": 32}]
+  },
+  "skill.spores": {
+    "subtitle": "subtitles.drakebond.skill.spores",
+    "sounds": [{"name": "drakebond:skills/spores", "attenuation_distance": 32}]
+  },
+  "skill.grace": {
+    "subtitle": "subtitles.drakebond.skill.grace",
+    "sounds": [{"name": "drakebond:skills/grace", "attenuation_distance": 32}]
+  },
+  "skill.guards": {
+    "subtitle": "subtitles.drakebond.skill.guards",
+    "sounds": [{"name": "drakebond:skills/guards", "attenuation_distance": 32}]
+  },
+  "skill.thorns": {
+    "subtitle": "subtitles.drakebond.skill.thorns",
+    "sounds": [{"name": "drakebond:skills/thorns", "attenuation_distance": 32}]
+  },
+  "skill.tree": {
+    "subtitle": "subtitles.drakebond.skill.tree",
+    "sounds": [{"name": "drakebond:skills/tree", "attenuation_distance": 32}]
   }
 }

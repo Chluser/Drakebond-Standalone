@@ -134,6 +134,7 @@ final class Orders extends SavedData {
         if(level.getEntity(id) instanceof EndDrake d && d.isTamedFor(p))d.setOrderedToSit(false);
     }
     private static boolean protectedTarget(ServerPlayer p,Entity e){
+        if(e instanceof GroveEntity g && g.ownedBy(p))return true;
         if(e instanceof Player other&&(!Art.config.hurtOtherPlayers||!p.canHarmPlayer(other)
             ||!p.serverLevel().getServer().isPvpAllowed()||other.isCreative()))return true;
         return !Art.config.friendlyFire&&(p.isAlliedTo(e)||e instanceof OwnableEntity pet&&p.getUUID().equals(pet.getOwnerUUID()));

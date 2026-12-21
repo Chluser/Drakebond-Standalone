@@ -33,9 +33,10 @@ final class SpellEngine {
     static boolean allowed(EndDrake d,LivingEntity v){return Targeting.allowed(d,v,config.hurtOtherPlayers,config.friendlyFire);}
     static void say(ServerPlayer p,String key,Object... args){p.displayClientMessage(Component.translatable(key,args),true);}
     static void manual(ServerPlayer p,EndDrake d,int which,int marked){
-        var a=get(d);int i=slot(a,which);
-        if(i<0){say(p,"drakebond.cast.assign");return;}
-        int rank=Sigils.ranks(a)[i];
+        var a=get(d);int page=slot(a,which);
+        if(page<0){say(p,"drakebond.cast.assign");return;}
+        int i=School.of(d).spell(page);
+        int rank=Sigils.ranks(a)[page];
         if(rank<2){say(p,"drakebond.cast.rank");return;}
         long now=d.level().getGameTime();
         int delay=Math.max(lock(a,now),left(a,CD[i],now));
@@ -45,7 +46,7 @@ final class SpellEngine {
             say(p,"drakebond.cast.target");return;
         }
         var dir=victim!=null?EndCombat.center(victim).subtract(d.getEyePosition()).normalize()
-            :i==GRACE||i==ROAR?Vec3.ZERO:Targeting.aim(d,p,range(i,rank));
+            :i==BLAST||i==LANCE?Targeting.aim(d,p,range(i,rank)):p.getViewVector(1);
         cast(d,i,rank,dir,victim,true);
     }
     static boolean allies(EndDrake d,LivingEntity x){
@@ -55,6 +56,8 @@ final class SpellEngine {
     }
     static boolean needsHeal(EndDrake d,int range){
         if(d.getHealth()<=d.getMaxHealth()*.72)return true;
+        if(School.of(d)==School.GROVE && Elements.friends(d,d.getBoundingBox().getCenter(),range)
+                .stream().anyMatch(x->x.getHealth()<x.getMaxHealth()*.72))return true;
         var owner=d.getOwner();
         return owner!=null&&owner.distanceToSqr(d)<=range*range && owner.getHealth()<owner.getMaxHealth()*.7;
     }
@@ -71,37 +74,44 @@ final class SpellEngine {
         if(lock(a,now)>0)return;
         int[] ranks=Sigils.ranks(a);
         boolean los=Targeting.visible(d,foe,null);
+        var school=School.of(d);
         for(int pass=0;pass<2;pass++)for(int s=0;s<2;s++){
-            int i=slot(a,s);
-            if(i<0||ranks[i]==0||left(a,CD[i],now)>0)continue;
-            int rank=ranks[i];
-            if((pass==0)!=(i==GRACE))continue;
+            int page=slot(a,s);
+            if(page<0||ranks[page]==0)continue;
+            int i=school.spell(page),rank=ranks[page];
+            if(left(a,CD[i],now)>0)continue;
+            if((pass==0)!=(i==GRACE||i==CLEANSE||i==PHOENIX||i==ZERO||i==SHELL&&d.getHealthFraction()<.55f))continue;
             if(i==GRACE){
                 if(!needsHeal(d,range(i,rank)))continue;
                 cast(d,i,rank,Vec3.ZERO,null,false);return;
             }
-            if(!los)continue;
+            if(!los && !Elements.self(i))continue;
             double distance=d.getEyePosition().distanceTo(EndCombat.center(foe));
-            if(distance>range(i,rank))continue;
+            if(distance>range(i,rank)&&!Elements.self(i))continue;
+            if(i>=N && !Elements.wants(d,foe,i,rank,distance))continue;
             if(i==BLAST && distance<blastRadius(rank)+1)continue;
             if(i==ROAR&&foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)&&foe.hasEffect(MobEffects.WEAKNESS))continue;
             if(i==FIRE&&foe.fireImmune()&&!(foe instanceof EnderDragon))continue;
             var dir=EndCombat.center(foe).subtract(d.getEyePosition()).normalize();
             d.getLookControl().setLookAt(foe,45,45);
-            cast(d,i,rank,dir,foe,false);return;
+            if(cast(d,i,rank,dir,foe,false))return;
         }
     }
-    private static void cast(EndDrake d,int i,int rank,Vec3 dir,LivingEntity target,boolean manual){
+    private static boolean cast(EndDrake d,int i,int rank,Vec3 dir,LivingEntity target,boolean manual){
         var a=get(d);var l=(ServerLevel)d.level();long now=l.getGameTime();
-        boolean breath=i==FIRE||i==FROST;
-        if(!breath)a.putLong(CD[i],now+20L*specs[i].seconds());
+        boolean breath=i==FIRE||i==FROST||i==JET;
+        if(i>=N && !breath && !Elements.begin(d,i,rank,dir,target,manual))return false;
+        if(!breath)a.putLong(CD[i],now+20L*spec(d,i).seconds());
         a.putLong("GlobalUntil",now+(breath?BreathPose.END+BreathPose.RECOVERY:24));
         if(i!=GRACE)Drakebond.data(d).putLong("RestAt",now+200);
+        if(i>=N && !breath)return true;
         Vec3 origin=d.getEyePosition();
+        if(i==GRACE&&School.of(d)==School.GROVE)Elements.bless(d,rank);
         if(!breath)fx(d,i,rank,1,origin,dir);
-        if(i==ROAR||i==GRACE){pulse(d,i,rank);return;}
+        if(i==ROAR||i==GRACE){pulse(d,i,rank);return true;}
         var list=instance.active.computeIfAbsent(l,key->new ArrayList<>());
         list.add(new Cast(d,i,rank,origin,dir,target,manual));
+        return true;
     }
     static void effect(LivingEntity x,MobEffect type,int seconds,int power,EndDrake source){
         x.addEffect(new MobEffectInstance(type,seconds*20,power-1,false,true,true),source);
@@ -111,7 +121,9 @@ final class SpellEngine {
         for(var x:d.level().getEntitiesOfClass(LivingEntity.class,d.getBoundingBox().inflate(radius))){
             if(d.distanceToSqr(x)>radius*radius)continue;
             if(i==GRACE){
-                if(allies(d,x))effect(x,MobEffects.REGENERATION,10*m,2*m,d);
+                if(School.of(d)==School.GROVE){
+                    if(Elements.friend(d,x))effect(x,MobEffects.REGENERATION,8*m,m,d);
+                }else if(allies(d,x))effect(x,MobEffects.REGENERATION,10*m,2*m,d);
             }else if(allowed(d,x)){
                 effect(x,MobEffects.MOVEMENT_SLOWDOWN,20*m,4*m,d);
                 effect(x,MobEffects.WEAKNESS,20*m,m,d);
@@ -168,7 +180,7 @@ final class SpellEngine {
         int age;
         Cast(EndDrake d,int id,int rank,Vec3 origin,Vec3 dir,LivingEntity target,boolean manual){
             this.d=d;this.i=id;r=rank;m=multiplier(r);pos=origin;forward=dir;this.target=target;this.manual=manual;owner=d.getOwnerUUID();
-            breath=id==FIRE||id==FROST?new BreathCast(d,id,rank,target,manual):null;
+            breath=id==FIRE||id==FROST||id==JET?new BreathCast(d,id,rank,target,manual):null;
         }
         boolean step(ServerLevel l){
             if(!d.isAlive()||d.level()!=l||!d.isTame()||!Objects.equals(owner,d.getOwnerUUID())||++age>100) {

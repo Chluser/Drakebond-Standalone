@@ -23,10 +23,12 @@ import static ru.drakebond.Art.*;
 public final class Rider {
     static final ResourceLocation ICONS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/arts.png");
     private static final ResourceLocation CARGO_ICON=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/cargo.png");
+    private static final ResourceLocation ELEMENTS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/elements.png");
     private static Sigils.Bar current;
     private static int elapsed;
     private static LivingEntity marked, secondary;
     private static Targeting.Impact impact;
+    private static int impactColor;
     static Orders.State orders;
     private static Entity preview;
     private static double fov;
@@ -84,9 +86,13 @@ public final class Rider {
             int i=s==0?current.first():current.second(), rank=s==0?current.r1():current.r2();
             if (rank<2) continue;
             if (i==BLAST) {
+                impactColor=0xffffb343;
                 var start=d.getEyePosition();
                 var dir=Targeting.aim(d,mc.player,range(i,rank));
                 impact=Targeting.trace(d,start,start.add(dir.scale(range(i,rank))),rank,current.pvp(),current.friends());
+            } else if ((Targeting.area(i)||i==LANCE)&&impact==null) {
+                impactColor=TINT[i];
+                impact=Targeting.location(d,mc.player,i,rank,current.pvp(),current.friends());
             } else if (Targeting.locks(i)) {
                 var v=Targeting.pick(d,mc.player,i,rank,current.pvp(),current.friends());
                 if(s==0)marked=v;else secondary=v;
@@ -119,9 +125,10 @@ public final class Rider {
         if(e.usedConfiguredFov())fov=e.getFOV();
     }
     static void icon(GuiGraphics g,int i,int x,int y,int size){
-        if(i<0||i>=N)return;
+        if(i<0||i>=COUNT)return;
         RenderSystem.enableBlend();
         if(i==CARGO)g.blit(CARGO_ICON,x,y,size,size,0f,0f,24,24,24,24);
+        else if(i>=N)g.blit(ELEMENTS,x,y,size,size,(i-N)%7*24f,(i-N)/7*24f,24,24,168,72);
         else g.blit(ICONS,x,y,size,size,i*24f,0f,24,24,144,24);
         RenderSystem.disableBlend();
     }
@@ -144,7 +151,7 @@ public final class Rider {
         if(secondary!=null&&secondary!=marked&&secondary!=preview)marker(mc,secondary,g,false);
         int y=Math.max(8,g.guiHeight()-124);
         for(int s=0;s<2;s++){
-            int idx=s==0?current.first():current.second();if(idx<0||idx>=N)continue;
+            int idx=s==0?current.first():current.second();if(idx<0||idx>=COUNT)continue;
             int rank=s==0?current.r1():current.r2();
             int left=Math.max(0,(s==0?current.left1():current.left2())-elapsed);
             int color=left>0||rank==1?0xffafb8ca:TINT[idx];
@@ -170,7 +177,7 @@ public final class Rider {
         double scale=g.guiHeight()*.5/(Math.tan(Math.toRadians(fov>1?fov:mc.options.fov().get())*.5)*local.z);
         int x=(int)Math.round(g.guiWidth()*.5-local.x*scale);
         int y=(int)Math.round(g.guiHeight()*.5-local.y*scale);
-        int c=aim.hit()?0xffffb343:0xffd4bd9b;
+        int c=aim.hit()?impactColor:0xffd4bd9b;
         // Hollow diamond leaves the crosshair and the actual contact point readable.
         for(int dx=-8;dx<=8;dx++){
             int dy=8-Math.abs(dx);
@@ -223,5 +230,16 @@ public final class Rider {
         int ty=Math.max(3,y-dy-12);
         g.fill(tx-2,ty-1,tx+mc.font.width(text)+2,ty+9,red?0xd4440d19:0xc527163d);
         g.drawString(mc.font,text,tx,ty,red?0xffffbdbb:0xffffdaff,false);
+        int cold=ElementVisuals.chill(marked);
+        if(cold>0&&!red){
+            int y0=ty>=10?ty-7:y+dy+4;
+            int left=Math.max(2,Math.min(w-43,x-20));
+            g.fill(left-1,y0-1,left+41,y0+5,0xe90b1835);
+            for(int j=0;j<5;j++){
+                int begin=left+j*8, filled=Math.max(0,Math.min(7,(cold-j*20)*7/20));
+                g.fill(begin,y0,begin+7,y0+4,0xff264374);
+                if(filled>0)g.fill(begin,y0,begin+filled,y0+4,cold==100?0xffe6ffff:0xff60d9ff);
+            }
+        }
     }
 }

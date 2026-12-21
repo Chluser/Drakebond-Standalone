@@ -44,9 +44,11 @@ final class BreathParticle extends TextureSheetParticle {
         angle = random.nextFloat() * Mth.TWO_PI;
         radius = core ? random.nextFloat() * .23f : (float)Math.sqrt(random.nextFloat());
         size = (.09f + random.nextFloat() * .12f) * (pose.rank == 3 ? 1.33f : 1);
-        String sprite = pose.frost ? (i%4 == 0 ? "glitter_6" : "generic_6") : (core ? "generic_5" : "flame");
+        String sprite = pose.water ? (core ? "generic_6" : "bubble") :
+                pose.frost ? (i%4 == 0 ? "glitter_6" : "generic_6") : (core ? "generic_5" : "flame");
         setSprite(atlas.getSprite(ResourceLocation.fromNamespaceAndPath("minecraft",sprite)));
-        if (pose.frost) setColor(core ? .86f : .23f + .38f * radius, core ? 1 : .82f, 1);
+        if (pose.water) setColor(core ? .25f : .64f, core ? .69f : .94f, 1);
+        else if (pose.frost) setColor(core ? .86f : .23f + .38f * radius, core ? 1 : .82f, 1);
         else setColor(1, core ? .89f : .54f + .37f * radius, core ? .45f : .24f);
     }
 

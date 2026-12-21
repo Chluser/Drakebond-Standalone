@@ -11,6 +11,7 @@ final class Targeting {
         if(v==d || !v.isAlive() || EndCombat.dying(v) || v.isSpectator() || v.isInvulnerable() || v.isPassengerOfSameVehicle(d)
             || v instanceof ArmorStand || v.getUUID().equals(d.getOwnerUUID())|| !v.isAttackable())return false;
         var owner=d.getOwner();
+        if(v instanceof GroveEntity g && g.serves(d))return false;
         if(v instanceof Player player){
             if(!pvp||player.isCreative()||!(owner instanceof Player o)||!o.canHarmPlayer(player))return false;
             if(d.level().getServer()!=null&&!d.level().getServer().isPvpAllowed())return false;
@@ -32,7 +33,8 @@ final class Targeting {
     }
     /** Rank candidates by angular distance to the sight line; closer wins when the ray crosses both. */
     static boolean locks(int skill) {
-        return skill==Art.ARC || skill==Art.FIRE || skill==Art.FROST;
+        return skill==Art.ARC || skill==Art.FIRE || skill==Art.FROST || skill==Art.JET
+                || skill==Art.FANG || skill==Art.PRISON || skill==Art.DEPTHS;
     }
     static LivingEntity pick(EndDrake d,Player rider,int skill,int rank,boolean pvp,boolean friends){
         if(!locks(skill)||rank<1)return null;
@@ -58,6 +60,29 @@ final class Targeting {
         return choice;
     }
     record Impact(Vec3 point, boolean hit) {}
+
+    static boolean area(int id) {
+        return id==Art.METEOR || id==Art.BLIZZARD || id==Art.VORTEX || id==Art.ROOTS
+                || id==Art.SPORES || id==Art.TREE;
+    }
+
+    /** Ground spells accept an empty point or a visible target. Never pick behind a wall. */
+    static Impact location(EndDrake d, Player p, int id, int rank, boolean pvp, boolean friends) {
+        Vec3 eye=p.getEyePosition();
+        Vec3 far=eye.add(p.getViewVector(1).scale(Art.range(id,rank)));
+        HitResult block=clip(p,eye,far);
+        Vec3 end=block.getLocation();
+        boolean hit=block.getType()!=HitResult.Type.MISS;
+        for(var e:d.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,end).inflate(2))) {
+            if(!allowed(d,e,pvp,friends))continue;
+            var contact=EndCombat.clip(e,eye,end,.35);
+            if(contact!=null) {
+                end=contact.point();
+                hit=true;
+            }
+        }
+        return new Impact(end,hit);
+    }
 
     // Both the reticle and server projectile use this swept collision test, including the
     // rank-dependent radius and the same protections for the rider and friendly mobs.

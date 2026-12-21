@@ -86,3 +86,11 @@ tasks.register('checkFlightAndBreath', JavaExec) {
     mainClass = 'ru.drakebond.FlightAndBreathCheck'
 }
 tasks.named('check') { dependsOn 'checkFlightAndBreath' }
+
+tasks.register('checkSchools', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.SchoolCheck'
+}
+tasks.named('check') { dependsOn 'checkSchools' }

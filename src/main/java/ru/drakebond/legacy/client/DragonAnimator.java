@@ -3,6 +3,7 @@ package ru.drakebond.legacy.client;
 import ru.drakebond.legacy.accessors.ModelPartAccess;
 import ru.drakebond.EndDrake;
 import ru.drakebond.DragonStrike;
+import ru.drakebond.ElementPose;
 import ru.drakebond.BreathPose;
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.worldgen.boss.CrownMotherEntity;
@@ -24,6 +25,7 @@ public class DragonAnimator
     private final TameableDragon dragon;
     private DragonStrike.Frame strike = DragonStrike.Frame.IDLE;
     private boolean emitting;
+    private ElementPose spell=ElementPose.IDLE;
 
     // entity parameters
     private float partialTicks;
@@ -154,6 +156,7 @@ public class DragonAnimator
     public void animate(DragonModel model)
     {
         strike = dragon instanceof EndDrake pet ? pet.strikeFrame(partialTicks) : DragonStrike.Frame.IDLE;
+        spell = dragon instanceof EndDrake pet ? pet.elementPose(partialTicks) : ElementPose.IDLE;
         anim = animTimer.get(partialTicks);
         ground = groundTimer.get(partialTicks);
         flutter = flutterTimer.get(partialTicks);
@@ -194,6 +197,7 @@ public class DragonAnimator
             animTail(model);
             float folded = ground;
             if (strike.type() == DragonStrike.POUNCE) ground *= 1 - .93f * strike.weight();
+            if (spell.active()) ground *= 1 - .89f*spell.flare();
             animWings(model);
             ground = folded;
             if (strike.type() == DragonStrike.POUNCE) {
@@ -202,6 +206,13 @@ public class DragonAnimator
                         model.wingArms[0].yRot, Mth.lerp(strike.weight(), model.wingArms[0].zRot, lift));
                 mirrorRotate(model.wingForearms[0], model.wingForearms[1], 0,
                         model.wingForearms[0].yRot, -.42f * lift);
+            }
+            if (spell.active()) {
+                float lift = Mth.lerp(spell.flare(),model.wingArms[0].zRot,.64f+spell.recoil());
+                mirrorRotate(model.wingArms[0],model.wingArms[1],model.wingArms[0].xRot,
+                        model.wingArms[0].yRot,lift);
+                mirrorRotate(model.wingForearms[0],model.wingForearms[1],model.wingForearms[0].xRot,
+                        model.wingForearms[0].yRot,Mth.lerp(spell.flare(),model.wingForearms[0].zRot,-.44f));
             }
         }
         animLegs(model);
@@ -373,6 +384,8 @@ public class DragonAnimator
                         lookYaw * Mth.DEG_TO_RAD * vertMulti + (ram ? .28f : -.1f) * arc * pull);
             }
 
+            model.neck.xRot -= spell.arch()*Mth.sin(vertMulti*Mth.PI);
+            model.neck.yRot += spell.twist()*vertMulti;
             if (breath != null) {
                 var part = breath.neck[i];
                 model.neck.xRot = Mth.lerp(breath.weight, model.neck.xRot, part.pitch());
@@ -419,6 +432,11 @@ public class DragonAnimator
             model.head.yRot = Mth.lerp(breath.weight, model.head.yRot, breath.head.yaw());
             model.head.zRot *= 1 - breath.weight;
             model.jaw.xRot = Mth.lerp(breath.weight, model.jaw.xRot, breath.jaw);
+        }
+        if (spell.active()) {
+            model.head.xRot -= spell.arch()*.56f;
+            model.head.zRot += spell.twist()*.8f;
+            model.jaw.xRot = Math.max(model.jaw.xRot,spell.jaw());
         }
     }
 
@@ -555,6 +573,8 @@ public class DragonAnimator
             model.tail.xRot += Math.toRadians(pitchOfs);
             model.tail.xRot -= (1 - speed) * vertMulti * 2;
             model.tail.yRot += Math.toRadians(180 - yawOfs);
+            model.tail.xRot -= spell.lift() + spell.recoil() * vertMulti;
+            model.tail.yRot -= spell.twist() * vertMulti * 1.3f;
             if (strike.type() == DragonStrike.TAIL) {
                 model.tail.yRot = Mth.PI + Mth.wrapDegrees((model.tail.yRot - Mth.PI) * Mth.RAD_TO_DEG)
                         * Mth.DEG_TO_RAD * (1 - strike.weight()) + strike.whip(vertMulti);
@@ -691,7 +711,7 @@ public class DragonAnimator
         float pitchHover = 60;
         float normal = terpSmoothStep(pitchHover, pitchMoving, speed);
         return dragon instanceof EndDrake pet ? normal * (1 - pet.strikeFrame(pt).weight())
-                * (1 - pet.breathWeight(pt)) : normal;
+                * (1 - pet.breathWeight(pt)) + pet.elementPose(pt).lift()*Mth.RAD_TO_DEG : normal;
     }
 
     @SuppressWarnings("SameReturnValue")

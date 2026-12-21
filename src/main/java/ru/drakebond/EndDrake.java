@@ -9,6 +9,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +29,12 @@ public final class EndDrake extends TameableDragon {
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Float> REACH =
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Long> FORM =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Vector3f> RUSH =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> WARD =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.INT);
     final CompanionCombat combat = new CompanionCombat(this);
     int nextExitHint;
     private final FlightBank turn = new FlightBank();
@@ -71,6 +78,40 @@ public final class EndDrake extends TameableDragon {
         entityData.define(BREATH, 0);
         entityData.define(FOCUS, new Vector3f());
         entityData.define(REACH, 0f);
+        entityData.define(FORM, 0L);
+        entityData.define(RUSH, new Vector3f());
+        entityData.define(WARD, 0);
+    }
+
+    void armor(int id) { entityData.set(WARD,id); }
+    int armor() { return entityData.get(WARD); }
+
+    void perform(int id) { entityData.set(FORM, level().getGameTime()<<8 | id+1); }
+    public ElementPose elementPose(float partial) {
+        return ElementPose.sample(entityData.get(FORM),level().getGameTime(),partial);
+    }
+
+    void rush(Vec3 velocity) {
+        entityData.set(RUSH,velocity.toVector3f());
+        if(velocity==Vec3.ZERO && !isVehicle())setDeltaMovement(getDeltaMovement().scale(.15));
+    }
+    boolean rushing() { return entityData.get(RUSH).lengthSquared()>.0001f; }
+
+    @Override public void travel(Vec3 input) {
+        if(!rushing()||!isAlive()){
+            super.travel(input);
+            return;
+        }
+        // The controlling client drives mounted travel. Both sides use the same
+        // collision-aware movement instead of teleporting the rider across blocks.
+        if(isControlledByLocalInstance()) {
+            Vec3 v=new Vec3(entityData.get(RUSH));
+            if(!isFlying()) v=new Vec3(v.x,onGround()?-.08:Math.max(-.55,getDeltaMovement().y-.08),v.z);
+            setDeltaMovement(v);
+            move(MoverType.SELF,v);
+            setDeltaMovement(getDeltaMovement().scale(.3));
+        }
+        calculateEntityAnimation(isFlying());
     }
 
     void breathe(int state, Vec3 offset, float reach) {

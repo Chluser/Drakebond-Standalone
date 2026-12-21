@@ -13,12 +13,15 @@ import static ru.drakebond.Net.CH;
 
 final class Sigils {
     static final int BUY=1,EQUIP=2,CAST=3,OPEN_CARGO=4;
-    static final String[] CD={"BlastUntil","ArcaneUntil","RoarUntil","FlameUntil","FrostUntil","GraceUntil"};
+    static final String[] CD=Arrays.copyOf(new String[]{"BlastUntil","ArcaneUntil","RoarUntil","FlameUntil","FrostUntil","GraceUntil"},COUNT);
+    static { for(int i=N;i<COUNT;i++)CD[i]=KEYS[i]+"Until"; }
     static final int RITUAL=100;
     static CompoundTag get(EndDrake d){
         var t=Drakebond.data(d);
         if(!t.contains("Abilities",10))t.put("Abilities",new CompoundTag());
-        return t.getCompound("Abilities");
+        var a=t.getCompound("Abilities");
+        if(d.isServer()&&d.getBreed()!=null)School.of(d).migrate(a);
+        return a;
     }
     static int[] ranks(CompoundTag a){
         int[] r=a.getIntArray("Levels");
@@ -56,30 +59,33 @@ final class Sigils {
         static Action read(FriendlyByteBuf b){return new Action(b.readUUID(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readInt());}
     }
     record Ingredient(Item icon,String key,int count,int stock){}
-    record Page(int rank,int level,int seconds,int cd,Ingredient[] recipe){
+    record Page(int rank,int level,int seconds,int cd,Ingredient[] recipe,int[] gates){
         boolean enough(){for(var c:recipe)if(c.stock<c.count)return false;return true;}
     }
-    record Book(UUID id,int revision,int primary,int secondary,Page[] pages,int ritual,boolean blocks,boolean autoBreak,boolean auto,boolean broken,String notice) {
+    record Book(UUID id,School school,int revision,int primary,int secondary,Page[] pages,int ritual,boolean blocks,boolean autoBreak,boolean auto,boolean broken,String notice) {
         void write(FriendlyByteBuf b){
-            b.writeUUID(id);b.writeInt(revision);b.writeByte(primary);b.writeByte(secondary);
+            b.writeUUID(id);b.writeByte(school.ordinal());b.writeInt(revision);b.writeByte(primary);b.writeByte(secondary);
             b.writeInt(ritual);b.writeBoolean(blocks);b.writeBoolean(autoBreak);b.writeBoolean(auto);b.writeBoolean(broken);b.writeUtf(notice,180);
             for(var p:pages){
                 b.writeByte(p.rank);b.writeByte(p.level);b.writeShort(p.seconds);b.writeShort(p.cd);
+                for(int gate:p.gates)b.writeByte(gate);
                 b.writeByte(p.recipe.length);
                 for(var c:p.recipe){ b.writeVarInt(Item.getId(c.icon));b.writeUtf(c.key,120);b.writeByte(c.count);b.writeByte(c.stock); }
             }
         }
         static Book read(FriendlyByteBuf b){
-            var id=b.readUUID();int rev=b.readInt(),one=b.readByte(),two=b.readByte(),rit=b.readInt();
+            var id=b.readUUID();School school=School.byId(b.readUnsignedByte());
+            int rev=b.readInt(),one=b.readByte(),two=b.readByte(),rit=b.readInt();
             boolean blocks=b.readBoolean(),autoB=b.readBoolean(),auto=b.readBoolean(),broken=b.readBoolean();String notice=b.readUtf(180);
             Page[] pages=new Page[N];
             for(int i=0;i<N;i++){
                 int rank=b.readUnsignedByte(),level=b.readUnsignedByte(),sec=b.readUnsignedShort(),cd=b.readUnsignedShort();
+                int[] gates={b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()};
                 Ingredient[] recipe=new Ingredient[b.readUnsignedByte()];
                 for(int j=0;j<recipe.length;j++)recipe[j]=new Ingredient(Item.byId(b.readVarInt()),b.readUtf(120),b.readUnsignedByte(),b.readUnsignedByte());
-                pages[i]=new Page(rank,level,sec,cd,recipe);
+                pages[i]=new Page(rank,level,sec,cd,recipe,gates);
             }
-            return new Book(id,rev,one,two,pages,rit,blocks,autoB,auto,broken,notice);
+            return new Book(id,school,rev,one,two,pages,rit,blocks,autoB,auto,broken,notice);
         }
     }
     record Bar(int id,int first,int second,int r1,int r2,int left1,int left2,int ritual,boolean pvp,boolean friends){
@@ -108,23 +114,28 @@ final class Sigils {
     static void sendBar(EndDrake d,ServerPlayer p){
         if(!accepts(p))return;
         var a=get(d);int[] r=ranks(a);int l=slot(a,0),h=slot(a,1);
+        School school=School.of(d);
+        int first=school.spell(l),second=school.spell(h);
         long now=d.level().getGameTime();
-        CH.send(PacketDistributor.PLAYER.with(()->p),new Bar(d.getId(),l,h,l<0?0:r[l],h<0?0:r[h],
-            l<0?0:Math.max(left(a,CD[l],now),lock(a,now)),h<0?0:Math.max(left(a,CD[h],now),lock(a,now)),
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Bar(d.getId(),first,second,l<0?0:r[l],h<0?0:r[h],
+            l<0?0:Math.max(left(a,CD[first],now),lock(a,now)),h<0?0:Math.max(left(a,CD[second],now),lock(a,now)),
             left(a,"RitualUntil",now),config.hurtOtherPlayers,config.friendlyFire));
     }
     static void menu(ServerPlayer p,UUID id,String notice){
         if(!(p.serverLevel().getEntity(id) instanceof EndDrake d)|| !Drakebond.pet(d)||!d.isTamedFor(p))return;
         var a=get(d);int[] r=ranks(a);long t=d.level().getGameTime();
+        School school=School.of(d);
         Page[] pages=new Page[N];
         for(int i=0;i<N;i++){
-            Spec spec=specs[i];Tier next=spec.tiers().get(Math.min(2,r[i]));
+            int spell=school.spell(i);
+            Spec spec=Art.spec(d,spell);Tier next=spec.tiers().get(Math.min(2,r[i]));
             var list=r[i]==3?List.<Cost>of():next.cost();
             Payment pay=new Payment(p,list); Ingredient[] recipe=new Ingredient[list.size()];
             for(int j=0;j<list.size();j++)recipe[j]=new Ingredient(pay.samples[j],list.get(j).key(),list.get(j).count(),pay.have[j]);
-            pages[i]=new Page(r[i],next.level(),spec.seconds(),i==CARGO?0:left(a,CD[i],t),recipe);
+            pages[i]=new Page(r[i],next.level(),spec.seconds(),i==CARGO?0:left(a,CD[spell],t),recipe,
+                    spec.tiers().stream().mapToInt(Tier::level).toArray());
         }
-        CH.send(PacketDistributor.PLAYER.with(()->p),new Book(id,a.getInt("Revision"),slot(a,0),slot(a,1),pages,
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Book(id,school,a.getInt("Revision"),slot(a,0),slot(a,1),pages,
             left(a,"RitualUntil",t),config.breakBlocks,config.autoBreakBlocks,config.autoCast,broken,notice));
     }
     private static final Map<ServerPlayer,Long> cooldown=new WeakHashMap<>();
@@ -163,12 +174,13 @@ final class Sigils {
         }
         if(msg.op!=BUY||broken||r[i]>=3||r[i]!=msg.value)return "drakebond.status.locked";
         if(left(a,"RitualUntil",t)>0)return "drakebond.status.ritual";
-        Tier tier=specs[i].tiers().get(r[i]);
+        int spell=School.of(d).spell(i);
+        Tier tier=spec(d,spell).tiers().get(r[i]);
         if(Rules.level(Drakebond.xp(Drakebond.data(d)))<tier.level())return "drakebond.status.level";
         if(!new Payment(p,tier.cost()).pay())return "drakebond.status.cost";
         r[i]++;
         a.putIntArray("Levels",r);a.putInt("Revision",rev+1);a.putLong("RitualUntil",t+RITUAL);
-        fx(d,i,r[i],0,d.position(),Vec3.ZERO);
+        fx(d,spell,r[i],0,d.position(),Vec3.ZERO);
         return "drakebond.status.learned";
     }
 }

@@ -43,6 +43,7 @@ public class DragonRenderer extends MobRenderer<TameableDragon, DragonModel>
 
         addLayer(GLOW_LAYER);
         addLayer(SADDLE_LAYER);
+        addLayer(new ru.drakebond.WardLayer(this,modelBakery.getBlockRenderDispatcher()));
         addLayer(DEATH_LAYER);
     }
 

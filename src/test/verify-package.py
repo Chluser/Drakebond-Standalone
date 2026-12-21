@@ -23,7 +23,7 @@ with zipfile.ZipFile(p) as z:
  damage='data/minecraft/tags/damage_type/'
  dragon_tag=obj(damage+'always_hurts_ender_dragons.json')
  assert dragon_tag['replace'] is False
- assert set(dragon_tag['values'])=={'drakebond:companion_melee','drakebond:companion_arcane','drakebond:breath'}
+ assert set(dragon_tag['values'])=={'drakebond:companion_melee','drakebond:companion_arcane','drakebond:breath','drakebond:elemental'}
  for source in dragon_tag['values']:
   assert obj('data/drakebond/damage_type/'+source.split(':')[1]+'.json')['message_id']
  assert {'drakebond:crown_magic','drakebond:breath','drakebond:companion_arcane'} <= set(obj(damage+'bypasses_cooldown.json')['values'])
@@ -44,7 +44,31 @@ with zipfile.ZipFile(p) as z:
   'music.crown_of_ash':('music/crown_of_ash',2,5292000),
  }
  prefix='assets/drakebond/sounds/'
- assert {n for n in files if n.endswith('.ogg')}=={prefix+name+'.ogg' for name,_,_ in original.values()}
+ school_keys = ('flame fang trail mantle meteor phoenix frost lance prison shell blizzard zero '
+                'jet vortex wave cleanse dome depths roots spores grace guards thorns tree').split()
+ skills=obj('breed_abilities.json')['skills']
+ assert set(skills)==set(school_keys) and len(skills)==24
+ icons=z.read('assets/drakebond/textures/gui/elements.png')
+ assert struct.unpack_from('>II',icons,16)==(168,72)
+ assert 'assets/drakebond/textures/item/sunfruit.png' in files
+ assert 'assets/drakebond/models/item/sunfruit.json' in files
+ clips={prefix+'skills/'+key+'.ogg' for key in school_keys}
+ assert {n for n in files if n.endswith('.ogg')}=={prefix+name+'.ogg' for name,_,_ in original.values()}|clips
+ assert len({sha256(z.read(path)).digest() for path in clips})==24
+ for key,spec in skills.items():
+  assert 1<=spec['levels'][0]<spec['levels'][1]<spec['levels'][2]<=50 and 1<=spec['cooldown']<=600
+  assert len(spec['recipes'])==3
+  for ingredients in spec['recipes']:
+   assert 1<=len(ingredients)<=3 and all(0<count<=64 for count in ingredients.values())
+  event=sounds['skill.'+key]
+  assert event['sounds'][0]['name']=='drakebond:skills/'+key
+  data=z.read(prefix+'skills/'+key+'.ogg')
+  assert data[:4]==b'OggS' and struct.unpack_from('<BI',data,39)==(1,44100)
+  assert data[data.rfind(b'OggS')+5]&4
+  for lang in ('ru_ru','en_us'):
+   text=obj('assets/drakebond/lang/'+lang+'.json')
+   assert text[event['subtitle']] and text['drakebond.ability.'+key] and text['drakebond.ability_full.'+key]
+   assert all(text['drakebond.element.'+key+'.'+k] for k in ('story','base','master'))
  for event,(name,channels,frames) in original.items():
   clip,=sounds[event]['sounds']
   assert clip['name']=='drakebond:'+name and clip.get('stream',False)==(channels==2),event
@@ -90,4 +114,4 @@ with zipfile.ZipFile(p) as z:
    assert prefix+'.drakebond.'+name in en,(prefix,name)
  for n in files:
   if n.endswith('.json'): obj(n)
- print(f'OK: Drakebond {version}, 8 breeds, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')
+ print(f'OK: Drakebond {version}, 8 breeds, 24 elemental arts, 72 recipes, 24 sound cues, 25 atlas maps, 2 boss textures, awakening, 120s score, {len(en)} EN/RU keys, dragon classes, JSON and mixin refmap.')

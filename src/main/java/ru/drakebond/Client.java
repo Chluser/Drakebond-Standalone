@@ -24,6 +24,10 @@ public final class Client {
     private Client(){}
     @Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Keys {
+        @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){
+            e.registerEntityRenderer(GroveEntity.GUARD.get(),GroveRenderer::new);
+            e.registerEntityRenderer(GroveEntity.ANCIENT.get(),GroveRenderer::new);
+        }
         @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
             e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(CargoMenu.TYPE.get(),CargoScreen::new));
         }

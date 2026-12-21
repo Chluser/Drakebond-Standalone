@@ -40,11 +40,14 @@ public final class Drakebond {
         ru.drakebond.worldgen.boss.CrownBossRegistry.register(context.getModEventBus());
         GateStaff.register(context.getModEventBus());
         CargoMenu.register(context.getModEventBus());
+        GroveEntity.register(context.getModEventBus());
+        ElementSounds.register(context.getModEventBus());
         Net.init();
         MinecraftForge.EVENT_BUS.register(new Gates());
         MinecraftForge.EVENT_BUS.register(new Orders.Events());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new SpellEngine());
+        MinecraftForge.EVENT_BUS.register(new Elements());
     }
 
     static boolean pet(EndDrake d) {

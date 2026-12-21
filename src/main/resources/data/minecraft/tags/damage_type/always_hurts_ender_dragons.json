@@ -3,6 +3,7 @@
   "values": [
     "drakebond:companion_melee",
     "drakebond:companion_arcane",
+    "drakebond:elemental",
     "drakebond:breath"
   ]
 }

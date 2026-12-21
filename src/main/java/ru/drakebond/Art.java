@@ -18,14 +18,44 @@ import com.mojang.logging.LogUtils;
 
 final class Art {
     static final int BLAST=0,ARC=1,ROAR=2,FIRE=3,FROST=4,GRACE=5,CARGO=6,N=7;
-    static final String[] KEYS={"blast","arcane","roar","flame","frost","grace","cargo"};
-    static final String[] TITLE={"drakebond.ability.blast","drakebond.ability.arcane","drakebond.ability.roar","drakebond.ability.flame","drakebond.ability.frost","drakebond.ability.grace","drakebond.ability.cargo"};
-    static final String[] FULL={"drakebond.ability_full.blast","drakebond.ability_full.arcane","drakebond.ability_full.roar","drakebond.ability_full.flame","drakebond.ability_full.frost","drakebond.ability_full.grace","drakebond.ability.cargo"};
-    static final int[] TINT={0xffffaa59,0xffd69bff,0xffffdc87,0xffff7863,0xff7ddfff,0xff86f9be,0xffffbf72};
+    static final int FANG=7,TRAIL=8,MANTLE=9,METEOR=10,PHOENIX=11,
+        LANCE=12,PRISON=13,SHELL=14,BLIZZARD=15,ZERO=16,JET=17,VORTEX=18,WAVE=19,
+        CLEANSE=20,DOME=21,DEPTHS=22,ROOTS=23,SPORES=24,GUARDS=25,THORNS=26,TREE=27,COUNT=28;
+    static final String[] KEYS={"blast","arcane","roar","flame","frost","grace","cargo",
+        "fang","trail","mantle","meteor","phoenix","lance","prison","shell","blizzard","zero",
+        "jet","vortex","wave","cleanse","dome","depths","roots","spores","guards","thorns","tree"};
+    static final String[] TITLE=new String[COUNT],FULL=new String[COUNT];
+    static {
+        for(int i=0;i<COUNT;i++){
+            TITLE[i]="drakebond.ability."+KEYS[i];
+            FULL[i]=i==CARGO?TITLE[i]:"drakebond.ability_full."+KEYS[i];
+        }
+    }
+    static final int[] TINT={0xffffaa59,0xffd69bff,0xffffdc87,0xffff7863,0xff7ddfff,0xff86f9be,0xffffbf72,
+        0xffffa054,0xffffc05b,0xffff845a,0xfffc9367,0xffffd66b,
+        0xff88dbff,0xffa8bbff,0xff8ef3ff,0xffa6d7ff,0xffd4fbff,
+        0xff5fe2ff,0xff79adff,0xff62ffe9,0xff78f2da,0xffa4edff,0xff819fff,
+        0xffc7ea77,0xffa3e663,0xfff1c376,0xff8fd792,0xffc5fc81};
     static final String[] ROMAN={"—","I","II","III"};
     static int multiplier(int rank){return rank>=3?2:1;}
-    static int range(int id,int rank){return (id==BLAST?72:id==ARC?64:id==FIRE||id==FROST?20:10)*multiplier(rank);}
-    static int damage(int id,int rank){return (id==BLAST?14:id==ARC?10:id==FIRE?9:id==FROST?8:0)*multiplier(rank);}
+    static int range(int id,int rank){
+        return switch(id){
+            case BLAST -> 72; case ARC -> 64;
+            case FIRE,FROST,JET -> 20;
+            case FANG -> 9; case TRAIL -> 12; case MANTLE -> 5; case METEOR -> 28; case PHOENIX -> 11;
+            case LANCE -> 26; case PRISON -> 18; case BLIZZARD -> 24; case ZERO -> 12;
+            case VORTEX -> 22; case WAVE -> 16; case CLEANSE -> 8; case DOME -> 6; case DEPTHS -> 20;
+            case ROOTS -> 16; case SPORES -> 20; case TREE -> 15;
+            default -> 10;
+        }*multiplier(rank);
+    }
+    static int damage(int id,int rank){
+        return switch(id) {
+            case BLAST -> 14; case ARC,FANG,METEOR,DEPTHS -> 10; case FIRE,LANCE -> 9;
+            case FROST,WAVE,PHOENIX -> 8; case JET -> 6; case ZERO -> 14;
+            case TRAIL,MANTLE,ROOTS,BLIZZARD -> 2; default -> 0;
+        }*multiplier(rank);
+    }
     static double speed(int id,int rank){return (id==BLAST?1.35:.85)*multiplier(rank);}
     static int blastRadius(int rank){return 4*multiplier(rank);}
     static double width(int rank){return 1.8*multiplier(rank);}
@@ -65,7 +95,10 @@ final class Art {
         int cooldown;
         List<LinkedHashMap<String,Integer>> recipes;
     }
-    static Spec[] specs;
+    static Spec[] specs, elemental;
+    static Spec spec(EndDrake d,int id){
+        return School.of(d)==School.CLASSIC || id==CARGO ? specs[id] : elemental[id];
+    }
     static Config config;
     static boolean broken;
     static void load(){
@@ -75,17 +108,22 @@ final class Art {
             if(!Files.exists(p)){
                 try(var in=Art.class.getResourceAsStream("/abilities.json")){Files.copy(Objects.requireNonNull(in),p);}
             }
-            parse(Files.readString(p,StandardCharsets.UTF_8));
+            Path extra=p.resolveSibling("breed_abilities.json");
+            if(!Files.exists(extra)){
+                try(var in=Art.class.getResourceAsStream("/breed_abilities.json")){Files.copy(Objects.requireNonNull(in),extra);}
+            }
+            parse(Files.readString(p,StandardCharsets.UTF_8),Files.readString(extra,StandardCharsets.UTF_8));
             broken=false;
         }catch(Exception e){
-            LogUtils.getLogger().error("Drakebond: invalid config/drakebond/abilities.json, purchases disabled",e);
-            try(var in=Art.class.getResourceAsStream("/abilities.json")){
-                parse(new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8));
+            LogUtils.getLogger().error("Drakebond: invalid abilities.json or breed_abilities.json, purchases disabled",e);
+            try(var in=Art.class.getResourceAsStream("/abilities.json");var extra=Art.class.getResourceAsStream("/breed_abilities.json")){
+                parse(new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8),
+                    new String(Objects.requireNonNull(extra).readAllBytes(),StandardCharsets.UTF_8));
                 config.breakBlocks=false;config.autoCast=false;broken=true;
             }catch(IOException failure){throw new UncheckedIOException(failure);}
         }
     }
-    private static void parse(String s){
+    private static void parse(String s,String breeds){
         Config c=new Gson().fromJson(s,Config.class);
         // An existing 1.2 pack may customize all six combat skills. Inherit just the new entry.
         if(!c.skills.containsKey(KEYS[CARGO])){
@@ -94,8 +132,14 @@ final class Art {
                 c.skills.put(KEYS[CARGO],defaults.skills.get(KEYS[CARGO]));
             }catch(IOException ex){throw new UncheckedIOException(ex);}
         }
-        Spec[] defs=new Spec[N];
-        for(int i=0;i<N;i++){
+        var old=definitions(c,false);
+        var next=definitions(new Gson().fromJson(breeds,Config.class),true);
+        specs=old;elemental=next;config=c;
+    }
+    private static Spec[] definitions(Config c,boolean specialized){
+        Spec[] defs=new Spec[COUNT];
+        for(int i=0;i<COUNT;i++){
+            if(specialized ? i==CARGO || i<FIRE : i>=N)continue;
             Entry a=Objects.requireNonNull(c.skills.get(KEYS[i]),KEYS[i]);
             if((i!=CARGO&&(a.cooldown<1||a.cooldown>600))||a.levels.length!=3||a.recipes.size()!=3)throw new IllegalArgumentException(KEYS[i]);
             List<Tier> levels=new ArrayList<>();
@@ -114,7 +158,7 @@ final class Art {
             }
             defs[i]=new Spec(i==CARGO?0:a.cooldown,List.copyOf(levels));
         }
-        config=c;specs=defs;
+        return defs;
     }
     /** Allocate each stack unit once, even for recipes with overlapping item tags. */
     static final class Payment {
