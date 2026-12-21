@@ -3,10 +3,12 @@ package ru.drakebond;
 import static ru.drakebond.L10n.tr;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
+import java.util.Arrays;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -27,9 +29,9 @@ public final class Rider {
     private static final ResourceLocation ELEMENTS=ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"textures/gui/elements.png");
     private static Sigils.Bar current;
     private static int elapsed;
-    private static LivingEntity marked, secondary;
-    private static Targeting.Impact impact;
-    private static int impactColor;
+    private static final LivingEntity[] marked=new LivingEntity[Sigils.SLOTS];
+    private static final Targeting.Impact[] impacts=new Targeting.Impact[Sigils.SLOTS];
+    private static final int[] impactColors=new int[Sigils.SLOTS];
     static Orders.State orders;
     private static Entity preview;
     private static double fov;
@@ -57,13 +59,13 @@ public final class Rider {
         }
         return choice;
     }
-    private static boolean lmb,rmb;
+    private static boolean ordering;
     static void book(Sigils.Book book){
         if(Minecraft.getInstance().screen instanceof BondScreen menu&&menu.v.id().equals(book.id()))menu.abilities(book);
     }
     static void bar(Sigils.Bar state){current=state;elapsed=0;}
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){
-        current=null;marked=null;secondary=null;impact=null;preview=null;orders=null;lmb=rmb=false;Aura.clear();
+        current=null;Arrays.fill(marked,null);Arrays.fill(impacts,null);preview=null;orders=null;ordering=false;Aura.clear();
     }
     static EndDrake riding(Minecraft mc){
         return mc.player!=null&&mc.player.getVehicle() instanceof EndDrake d && d.isTamedFor(mc.player)
@@ -72,55 +74,79 @@ public final class Rider {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
         var mc=Minecraft.getInstance();
-        marked=secondary=null;
-        impact=null;
+        Arrays.fill(marked,null);
+        Arrays.fill(impacts,null);
         if(mc.level==null||mc.player==null){current=null;return;}
         if(!mc.isPaused()){Aura.tick(mc.level); if(elapsed<100)elapsed++;}
-        if(!mc.options.keyAttack.isDown())lmb=false;
-        if(!mc.options.keyUse.isDown())rmb=false;
+        if(!mc.options.keyAttack.isDown())ordering=false;
         var d=riding(mc);
         preview=null;
         boolean staff=!Orders.held(mc.player).isEmpty();
         if(staff&&mc.screen==null)preview=pickStaff(mc);
         if(d==null||mc.screen!=null)return;
-        for (int s=staff?1:0; s<2; s++) {
-            int i=s==0?current.first():current.second(), rank=s==0?current.r1():current.r2();
-            if (rank<2) continue;
-            if (i==BLAST) {
-                impactColor=0xffffb343;
+        for(int s=0;s<Sigils.SLOTS;s++){
+            var skill=current.slots()[s];
+            if(!skill.usable() || !AbilityKeys.bound(s) || staff && AbilityKeys.staffUses(s,mc))continue;
+            int id=skill.spell(),rank=skill.rank();
+            if(id==BLAST){
+                impactColors[s]=0xffffb343;
                 var start=d.getEyePosition();
-                var dir=Targeting.aim(d,mc.player,range(i,rank));
-                impact=Targeting.trace(d,start,start.add(dir.scale(range(i,rank))),rank,current.pvp(),current.friends());
-            } else if ((Targeting.area(i)||i==LANCE||i==BLADE||i==MIASMA)&&impact==null) {
-                impactColor=TINT[i];
-                impact=Targeting.location(d,mc.player,i,rank,current.pvp(),current.friends());
-            } else if (Targeting.locks(i)) {
-                var v=Targeting.pick(d,mc.player,i,rank,current.pvp(),current.friends());
-                if(s==0)marked=v;else secondary=v;
+                var dir=Targeting.aim(d,mc.player,range(id,rank));
+                impacts[s]=Targeting.trace(d,start,start.add(dir.scale(range(id,rank))),rank,current.pvp(),current.friends());
+            }else if(Targeting.area(id)||id==LANCE||id==BLADE||id==MIASMA){
+                impactColors[s]=TINT[id];
+                impacts[s]=Targeting.location(d,mc.player,id,rank,current.pvp(),current.friends());
+            }else if(Targeting.locks(id)){
+                marked[s]=Targeting.pick(d,mc.player,id,rank,current.pvp(),current.friends());
             }
+        }
+    }
+
+    private static boolean castKey(Minecraft mc,InputConstants.Key key,boolean press){
+        if(mc.player==null||mc.level==null||mc.screen!=null||mc.getOverlay()!=null
+                ||mc.player.isSpectator()||!mc.mouseHandler.isMouseGrabbed())return false;
+        EndDrake d=riding(mc);
+        if(d==null)return false;
+        int slot=AbilityKeys.match(key,current);
+        if(slot<0||AbilityKeys.staffUses(slot,mc)&&!Orders.held(mc.player).isEmpty())return false;
+        if(press){
+            // Re-evaluate the same selection used for the marker at the instant
+            // of the click. The server verifies range, visibility, owner and rank.
+            var skill=current.slots()[slot];
+            var target=Targeting.pick(d,mc.player,skill.spell(),skill.rank(),current.pvp(),current.friends());
+            Net.CH.sendToServer(Sigils.Action.cast(d.getUUID(),slot,target==null?-1:target.getId()));
+        }
+        return true;
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void mouse(InputEvent.MouseButton.Pre event){
+        if(event.getAction()==GLFW.GLFW_PRESS && castKey(Minecraft.getInstance(),
+                InputConstants.Type.MOUSE.getOrCreate(event.getButton()),true))event.setCanceled(true);
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void keyboard(InputEvent.Key event){
+        if(event.getAction()==GLFW.GLFW_RELEASE)return;
+        var mc=Minecraft.getInstance();
+        var key=InputConstants.getKey(event.getKey(),event.getScanCode());
+        if(!castKey(mc,key,event.getAction()==GLFW.GLFW_PRESS))return;
+        // Forge posts key input after queuing vanilla clicks. Consume this press
+        // only for a usable mounted ability, including repeated key-down events.
+        for(var mapping:mc.options.keyMappings)if(mapping.getKey().equals(key)
+                && (mapping.getKeyModifier()==net.minecraftforge.client.settings.KeyModifier.NONE || mapping.isActiveAndMatches(key))){
+            while(mapping.consumeClick()){}
+            mapping.setDown(false);
         }
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void input(InputEvent.InteractionKeyMappingTriggered e){
-        if(!e.isAttack()&&!e.isUseItem())return;
-        var mc=Minecraft.getInstance();var d=riding(mc);
-        if(mc.player==null||mc.level==null||mc.screen!=null||mc.player.isSpectator())return;
-        if(e.isAttack()&&!Orders.held(mc.player).isEmpty()){
-            e.setCanceled(true);e.setSwingHand(false);
-            if(lmb||!Client.available(mc))return;
-            lmb=true;
-            var target=pickStaff(mc);boolean clear=mc.player.isShiftKeyDown();
-            if(clear||target!=null)Net.CH.sendToServer(new Orders.Toggle(clear?-1:target.getId(),clear));
-            return;
-        }
-        if(d==null)return;
-        boolean one=e.isAttack();int i=one?current.first():current.second();
-        if(i<0 || (one?current.r1():current.r2())<2)return;
+        if(!e.isAttack())return;
+        var mc=Minecraft.getInstance();
+        if(mc.player==null||mc.level==null||mc.screen!=null||mc.player.isSpectator()||Orders.held(mc.player).isEmpty())return;
         e.setCanceled(true);e.setSwingHand(false);
-        if(e.getHand()!=InteractionHand.MAIN_HAND || (one?lmb:rmb))return;
-        if(one)lmb=true;else rmb=true;
-        var target=one?marked:secondary;
-        Net.CH.sendToServer(Sigils.Action.cast(d.getUUID(),one?0:1,target==null?-1:target.getId()));
+        if(ordering||!Client.available(mc))return;
+        ordering=true;
+        var target=pickStaff(mc);boolean clear=mc.player.isShiftKeyDown();
+        if(clear||target!=null)Net.CH.sendToServer(new Orders.Toggle(clear?-1:target.getId(),clear));
     }
     @SubscribeEvent public static void camera(ViewportEvent.ComputeFov e){
         if(e.usedConfiguredFov())fov=e.getFOV();
@@ -148,35 +174,47 @@ public final class Rider {
             if(preview!=null&&preview.isAlive()&&(!valid||!orders.marks().contains(preview.getUUID())))marker(mc,preview,g,false);
         }
         if(d==null)return;
-        if(impact!=null)reticle(mc,g,impact);
-        if(marked!=null)marker(mc,marked,g,false);
-        if(secondary!=null&&secondary!=marked&&secondary!=preview)marker(mc,secondary,g,false);
-        int y=Math.max(8,g.guiHeight()-124);
-        DragonTheme theme=DragonTheme.of(School.of(d));
-        if(mc.player.isCreative() && (current.first()>=0 || current.second()>=0)) {
-            String tip=tr("drakebond.reset.hint",Client.RESET.getTranslatedKeyMessage().getString());
-            g.fill(5,y+48,13+mc.font.width(tip),y+61,0xaf07101e);
-            g.drawString(mc.font,tip,9,y+51,theme.light,false);
+        int rows=0;
+        for(int s=0;s<Sigils.SLOTS;s++){
+            if(current.slots()[s].spell()>=0)rows++;
+            boolean drawTarget=marked[s]!=null && marked[s]!=preview;
+            boolean drawImpact=impacts[s]!=null;
+            for(int j=0;j<s;j++){
+                if(marked[s]==marked[j])drawTarget=false;
+                if(drawImpact && impacts[j]!=null && impacts[s].point().distanceToSqr(impacts[j].point())<.05)drawImpact=false;
+            }
+            if(drawImpact)reticle(mc,g,impacts[s],impactColors[s]);
+            if(drawTarget)marker(mc,marked[s],g,false);
         }
-        for(int s=0;s<2;s++){
-            int idx=s==0?current.first():current.second();if(idx<0||idx>=COUNT)continue;
-            int rank=s==0?current.r1():current.r2();
-            int left=Math.max(0,(s==0?current.left1():current.left2())-elapsed);
-            int color=left>0||rank==1?0xffafb8ca:TINT[idx];
-            int x=5,yy=y+s*24;
+        int y=Math.max(8,g.guiHeight()-76-24*rows);
+        DragonTheme theme=DragonTheme.of(School.of(d));
+        if(mc.player.isCreative() && rows>0){
+            String tip=tr("drakebond.reset.hint",Client.RESET.getTranslatedKeyMessage().getString());
+            g.fill(5,y+24*rows,13+mc.font.width(tip),y+24*rows+13,0xaf07101e);
+            g.drawString(mc.font,tip,9,y+24*rows+3,theme.light,false);
+        }
+        int row=0;
+        for(int s=0;s<Sigils.SLOTS;s++){
+            var skill=current.slots()[s];
+            int idx=skill.spell();if(idx<0||idx>=COUNT)continue;
+            int rank=skill.rank();
+            int left=Math.max(0,skill.remaining()-elapsed);
+            boolean muted=left>0||rank==1||!AbilityKeys.bound(s);
+            int color=muted?0xffafb8ca:TINT[idx];
+            int x=5,yy=y+row++*24;
             String name=tr(TITLE[idx]);
-            String key=s==0?tr("drakebond.key.primary"):tr("drakebond.key.secondary");
+            String key=AbilityKeys.label(s);
             String detail=rank==1?tr("drakebond.key.need_rank"):left>0?(left+19)/20+tr("drakebond.unit.seconds"):ROMAN[rank];
             String status=key+" · "+detail;
             int w=Math.max(86,Math.max(mc.font.width(name),mc.font.width(status))+28);
             g.fill(x,yy,x+w,yy+22,0xd507101e);
-            g.fill(x,yy,x+2,yy+22,left>0||rank==1?color:theme.accent);
+            g.fill(x,yy,x+2,yy+22,muted?color:theme.accent);
             icon(g,idx,x+4,yy+2,18);
             g.drawString(mc.font,name,x+24,yy+2,color,false);
             g.drawString(mc.font,status,x+24,yy+12,0xffedf5ff,false);
         }
     }
-    private static void reticle(Minecraft mc,GuiGraphics g,Targeting.Impact aim) {
+    private static void reticle(Minecraft mc,GuiGraphics g,Targeting.Impact aim,int impactColor) {
         var camera=mc.gameRenderer.getMainCamera();
         Vec3 delta=aim.point().subtract(camera.getPosition());
         var local=new Vector3f((float)delta.x,(float)delta.y,(float)delta.z)
@@ -232,8 +270,17 @@ public final class Rider {
             g.fill(xx,yy,xx-2*a,yy-5*b,c);
         }
         String text=mc.font.plainSubstrByWidth(marked.getName().getString(),Math.min(w/2,125));
-        if (!red && Rider.marked!=null && secondary!=null && Rider.marked!=secondary)
-            text=tr(marked==Rider.marked?"drakebond.key.primary":"drakebond.key.secondary")+" · "+text;
+        if(!red){
+            StringBuilder keys=new StringBuilder();
+            boolean distinct=false;
+            for(int s=0;s<Sigils.SLOTS;s++){
+                if(Rider.marked[s]==marked){
+                    if(!keys.isEmpty())keys.append(" / ");
+                    keys.append(AbilityKeys.label(s));
+                }else if(Rider.marked[s]!=null)distinct=true;
+            }
+            if(distinct&&!keys.isEmpty())text=mc.font.plainSubstrByWidth(keys+" · "+text,Math.min(w/2,165));
+        }
         int tx=Math.max(3,Math.min(w-mc.font.width(text)-3,x-mc.font.width(text)/2));
         int ty=Math.max(3,y-dy-12);
         g.fill(tx-2,ty-1,tx+mc.font.width(text)+2,ty+9,red?0xd4440d19:0xc527163d);

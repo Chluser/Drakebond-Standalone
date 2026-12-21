@@ -32,7 +32,9 @@ public final class Client {
         @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
             e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(CargoMenu.TYPE.get(),CargoScreen::new));
         }
-        @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(KEY);e.register(RESET);}
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){
+            e.register(KEY);e.register(RESET);AbilityKeys.register(e);
+        }
     }
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
         hinted=false;pending=null;wait=0;

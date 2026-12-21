@@ -62,17 +62,15 @@ enum School {
                 && this != CLASSIC && data.contains("Levels",Tag.TAG_INT_ARRAY)) {
             int[] old = Rules.abilityRanks(data.getIntArray("Levels"));
             int[] next = old.clone();
-            int first = data.getInt("Primary"), second = data.getInt("Secondary");
+            int[] equipped=Sigils.loadout(data);
             var snapshot = new CompoundTag();
             snapshot.putIntArray("Levels",old);
-            snapshot.putInt("Primary",first);
-            snapshot.putInt("Secondary",second);
+            for(int s=0;s<Sigils.SLOTS;s++)Sigils.slot(snapshot,s,equipped[s]);
             data.put("BeforeSchools",snapshot);
             for (int i=0; i<CARGO; i++) {
                 int prev=legacy[i];
                 next[i]=old[prev];
-                if (first==prev+1) data.putInt("Primary",i+1);
-                if (second==prev+1) data.putInt("Secondary",i+1);
+                for(int s=0;s<Sigils.SLOTS;s++)if(equipped[s]==prev)Sigils.slot(data,s,i);
                 String oldCd=Sigils.CD[prev];
                 if (data.contains(oldCd)) data.putLong(Sigils.CD[arts[i]],data.getLong(oldCd));
             }

@@ -80,7 +80,7 @@ final class SpellEngine {
         int[] ranks=Sigils.ranks(a);
         boolean los=Targeting.visible(d,foe,null);
         var school=School.of(d);
-        for(int pass=0;pass<2;pass++)for(int s=0;s<2;s++){
+        for(int pass=0;pass<2;pass++)for(int s=0;s<Sigils.SLOTS;s++){
             int page=slot(a,s);
             if(page<0||ranks[page]==0)continue;
             int i=school.spell(page),rank=ranks[page];

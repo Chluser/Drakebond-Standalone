@@ -3,6 +3,7 @@ package ru.drakebond;
 import static ru.drakebond.L10n.tr;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -101,6 +102,7 @@ public final class BondScreen extends Screen {
     }
     private void changeTab(int t){tab=t;banner=0;}
     @Override public void onClose(){
+        if(binding>=0){binding=-1;areas.clear();return;}
         if(paying||help||reading){paying=help=reading=false;areas.clear();return;}
         if(!failed && (waiting>0 || requestTime>0)){info(tr("drakebond.msg.wait"));return;}
         if(confirm){confirm=false;areas.clear();return;}
@@ -108,6 +110,11 @@ public final class BondScreen extends Screen {
         super.onClose();
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(binding>=0){
+            if(key==GLFW.GLFW_KEY_ESCAPE)onClose();
+            else setBinding(binding,InputConstants.getKey(key,scan));
+            return true;
+        }
         if(key==GLFW.GLFW_KEY_ESCAPE || Client.KEY.matches(key,scan)){onClose();return true;}
         if(modal())return true;
         if(tab==4 && Client.RESET.matches(key,scan) && minecraft.player!=null && minecraft.player.isCreative()){
@@ -133,8 +140,18 @@ public final class BondScreen extends Screen {
         return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(button!=0)return false;
+        if(binding>=0){
+            if(button>=0)setBinding(binding,InputConstants.Type.MOUSE.getOrCreate(button));
+            return true;
+        }
         int a=(int)Math.floor((x-ox)/scale), b=(int)Math.floor((y-oy)/scale);
+        if(button==GLFW.GLFW_MOUSE_BUTTON_RIGHT&&tab==4&&!modal()&&art!=Art.CARGO&&book!=null){
+            for(int s=0;s<Sigils.SLOTS;s++)if(keycap(s,a,b)){
+                setBinding(s,InputConstants.UNKNOWN);
+                return true;
+            }
+        }
+        if(button!=0)return false;
         for(Area box:areas)if(box.enabled && box.inside(a,b)){
             sound(1.05f);box.press.run();return true;
         }
@@ -400,6 +417,7 @@ public final class BondScreen extends Screen {
     private Sigils.Book book;
     private int art,bookAt,requestTime;
     private boolean paying,help,reading;
+    private int binding=-1;
     private int spell(int page){return book.school().spell(page);}
     private boolean specialized(){return book.school()!=School.CLASSIC && art!=Art.CARGO;}
     private String summary(int rank) {
@@ -483,14 +501,19 @@ public final class BondScreen extends Screen {
             int rank=page.rank();boolean chosen=i==art;
             boolean hot=area(8,y,158,20,true,()->{art=id;banner=0;});
             boolean available=v.level()>=page.level() && rank<3;
-            boolean equipped=book.primary()==i||book.secondary()==i;
+            int equippedSlot=book.assigned(i);
+            boolean equipped=equippedSlot>=0;
             panel(8,y,158,20,chosen?theme.light:hot?theme.buttonRim:equipped?theme.equipped:LINE,
                 chosen?theme.selected:hot?theme.hover:PANEL);
             Rider.icon(g,spell(i),12,y+1,18);
             head(tr(Art.TITLE[spell(i)]),35,y+2,123,chosen?theme.light:rank>0||available?WHITE:GREY,1);
             for(int j=0;j<3;j++)fill(35+j*10,y+13,8,3,j<rank?Art.TINT[spell(i)]:0xff45576e);
             if(rank>0)text(Art.ROMAN[rank],70,y+10,Art.TINT[spell(i)]);
-            if(equipped)right(book.primary()==i?tr("drakebond.key.primary"):tr("drakebond.key.secondary"),160,y+10,theme.accent);
+            if(equipped){
+                String key=AbilityKeys.label(equippedSlot);
+                int w=Math.min(62,font.width(key));
+                head(key,160-w,y+10,w,theme.accent,1);
+            }
             else if(rank==0)right(tr("drakebond.level")+page.level(),160,y+10,available && page.enough()?theme.accent:DIM);
             else if(available)right(tr("drakebond.rank")+Art.ROMAN[rank+1],160,y+10,GREY);
         }
@@ -542,7 +565,7 @@ public final class BondScreen extends Screen {
             center(tr("drakebond.ability.max"),297,169,theme.accent);
         }
         if(cargo)cargoPanel(rank);
-        else{abilitySlot(0,171);abilitySlot(1,299);}
+        else for(int s=0;s<Sigils.SLOTS;s++)abilitySlot(s);
         String note=book.broken()?tr("drakebond.ability.config"):requestTime>0?tr("drakebond.msg.wait"):banner>0?notice:dirty()?tr("drakebond.ability.save_first"):
             v.combat()>0?tr("drakebond.ability.lock")+v.combat()+tr("drakebond.unit.short"):cargo?tr("drakebond.cargo.free"):rank==0?tr("drakebond.ability.first"):tr("drakebond.ability.assign");
         head(note,173,226,194,banner>0?theme.accent:GREY,1);
@@ -555,23 +578,61 @@ public final class BondScreen extends Screen {
     private String costName(Sigils.Ingredient c){
         return c.key().startsWith("#")?c.key():c.icon().getDefaultInstance().getHoverName().getString();
     }
-    private void abilitySlot(int slot,int x){
-        int i=slot==0?book.primary():book.secondary();
-        int y=193;
+    private static final int SLOT_X=171,SLOT_Y=192,SLOT_STRIDE=85,SLOT_WIDTH=83;
+    private static boolean keycap(int slot,int x,int y){
+        int left=SLOT_X+slot*SLOT_STRIDE+29;
+        return x>=left&&x<left+51&&y>=SLOT_Y+2&&y<SLOT_Y+15;
+    }
+    private void setBinding(int slot,InputConstants.Key key){
+        boolean swapped=AbilityKeys.bind(minecraft,slot,key);
+        binding=-1;
+        areas.clear();
+        info(tr(swapped?"drakebond.bind.swapped":"drakebond.bind.set",slot+1,AbilityKeys.label(slot)));
+        sound(1.3f);
+    }
+    private void abilitySlot(int slot){
+        int x=SLOT_X+slot*SLOT_STRIDE,y=SLOT_Y;
+        int i=book.slots()[slot];
         boolean on=i==art;
         boolean active=book.pages()[art].rank()>0 && requestTime==0 && v.combat()==0;
-        boolean hot=area(x,y,125,26,active,()->act(Sigils.EQUIP,slot));
-        panel(x,y,125,26,hot?theme.light:on?theme.accent:LINE,hot?theme.hover:PANEL);
-        if(i>=0)Rider.icon(g,spell(i),x+4,y+4,18);
-        else diamond(x+13,y+13,LINE);
-        text(slot==0?tr("drakebond.slot.left"):tr("drakebond.slot.right"),x+25,y+4,GREY);
-        head(i<0?tr("drakebond.slot.empty"):tr(Art.TITLE[spell(i)]),x+25,y+15,96,i<0?DIM:Art.TINT[spell(i)],1);
-        if(hot)hint((on?tr("drakebond.slot.remove"):tr("drakebond.slot.add"))+tr(Art.FULL[spell(art)])+tr("drakebond.slot.instant"),WHITE);
+        // The keycap remains usable even if the build is locked or the slot is empty.
+        boolean bindHot=area(x+29,y+2,51,13,true,()->{binding=slot;areas.clear();});
+        boolean hot=area(x,y,SLOT_WIDTH,28,active,()->act(Sigils.EQUIP,slot))&&!bindHot;
+        panel(x,y,SLOT_WIDTH,28,hot?theme.light:on?theme.accent:LINE,hot?theme.hover:PANEL);
+        if(i>=0)Rider.icon(g,spell(i),x+3,y+1,14);
+        else diamond(x+10,y+8,LINE);
+        text(""+(slot+1),x+20,y+4,on?theme.accent:GREY);
+        panel(x+29,y+2,51,13,bindHot?theme.light:theme.equipped,bindHot?theme.selected:INK);
+        String key=AbilityKeys.label(slot);
+        int width=Math.min(45,font.width(key));
+        head(key,x+54-width/2,y+5,width,bindHot?theme.light:theme.accent,1);
+        String name=i<0?tr("drakebond.slot.empty"):tr(Art.TITLE[spell(i)]);
+        if(i>=0 && font.width(name)>SLOT_WIDTH-8)name=tr("drakebond.slot_name."+Art.KEYS[spell(i)]);
+        head(name,x+4,y+17,SLOT_WIDTH-8,i<0?DIM:Art.TINT[spell(i)],1);
+        if(bindHot)hint(tr("drakebond.bind.hint",slot+1,key),theme.light);
+        else if(hot)hint((i<0||on?"":tr(Art.FULL[spell(i)])+" · ")+(on?tr("drakebond.slot.remove"):tr("drakebond.slot.add"))
+                +tr(Art.FULL[spell(art)])+tr("drakebond.slot.instant"),WHITE);
+        else if(i>=0&&hover(x,y,SLOT_WIDTH,28))hint(tr(Art.FULL[spell(i)]),theme.light);
+    }
+
+    private void bindDialog(){
+        int slot=binding;
+        panel(61,62,310,116,theme.frame,DARK);
+        fill(63,64,306,25,theme.selected);
+        fill(63,88,306,1,theme.accent);
+        center(tr("drakebond.bind.title",slot+1),216,72,theme.light);
+        center(tr("drakebond.bind.prompt"),216,99,WHITE);
+        String current=tr("drakebond.bind.current",AbilityKeys.label(slot));
+        int width=Math.min(274,font.width(current));
+        head(current,216-width/2,115,width,theme.accent,1);
+        center(tr("drakebond.bind.scope"),216,135,GREY);
+        center(tr("drakebond.bind.cancel"),216,157,theme.light);
     }
     private void magicDialog(){
         areas.clear();tipText=null;fill(0,0,W,H,0xe1070b15);
         g.pose().pushPose();g.pose().translate(0,0,350);
-        if(reading){
+        if(binding>=0)bindDialog();
+        else if(reading){
             int kind=spell(art), tint=Art.TINT[kind];
             var page=book.pages()[art];
             panel(36,12,360,216,theme.frame,DARK);
@@ -618,7 +679,7 @@ public final class BondScreen extends Screen {
         }
         g.pose().popPose();
     }
-    private boolean modal(){return confirm||help||paying||reading;}
+    private boolean modal(){return confirm||help||paying||reading||binding>=0;}
 
     private void dialog(){
         areas.clear();fill(0,0,W,H,0xca050a14);
@@ -642,7 +703,7 @@ public final class BondScreen extends Screen {
             footer();
         }
         chestTab();
-        if(confirm)dialog();else if(paying||help||reading)magicDialog();else drawHint();
+        if(confirm)dialog();else if(modal())magicDialog();else drawHint();
         g.pose().popPose();g=null;
     }
 }

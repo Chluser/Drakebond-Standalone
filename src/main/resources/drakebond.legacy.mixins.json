@@ -10,6 +10,7 @@
     "ReplenishDragonEggMixin"
   ],
   "client": [
-    "client.ModelPartMixin"
+    "client.ModelPartMixin",
+    "client.MountedControlsMixin"
   ]
 }

@@ -16,6 +16,8 @@ final class Sigils {
     static final String[] CD=Arrays.copyOf(new String[]{"BlastUntil","ArcaneUntil","RoarUntil","FlameUntil","FrostUntil","GraceUntil"},COUNT);
     static { for(int i=N;i<COUNT;i++)CD[i]=KEYS[i]+"Until"; }
     static final int RITUAL=100;
+    static final int SLOTS=3;
+    private static final String[] SLOT_KEYS={"Primary","Secondary","Tertiary"};
     static CompoundTag get(EndDrake d){
         var t=Drakebond.data(d);
         if(!t.contains("Abilities",10))t.put("Abilities",new CompoundTag());
@@ -28,9 +30,32 @@ final class Sigils {
         return Rules.abilityRanks(r);
     }
     static int slot(CompoundTag a,int s){
-        int i=a.getInt(s==0?"Primary":"Secondary")-1;return i>=0&&i<CARGO?i:-1;
+        if(s<0||s>=SLOTS)return -1;
+        int i=a.getInt(SLOT_KEYS[s])-1;return i>=0&&i<CARGO?i:-1;
     }
-    static void slot(CompoundTag a,int s,int i){a.putInt(s==0?"Primary":"Secondary",i+1);}
+    static void slot(CompoundTag a,int s,int i){
+        if(s<0||s>=SLOTS||i< -1||i>=CARGO)throw new IllegalArgumentException("Invalid ability slot or page");
+        a.putInt(SLOT_KEYS[s],i+1);
+    }
+    static int[] loadout(CompoundTag a){
+        int[] pages=new int[SLOTS];
+        for(int s=0;s<SLOTS;s++)pages[s]=slot(a,s);
+        return pages;
+    }
+    // Clicking an occupied slot swaps its contents with the old assignment.
+    // Clicking the same skill twice frees that slot. Cargo is always passive.
+    static String equip(CompoundTag a,int destination,int page){
+        if(destination<0||destination>=SLOTS||page<0||page>=CARGO||ranks(a)[page]==0)
+            return "drakebond.status.learn";
+        int previous=slot(a,destination);
+        for(int s=0;s<SLOTS;s++)if(s!=destination&&slot(a,s)==page){
+            slot(a,s,previous);
+            break;
+        }
+        slot(a,destination,previous==page?-1:page);
+        a.putInt("Revision",a.getInt("Revision")+1);
+        return previous==page?"drakebond.status.cleared":"drakebond.status.equipped";
+    }
     static int left(CompoundTag a,String key,long t){
         long dt=a.getLong(key)-t;
         return dt>0&&dt<=12000?(int)dt:0;
@@ -62,9 +87,14 @@ final class Sigils {
     record Page(int rank,int level,int seconds,int cd,Ingredient[] recipe,int[] gates){
         boolean enough(){for(var c:recipe)if(c.stock<c.count)return false;return true;}
     }
-    record Book(UUID id,School school,int revision,int primary,int secondary,Page[] pages,int ritual,boolean blocks,boolean autoBreak,boolean auto,boolean broken,String notice) {
+    record Book(UUID id,School school,int revision,int[] slots,Page[] pages,int ritual,boolean blocks,boolean autoBreak,boolean auto,boolean broken,String notice) {
+        int assigned(int page){
+            for(int s=0;s<SLOTS;s++)if(slots[s]==page)return s;
+            return -1;
+        }
         void write(FriendlyByteBuf b){
-            b.writeUUID(id);b.writeByte(school.ordinal());b.writeInt(revision);b.writeByte(primary);b.writeByte(secondary);
+            b.writeUUID(id);b.writeByte(school.ordinal());b.writeInt(revision);
+            for(int s=0;s<SLOTS;s++)b.writeByte(slots[s]);
             b.writeInt(ritual);b.writeBoolean(blocks);b.writeBoolean(autoBreak);b.writeBoolean(auto);b.writeBoolean(broken);b.writeUtf(notice,180);
             for(var p:pages){
                 b.writeByte(p.rank);b.writeByte(p.level);b.writeShort(p.seconds);b.writeShort(p.cd);
@@ -75,7 +105,10 @@ final class Sigils {
         }
         static Book read(FriendlyByteBuf b){
             var id=b.readUUID();School school=School.byId(b.readUnsignedByte());
-            int rev=b.readInt(),one=b.readByte(),two=b.readByte(),rit=b.readInt();
+            int rev=b.readInt();
+            int[] slots=new int[SLOTS];
+            for(int s=0;s<SLOTS;s++)slots[s]=b.readByte();
+            int rit=b.readInt();
             boolean blocks=b.readBoolean(),autoB=b.readBoolean(),auto=b.readBoolean(),broken=b.readBoolean();String notice=b.readUtf(180);
             Page[] pages=new Page[N];
             for(int i=0;i<N;i++){
@@ -85,15 +118,27 @@ final class Sigils {
                 for(int j=0;j<recipe.length;j++)recipe[j]=new Ingredient(Item.byId(b.readVarInt()),b.readUtf(120),b.readUnsignedByte(),b.readUnsignedByte());
                 pages[i]=new Page(rank,level,sec,cd,recipe,gates);
             }
-            return new Book(id,school,rev,one,two,pages,rit,blocks,autoB,auto,broken,notice);
+            return new Book(id,school,rev,slots,pages,rit,blocks,autoB,auto,broken,notice);
         }
     }
-    record Bar(int id,int first,int second,int r1,int r2,int left1,int left2,int ritual,boolean pvp,boolean friends){
+    record Quick(int spell,int rank,int remaining){
+        boolean usable(){return spell>=0 && spell<COUNT && spell!=CARGO && rank>=2;}
+    }
+    record Bar(int id,Quick[] slots,int ritual,boolean pvp,boolean friends){
         void write(FriendlyByteBuf b){
-            b.writeInt(id);b.writeByte(first);b.writeByte(second);b.writeByte(r1);b.writeByte(r2);
-            b.writeShort(left1);b.writeShort(left2);b.writeShort(ritual);b.writeBoolean(pvp);b.writeBoolean(friends);
+            b.writeInt(id);
+            for(int s=0;s<SLOTS;s++){
+                var q=slots[s];
+                b.writeByte(q.spell);b.writeByte(q.rank);b.writeShort(q.remaining);
+            }
+            b.writeShort(ritual);b.writeBoolean(pvp);b.writeBoolean(friends);
         }
-        static Bar read(FriendlyByteBuf b){return new Bar(b.readInt(),b.readByte(),b.readByte(),b.readByte(),b.readByte(),b.readShort(),b.readShort(),b.readShort(),b.readBoolean(),b.readBoolean());}
+        static Bar read(FriendlyByteBuf b){
+            int id=b.readInt();
+            Quick[] slots=new Quick[SLOTS];
+            for(int s=0;s<SLOTS;s++)slots[s]=new Quick(b.readByte(),b.readUnsignedByte(),b.readUnsignedShort());
+            return new Bar(id,slots,b.readUnsignedShort(),b.readBoolean(),b.readBoolean());
+        }
     }
     record Flash(int dragon,int spell,int rank,int type,Vec3 pos,Vec3 vec){
         void write(FriendlyByteBuf b){
@@ -113,12 +158,16 @@ final class Sigils {
     }
     static void sendBar(EndDrake d,ServerPlayer p){
         if(!accepts(p))return;
-        var a=get(d);int[] r=ranks(a);int l=slot(a,0),h=slot(a,1);
+        var a=get(d);int[] r=ranks(a);
         School school=School.of(d);
-        int first=school.spell(l),second=school.spell(h);
         long now=d.level().getGameTime();
-        CH.send(PacketDistributor.PLAYER.with(()->p),new Bar(d.getId(),first,second,l<0?0:r[l],h<0?0:r[h],
-            l<0?0:Math.max(left(a,CD[first],now),lock(a,now)),h<0?0:Math.max(left(a,CD[second],now),lock(a,now)),
+        Quick[] slots=new Quick[SLOTS];
+        int shared=lock(a,now);
+        for(int s=0;s<SLOTS;s++){
+            int page=slot(a,s),spell=school.spell(page);
+            slots[s]=page<0?new Quick(-1,0,0):new Quick(spell,r[page],Math.max(left(a,CD[spell],now),shared));
+        }
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Bar(d.getId(),slots,
             left(a,"RitualUntil",now),config.hurtOtherPlayers,config.friendlyFire));
     }
     static void menu(ServerPlayer p,UUID id,String notice){
@@ -135,7 +184,7 @@ final class Sigils {
             pages[i]=new Page(r[i],next.level(),spec.seconds(),i==CARGO?0:left(a,CD[spell],t),recipe,
                     spec.tiers().stream().mapToInt(Tier::level).toArray());
         }
-        CH.send(PacketDistributor.PLAYER.with(()->p),new Book(id,school,a.getInt("Revision"),slot(a,0),slot(a,1),pages,
+        CH.send(PacketDistributor.PLAYER.with(()->p),new Book(id,school,a.getInt("Revision"),loadout(a),pages,
             left(a,"RitualUntil",t),config.breakBlocks,config.autoBreakBlocks,config.autoCast,broken,notice));
     }
     private static final Map<ServerPlayer,Long> cooldown=new WeakHashMap<>();
@@ -165,7 +214,7 @@ final class Sigils {
             return;
         }
         if(msg.op==CAST){
-            if(msg.index>1||d.getControllingPassenger()!=p)return;
+            if(msg.index<0||msg.index>=SLOTS||d.getControllingPassenger()!=p)return;
             SpellEngine.manual(p,d,msg.index,msg.rev);
             sendBar(d,p);return;
         }
@@ -177,7 +226,7 @@ final class Sigils {
     static int clearEquipped(CompoundTag a,School school){
         int count=0;
         int[] ranks=ranks(a);
-        for(int s=0;s<2;s++){
+        for(int s=0;s<SLOTS;s++){
             int page=slot(a,s);
             if(page<0||ranks[page]<1)continue;
             a.remove(CD[school.spell(page)]);
@@ -191,15 +240,7 @@ final class Sigils {
         int[] r=ranks(a);long t=d.level().getGameTime();
         if(i<0||i>=N||rev!=msg.rev)return "drakebond.status.refresh";
         if(Drakebond.combat(d,Drakebond.data(d))>0)return "drakebond.status.wait";
-        if(msg.op==EQUIP){
-            int slot=msg.value;
-            if(i==CARGO||r[i]==0||slot<0||slot>1)return "drakebond.status.learn";
-            int prev=slot(a,slot);
-            if(slot(a,1-slot)==i)slot(a,1-slot,prev);
-            slot(a,slot,prev==i?-1:i);
-            a.putInt("Revision",rev+1);
-            return prev==i?"drakebond.status.cleared":"drakebond.status.equipped";
-        }
+        if(msg.op==EQUIP)return equip(a,msg.value,i);
         if(msg.op!=BUY||broken||r[i]>=3||r[i]!=msg.value)return "drakebond.status.locked";
         if(left(a,"RitualUntil",t)>0)return "drakebond.status.ritual";
         int spell=School.of(d).spell(i);

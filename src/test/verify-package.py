@@ -57,7 +57,7 @@ with zipfile.ZipFile(p) as z:
  assert len(skills)==48
  realm_icons=z.read('assets/drakebond/textures/gui/realms.png')
  assert struct.unpack_from('>II',realm_icons,16)==(168,72)
- for name in ('BreedBanner','DragonTheme'):
+ for name in ('BreedBanner','DragonTheme','AbilityKeys','Sigils$Quick'):
   assert 'ru/drakebond/'+name+'.class' in files
  headers=z.read('assets/drakebond/textures/gui/breeds.png')
  w,h=struct.unpack_from('>II',headers,16)
@@ -99,6 +99,8 @@ with zipfile.ZipFile(p) as z:
   labels=obj(root+'lang/'+locale+'.json')
   assert all(labels['block.drakebond.'+k] for k in canopy+['tree_heart'])
   assert labels['key.drakebond.reset_equipped']
+  assert all(labels['key.drakebond.slot_'+str(i)] for i in range(1,4))
+  assert all(labels['drakebond.bind.'+k] for k in ('title','current','prompt','scope','cancel','hint','set','swapped','none'))
  for key,spec in skills.items():
   assert 1<=spec['levels'][0]<spec['levels'][1]<spec['levels'][2]<=50 and 1<=spec['cooldown']<=600
   assert len(spec['recipes'])==3
@@ -112,6 +114,7 @@ with zipfile.ZipFile(p) as z:
   for lang in ('ru_ru','en_us'):
    text=obj('assets/drakebond/lang/'+lang+'.json')
    assert text[event['subtitle']] and text['drakebond.ability.'+key] and text['drakebond.ability_full.'+key]
+   assert text['drakebond.slot_name.'+key]
    assert all(text['drakebond.element.'+key+'.'+k] for k in ('story','base','master'))
  for event,(name,channels,frames) in original.items():
   clip,=sounds[event]['sounds']

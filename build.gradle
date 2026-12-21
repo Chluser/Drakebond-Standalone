@@ -112,6 +112,14 @@ tasks.register('checkThemes', JavaExec) {
 }
 tasks.named('check') { dependsOn 'checkThemes' }
 
+tasks.register('checkSlots', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.SlotCheck'
+}
+tasks.named('check') { dependsOn 'checkSlots' }
+
 tasks.register('checkGroveSave', JavaExec) {
     dependsOn testClasses
     workingDir layout.buildDirectory
