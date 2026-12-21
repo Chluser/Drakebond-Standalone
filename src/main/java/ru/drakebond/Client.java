@@ -28,6 +28,8 @@ public final class Client {
         @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(GroveEntity.GUARD.get(),GroveRenderer::new);
             e.registerEntityRenderer(Revenant.TYPE.get(),SpectralRenderer::new);
+            e.registerEntityRenderer(CrownLocator.SIGNAL.get(),
+                    context->new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context,1.7f,true));
         }
         @SubscribeEvent public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){
             e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(CargoMenu.TYPE.get(),CargoScreen::new));

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" A ", "CEC", " O "],
+  "key": {
+    "A": { "item": "minecraft:amethyst_shard" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "E": { "item": "minecraft:ender_eye" },
+    "O": { "item": "minecraft:obsidian" }
+  },
+  "result": { "item": "drakebond:crown_locator", "count": 4 }
+}

@@ -44,6 +44,7 @@ public final class Drakebond {
         Revenant.register(context.getModEventBus());
         GroveBlocks.register(context.getModEventBus());
         ElementSounds.register(context.getModEventBus());
+        CrownLocator.register(context.getModEventBus());
         Net.init();
         MinecraftForge.EVENT_BUS.register(new Gates());
         MinecraftForge.EVENT_BUS.register(new Orders.Events());

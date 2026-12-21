@@ -38,6 +38,8 @@ final class BlackCrownPiece extends StructurePiece {
     private static final ResourceLocation ARENA_LOOT = ResourceLocation.fromNamespaceAndPath("drakebond", "chests/black_crown/arena");
     private final BlockPos anchor;
 
+    BlockPos entrance() { return anchor; }
+
     BlackCrownPiece(BlockPos anchor) {
         super(CrownWorldgen.CROWN_PIECE.get(), 0, new BoundingBox(
                 anchor.getX() + MIN_X, anchor.getY() + MIN_Y, anchor.getZ() + MIN_Z,

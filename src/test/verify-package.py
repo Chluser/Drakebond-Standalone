@@ -95,8 +95,21 @@ with zipfile.ZipFile(p) as z:
   assert struct.unpack_from('>II',raw,16)==(16,16)
   artwork.add(sha256(raw).digest())
  assert len(artwork)==5
+ for name in ('CrownLocator','CrownSignal','LocatorPath','worldgen/CrownSearch'):
+  assert 'ru/drakebond/'+name+'.class' in files
+ for name in ('gate_staff','crown_locator'):
+  raw=z.read(root+'textures/item/'+name+'.png')
+  assert struct.unpack_from('>II',raw,16)==(16,16)
+  assert obj(root+'models/item/'+name+'.json')['textures']['layer0']=='drakebond:item/'+name
+ locator=obj('data/drakebond/recipes/crown_locator.json')
+ assert locator['type']=='minecraft:crafting_shaped' and locator['pattern']==[' A ','CEC',' O ']
+ assert {k:v['item'] for k,v in locator['key'].items()}==dict(A='minecraft:amethyst_shard',C='minecraft:copper_ingot',E='minecraft:ender_eye',O='minecraft:obsidian')
+ assert locator['result']==dict(item='drakebond:crown_locator',count=4)
+ assert obj('data/drakebond/advancements/recipes/tools/crown_locator.json')['rewards']['recipes']==['drakebond:crown_locator']
  for locale in ('ru_ru','en_us'):
   labels=obj(root+'lang/'+locale+'.json')
+  assert labels['item.drakebond.crown_locator'] and labels['entity.drakebond.crown_locator']
+  assert all(labels['drakebond.locator.'+k] for k in ('usage','chance','missing','overworld','search'))
   assert all(labels['block.drakebond.'+k] for k in canopy+['tree_heart'])
   assert labels['key.drakebond.reset_equipped']
   assert all(labels['drakebond.mount.'+k] for k in ('owner_first','full','occupied','passenger'))

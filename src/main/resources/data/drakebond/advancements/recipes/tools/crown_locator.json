@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "eye": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["minecraft:ender_eye"] }] }
+    },
+    "recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "drakebond:crown_locator" }
+    }
+  },
+  "requirements": [["eye", "recipe"]],
+  "rewards": { "recipes": ["drakebond:crown_locator"] }
+}

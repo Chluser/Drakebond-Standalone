@@ -77,6 +77,10 @@ public final class CrownEncounter {
 
     public static BlockPos eggAt(BlockPos anchor) { return anchor.offset(0,0,EGG_Z); }
 
+    public static boolean cleared(ServerLevel level, BlockPos anchor) {
+        return store(level).state(eggAt(anchor)) >= VICTORY;
+    }
+
     /** Called only by the owning structure decoration chunk, after its fixed geometry. */
     public static void placeEgg(WorldGenLevel level, BlockPos center) {
         if (level.setBlock(center, EGG.get().defaultBlockState(), Block.UPDATE_CLIENTS)
