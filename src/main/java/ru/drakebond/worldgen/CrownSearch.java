@@ -48,6 +48,14 @@ public final class CrownSearch {
                 if(spread.isStructureChunk(state,chunk.x,chunk.z))distances.put(chunk,x*x+z*z);
             }
         }
+        // A live arena in an existing save may be off the current placement grid.
+        // Its start chunk is one chunk south of the entrance (see BlackCrownStructure).
+        CrownEncounter.forEachActiveEntrance(level,door->{
+            if(level.getWorldBorder().isWithinBounds(door)){
+                double dx=door.getX()-from.getX(),dz=door.getZ()-from.getZ();
+                distances.put(new ChunkPos(door.south(16)),dx*dx+dz*dz);
+            }
+        });
         distances.keySet().stream().sorted(Comparator.comparingDouble(distances::get)).forEach(result::add);
         return result;
     }

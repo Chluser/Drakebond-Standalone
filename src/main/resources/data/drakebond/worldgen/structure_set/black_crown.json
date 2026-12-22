@@ -3,9 +3,8 @@
     {"structure": "drakebond:black_crown", "weight": 1}
   ],
   "placement": {
-    "type": "minecraft:random_spread",
-    "spacing": 56,
-    "separation": 22,
+    "type": "drakebond:black_crown",
+    "spacing": 500,
     "salt": 1973274619,
     "locate_offset": [8, 0, -8]
   }

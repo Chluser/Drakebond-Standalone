@@ -81,6 +81,13 @@ public final class CrownEncounter {
         return store(level).state(eggAt(anchor)) >= VICTORY;
     }
 
+    /** Includes encounters stored before the placement grid changed. */
+    public static void forEachActiveEntrance(ServerLevel level, java.util.function.Consumer<BlockPos> visit) {
+        store(level).arenas.forEach((egg,state) -> {
+            if (state == ACTIVE) visit.accept(BlockPos.of(egg).north(EGG_Z));
+        });
+    }
+
     /** Called only by the owning structure decoration chunk, after its fixed geometry. */
     public static void placeEgg(WorldGenLevel level, BlockPos center) {
         if (level.setBlock(center, EGG.get().defaultBlockState(), Block.UPDATE_CLIENTS)

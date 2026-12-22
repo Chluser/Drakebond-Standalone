@@ -155,6 +155,10 @@ with zipfile.ZipFile(p) as z:
  assert len(hooks)==len({tuple(h[0]) for h in hooks})==10
  assert all(len(h)==5 and all(len(point)==3 for point in h) for h in hooks)
  assert 'assets/drakebond/worldgen/black_crown.bin' in files
+ placement=obj('data/drakebond/worldgen/structure_set/black_crown.json')['placement']
+ assert placement['type']=='drakebond:black_crown' and placement['spacing']==500
+ assert placement['locate_offset']==[8,0,-8]
+ assert 'ru/drakebond/worldgen/CrownPlacement.class' in files
  assert 'ru/drakebond/worldgen/boss/client/CrownRadiance.class' in files
  assert 'ru/drakebond/worldgen/boss/CrownClaws.class' in files
  assert {n.removeprefix(root) for n in files if n.startswith(root) and n.endswith('.png')}==expected|boss
