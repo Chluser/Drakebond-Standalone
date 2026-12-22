@@ -45,6 +45,7 @@ public final class Drakebond {
         GroveBlocks.register(context.getModEventBus());
         ElementSounds.register(context.getModEventBus());
         CrownLocator.register(context.getModEventBus());
+        ru.drakebond.realm.DragonRealm.register(context.getModEventBus());
         Net.init();
         MinecraftForge.EVENT_BUS.register(new Gates());
         MinecraftForge.EVENT_BUS.register(new Orders.Events());

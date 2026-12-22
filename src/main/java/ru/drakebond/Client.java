@@ -28,6 +28,7 @@ public final class Client {
         @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(GroveEntity.GUARD.get(),GroveRenderer::new);
             e.registerEntityRenderer(Revenant.TYPE.get(),SpectralRenderer::new);
+            ru.drakebond.realm.RealmRenderers.register(e);
             e.registerEntityRenderer(CrownLocator.SIGNAL.get(),
                     context->new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context,1.7f,true));
         }

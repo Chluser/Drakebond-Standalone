@@ -159,6 +159,20 @@ with zipfile.ZipFile(p) as z:
  assert placement['type']=='drakebond:black_crown' and placement['spacing']==500
  assert placement['locate_offset']==[8,0,-8]
  assert 'ru/drakebond/worldgen/CrownPlacement.class' in files
+ for name in ('DragonRealm','DragonCrystal','DragonPortal','RealmTravel','RealmRenderers','Fountain'):
+  assert 'ru/drakebond/realm/'+name+'.class' in files
+ realm=obj('data/drakebond/dimension/dragon_realm.json')
+ dims=obj('data/drakebond/dimension_type/dragon_realm.json')
+ assert realm['type']=='drakebond:dragon_realm' and realm['generator']['type']=='minecraft:flat'
+ assert dims['min_y']==-96 and dims['height']==400 and dims['logical_height']==400
+ flat=realm['generator']['settings']
+ assert not flat['features'] and not flat['lakes'] and flat['structure_overrides']==[]
+ assert flat['layers']==[dict(block='minecraft:bedrock',height=1),dict(block='minecraft:stone',height=100)]
+ crystal=obj('data/drakebond/recipes/dragon_crystal.json')
+ assert crystal['pattern']==['ACA','CHC','OCO'] and crystal['key']['H']['item']=='drakebond:dragon_heart'
+ assert crystal['result']==dict(item='drakebond:dragon_crystal',count=4)
+ for item in ('item/dragon_crystal','item/dragon_heart','block/crystal_dais','block/crystal_foot','block/crystal_trim','block/crystal_facets'):
+  assert struct.unpack_from('>II',z.read('assets/drakebond/textures/'+item+'.png'),16)==(16,16)
  assert 'ru/drakebond/worldgen/boss/client/CrownRadiance.class' in files
  assert 'ru/drakebond/worldgen/boss/CrownClaws.class' in files
  assert {n.removeprefix(root) for n in files if n.startswith(root) and n.endswith('.png')}==expected|boss

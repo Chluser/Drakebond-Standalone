@@ -691,7 +691,17 @@ public final class CrownMotherEntity extends TameableDragon implements Enemy, IE
             ServerPlayer p=attacker(source.getEntity());
             if (p==null&&lastAttacker!=null&&server.getGameTime()-lastAttackedTick<=200)
                 p=server.getServer().getPlayerList().getPlayer(lastAttacker);
-            if (p!=null&&validVictim(p)) crownVictory=CrownEncounter.defeat(server,arena,getUUID(),p);
+            boolean awarded=p!=null && validVictim(p) && CrownEncounter.defeat(server,arena,getUUID(),p);
+            if (awarded) crownVictory=true;
+            // Only a newly recorded arena victory pays out. A reload during
+            // the ascension, a duplicate boss or a /kill must never pay twice.
+            if (awarded && server.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+                var heart=spawnAtLocation(ru.drakebond.realm.DragonRealm.HEART.get(),2);
+                if (heart!=null) {
+                    heart.setGlowingTag(true);
+                    heart.setInvulnerable(true);
+                }
+            }
         }
         clearAttack();
         bar.setVisible(false);

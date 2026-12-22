@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "heart": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:dragon_heart"
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "drakebond:dragon_crystal"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "heart",
+      "recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "drakebond:dragon_crystal"
+    ]
+  }
+}
