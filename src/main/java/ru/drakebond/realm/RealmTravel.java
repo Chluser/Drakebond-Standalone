@@ -79,7 +79,7 @@ final class RealmTravel {
             if(Fountain.prepareReturn(to))pos=landing(to,Fountain.RETURN,player);
         }
         if(pos==null){fail(player,"blocked");return;}
-        player.teleportTo(to,pos.x,pos.y,pos.z,player.getYRot(),0);
+        player.teleportTo(to,pos.x,pos.y,pos.z,returning?player.getYRot():0,returning?0:-7);
         if(player.level()!=to){fail(player,"blocked");return;}
         if(returning)kept.remove(LINK);
         else{
@@ -96,6 +96,11 @@ final class RealmTravel {
 
     private static Vec3 landing(ServerLevel world,BlockPos center,ServerPlayer player){
         if(!world.getWorldBorder().isWithinBounds(center))return null;
+        if(world.dimension()==DragonRealm.KEY){
+            // Face the open canyon instead of spawning behind the fountain pillar.
+            Vec3 overlook=floor(world,center.offset(1,1,3),player);
+            if(overlook!=null)return overlook;
+        }
         // Corners and the ledges beside each crystal are above the solid rim.
         for(BlockPos off:Fountain.FRAME){
             if(off.getY()!=0 || off.equals(BlockPos.ZERO))continue;

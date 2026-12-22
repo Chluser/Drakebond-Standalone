@@ -8,13 +8,13 @@
   "has_skylight": true,
   "has_ceiling": false,
   "coordinate_scale": 1,
-  "ambient_light": 0.18,
-  "fixed_time": 6000,
+  "ambient_light": 0.23,
+  "fixed_time": 12350,
   "min_y": -96,
   "height": 400,
   "logical_height": 400,
   "infiniburn": "#minecraft:infiniburn_overworld",
-  "effects": "minecraft:the_end",
+  "effects": "drakebond:dragon_realm",
   "monster_spawn_block_light_limit": 0,
   "monster_spawn_light_level": 0
 }

@@ -17,14 +17,22 @@ import java.util.*;
 
 @Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT)
 public final class Client {
+    @SubscribeEvent public static void cragFog(net.minecraftforge.client.event.ViewportEvent.RenderFog e){
+        ru.drakebond.realm.TwilightSky.haze(e);
+    }
     static final KeyMapping KEY=new KeyMapping("key.drakebond.open",GLFW.GLFW_KEY_G,"category.drakebond");
     static final KeyMapping RESET=new KeyMapping("key.drakebond.reset_equipped",GLFW.GLFW_KEY_R,"category.drakebond");
     static UUID pending;
+    private static net.minecraft.world.phys.Vec3 cragView;
+    private static int refreshCrags;
     private static int wait;
     private static boolean hinted;
     private Client(){}
     @Mod.EventBusSubscriber(modid=Drakebond.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Keys {
+        @SubscribeEvent public static void skies(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent e){
+            e.register(ru.drakebond.realm.DragonRealm.KEY.location(),new ru.drakebond.realm.TwilightSky());
+        }
         @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(GroveEntity.GUARD.get(),GroveRenderer::new);
             e.registerEntityRenderer(Revenant.TYPE.get(),SpectralRenderer::new);
@@ -41,6 +49,8 @@ public final class Client {
     }
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){
         ru.drakebond.legacy.client.MountCameraManager.release();
+        cragView=null;
+        refreshCrags=0;
         hinted=false;pending=null;wait=0;
     }
     static void message(String text){
@@ -55,6 +65,13 @@ public final class Client {
         var mc=Minecraft.getInstance();
         var p=mc.player;
         if(p==null||mc.level==null)return;
+        if(mc.level.dimension()==ru.drakebond.realm.DragonRealm.KEY){
+            // After a warp the visibility graph can predate the newly arrived
+            // vertical sections. Re-evaluate visibility once the meshes settle.
+            if(cragView==null || cragView.distanceToSqr(p.position())>32*32)refreshCrags=70;
+            cragView=p.position();
+            if(refreshCrags>0 && (--refreshCrags==40 || refreshCrags==0))mc.levelRenderer.needsUpdate();
+        }else cragView=null;
         if(wait>0 && --wait==0 && pending!=null){ pending=null;message(tr("drakebond.error.timeout")); }
         if(mc.screen!=null)return;
         while(RESET.consumeClick()){

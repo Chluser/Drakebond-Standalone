@@ -1,22 +1,10 @@
 {
   "type": "drakebond:dragon_realm",
   "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "minecraft:the_void",
-      "lakes": false,
-      "features": false,
-      "structure_overrides": [],
-      "layers": [
-        {
-          "block": "minecraft:bedrock",
-          "height": 1
-        },
-        {
-          "block": "minecraft:stone",
-          "height": 100
-        }
-      ]
+    "type": "drakebond:dragon_crags",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "drakebond:dragon_crags"
     }
   }
 }

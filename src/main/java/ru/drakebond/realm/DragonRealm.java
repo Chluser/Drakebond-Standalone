@@ -8,6 +8,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.Codec;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -25,6 +30,21 @@ public final class DragonRealm {
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,Drakebond.ID);
     private static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(ForgeRegistries.BLOCKS,Drakebond.ID);
     private static final DeferredRegister<BlockEntityType<?>> TILES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,Drakebond.ID);
+    private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS=
+            DeferredRegister.create(Registries.CHUNK_GENERATOR,Drakebond.ID);
+    public static final RegistryObject<Block> STONE=rock("dragonstone",Blocks.STONE,false);
+    public static final RegistryObject<Block> TUFF=rock("ash_tuff",Blocks.TUFF,false);
+    public static final RegistryObject<Block> SHALE=rock("lilac_shale",Blocks.DEEPSLATE,true);
+    public static final RegistryObject<Block> BASALT=rock("night_basalt",Blocks.BASALT,true);
+
+    private static RegistryObject<Block> rock(String id,Block analogue,boolean layered){
+        var type=BLOCKS.register(id,()->{
+            var properties=BlockBehaviour.Properties.copy(analogue).requiresCorrectToolForDrops();
+            return layered?new RotatedPillarBlock(properties):new Block(properties);
+        });
+        ITEMS.register(id,()->new BlockItem(type.get(),new Item.Properties()));
+        return type;
+    }
     public static final RegistryObject<Block> CRYSTAL=BLOCKS.register("dragon_crystal",DragonCrystal::new);
     public static final RegistryObject<Block> PORTAL=BLOCKS.register("dragon_portal",DragonPortal::new);
     static final RegistryObject<BlockEntityType<DragonCrystal.Prism>> PRISM=TILES.register("dragon_crystal",
@@ -46,11 +66,15 @@ public final class DragonRealm {
 
     private DragonRealm(){}
     public static void register(IEventBus bus){
+        GENERATORS.register("dragon_crags",()->CragGenerator.CODEC);
+        GENERATORS.register(bus);
         BLOCKS.register(bus);
         TILES.register(bus);
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)event.accept(HEART.get());
+            if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS)
+                for(var rock:List.of(STONE,TUFF,SHALE,BASALT))event.accept(rock.get());
             if(event.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES)event.accept(CRYSTAL_ITEM.get());
         });
         MinecraftForge.EVENT_BUS.addListener(RealmTravel::endTick);

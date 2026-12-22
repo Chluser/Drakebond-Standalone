@@ -109,7 +109,8 @@ final class Fountain {
         if(complete(world,RETURN) && validFrame(world,RETURN))return true;
         for(BlockPos off:FRAME){
             BlockState s=world.getBlockState(RETURN.offset(off));
-            if(!s.isAir() && !s.is(Blocks.BEDROCK) && !(off.getY()==-1 && s.is(Blocks.STONE)))return false;
+            if(!s.isAir() && !s.is(Blocks.BEDROCK) &&
+                    !(off.getY()==-1 && (s.is(Blocks.STONE) || s.is(DragonRealm.STONE.get()))))return false;
         }
         for(int i=0;i<POOL.size();i++){
             BlockState s=world.getBlockState(RETURN.offset(POOL.get(i)));

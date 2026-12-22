@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "drakebond:dragonstone",
+    "drakebond:ash_tuff",
+    "drakebond:lilac_shale",
+    "drakebond:night_basalt"
+  ]
+}

@@ -161,6 +161,14 @@ tasks.register('checkFountain', JavaExec) {
 }
 tasks.named('check') { dependsOn 'checkFountain' }
 
+tasks.register('checkCrags', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.drakebond.realm.CragCheck'
+}
+tasks.named('check') { dependsOn 'checkCrags' }
+
 tasks.register('checkGroveSave', JavaExec) {
     dependsOn testClasses
     workingDir layout.buildDirectory

@@ -159,15 +159,27 @@ with zipfile.ZipFile(p) as z:
  assert placement['type']=='drakebond:black_crown' and placement['spacing']==500
  assert placement['locate_offset']==[8,0,-8]
  assert 'ru/drakebond/worldgen/CrownPlacement.class' in files
- for name in ('DragonRealm','DragonCrystal','DragonPortal','RealmTravel','RealmRenderers','Fountain'):
+ for name in ('DragonRealm','DragonCrystal','DragonPortal','RealmTravel','RealmRenderers','Fountain','CragTerrain','CragGenerator','TwilightSky'):
   assert 'ru/drakebond/realm/'+name+'.class' in files
  realm=obj('data/drakebond/dimension/dragon_realm.json')
  dims=obj('data/drakebond/dimension_type/dragon_realm.json')
- assert realm['type']=='drakebond:dragon_realm' and realm['generator']['type']=='minecraft:flat'
+ assert realm['type']=='drakebond:dragon_realm' and realm['generator']['type']=='drakebond:dragon_crags'
  assert dims['min_y']==-96 and dims['height']==400 and dims['logical_height']==400
- flat=realm['generator']['settings']
- assert not flat['features'] and not flat['lakes'] and flat['structure_overrides']==[]
- assert flat['layers']==[dict(block='minecraft:bedrock',height=1),dict(block='minecraft:stone',height=100)]
+ assert dims['fixed_time']==12350 and dims['effects']=='drakebond:dragon_realm'
+ assert realm['generator']['biome_source']==dict(type='minecraft:fixed',biome='drakebond:dragon_crags')
+ assert not obj('data/drakebond/worldgen/biome/dragon_crags.json')['features']
+ stone_root='assets/drakebond/'
+ picks=obj('data/minecraft/tags/blocks/mineable/pickaxe.json')['values']
+ for stone in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
+  assert 'drakebond:'+stone in picks
+  states=obj(stone_root+'blockstates/'+stone+'.json')['variants']
+  assert set(states)==({'axis=y','axis=x','axis=z'} if stone in ('lilac_shale','night_basalt') else {''})
+  assert obj(stone_root+'models/item/'+stone+'.json')['parent']=='drakebond:block/'+stone
+  for texture in obj(stone_root+'models/block/'+stone+'.json')['textures'].values():
+   assert struct.unpack_from('>II',z.read(stone_root+'textures/'+texture.split(':')[1]+'.png'),16)==(16,16)
+  assert obj('data/drakebond/loot_tables/blocks/'+stone+'.json')['pools'][0]['entries'][0]['name']=='drakebond:'+stone
+  for locale in ('ru_ru','en_us'):
+   assert obj(stone_root+'lang/'+locale+'.json')['block.drakebond.'+stone]
  crystal=obj('data/drakebond/recipes/dragon_crystal.json')
  assert crystal['pattern']==['ACA','CHC','OCO'] and crystal['key']['H']['item']=='drakebond:dragon_heart'
  assert crystal['result']==dict(item='drakebond:dragon_crystal',count=4)
