@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drakebond:bismuth_sword"
+    "drakebond:bismuth_sword",
+    "drakebond:tungsten_sword"
   ]
 }

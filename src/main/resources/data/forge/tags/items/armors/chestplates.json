@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drakebond:bismuth_chestplate"
+    "drakebond:bismuth_chestplate",
+    "drakebond:tungsten_chestplate"
   ]
 }

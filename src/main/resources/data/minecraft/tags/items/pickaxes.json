@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drakebond:bismuth_pickaxe"
+    "drakebond:bismuth_pickaxe",
+    "drakebond:tungsten_pickaxe"
   ]
 }

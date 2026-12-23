@@ -1,0 +1,21 @@
+{
+  "type": "drakebond:dragon_smelting",
+  "category": "misc",
+  "ingredient": [
+    {
+      "item": "drakebond:dragonstone_tungsten_ore"
+    },
+    {
+      "item": "drakebond:ash_tuff_tungsten_ore"
+    },
+    {
+      "item": "drakebond:lilac_shale_tungsten_ore"
+    },
+    {
+      "item": "drakebond:night_basalt_tungsten_ore"
+    }
+  ],
+  "result": "drakebond:raw_tungsten",
+  "experience": 1,
+  "cookingtime": 200
+}

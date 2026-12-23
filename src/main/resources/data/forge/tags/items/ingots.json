@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#forge:ingots/bismuth"
+    "#forge:ingots/bismuth",
+    "#forge:ingots/tungsten"
   ]
 }

@@ -11,7 +11,8 @@
       ],
       "palette_key": "drakebond:palettes/iron_tools",
       "permutations": {
-        "drakebond_bismuth": "drakebond:palettes/bismuth_tools"
+        "drakebond_bismuth": "drakebond:palettes/bismuth_tools",
+        "drakebond_tungsten": "drakebond:palettes/tungsten_tools"
       }
     },
     {
@@ -24,7 +25,8 @@
       ],
       "palette_key": "drakebond:palettes/iron_armor",
       "permutations": {
-        "drakebond_bismuth": "drakebond:palettes/bismuth_armor"
+        "drakebond_bismuth": "drakebond:palettes/bismuth_armor",
+        "drakebond_tungsten": "drakebond:palettes/tungsten_armor"
       }
     },
     {
@@ -35,7 +37,8 @@
       ],
       "palette_key": "drakebond:palettes/iron_worn",
       "permutations": {
-        "drakebond_bismuth": "drakebond:palettes/bismuth_worn"
+        "drakebond_bismuth": "drakebond:palettes/bismuth_worn",
+        "drakebond_tungsten": "drakebond:palettes/tungsten_worn"
       }
     },
     {
@@ -45,7 +48,21 @@
       ],
       "palette_key": "drakebond:palettes/iron_ingot",
       "permutations": {
-        "drakebond_bismuth": "drakebond:palettes/bismuth_ingot"
+        "drakebond_bismuth": "drakebond:palettes/bismuth_ingot",
+        "drakebond_tungsten": "drakebond:palettes/tungsten_ingot"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:block/furnace_top",
+        "minecraft:block/furnace_side",
+        "minecraft:block/furnace_front",
+        "minecraft:block/furnace_front_on"
+      ],
+      "palette_key": "drakebond:palettes/furnace_stone",
+      "permutations": {
+        "drakebond_dragon": "drakebond:palettes/furnace_dragon"
       }
     }
   ]

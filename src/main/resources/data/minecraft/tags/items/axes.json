@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drakebond:bismuth_axe"
+    "drakebond:bismuth_axe",
+    "drakebond:tungsten_axe"
   ]
 }

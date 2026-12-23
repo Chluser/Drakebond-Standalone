@@ -1,0 +1,7 @@
+{
+  "parent": "drakebond:block/dragon_furnace_body",
+  "textures": {
+    "front": "minecraft:block/furnace_front_on_drakebond_dragon",
+    "crest": "drakebond:block/dragon_furnace_crest_on"
+  }
+}

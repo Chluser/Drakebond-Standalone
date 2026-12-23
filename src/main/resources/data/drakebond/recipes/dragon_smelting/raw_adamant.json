@@ -1,0 +1,21 @@
+{
+  "type": "drakebond:dragon_smelting",
+  "category": "misc",
+  "ingredient": [
+    {
+      "item": "drakebond:dragonstone_adamant_ore"
+    },
+    {
+      "item": "drakebond:ash_tuff_adamant_ore"
+    },
+    {
+      "item": "drakebond:lilac_shale_adamant_ore"
+    },
+    {
+      "item": "drakebond:night_basalt_adamant_ore"
+    }
+  ],
+  "result": "drakebond:raw_adamant",
+  "experience": 1,
+  "cookingtime": 200
+}

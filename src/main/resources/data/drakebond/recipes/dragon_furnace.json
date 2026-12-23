@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NBN",
+    "BFB",
+    "NBN"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "B": {
+      "item": "drakebond:bismuth_ingot"
+    }
+  },
+  "result": {
+    "item": "drakebond:dragon_furnace"
+  }
+}

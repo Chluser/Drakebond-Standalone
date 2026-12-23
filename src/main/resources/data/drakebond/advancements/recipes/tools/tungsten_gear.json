@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:tungsten_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "drakebond:tungsten_sword",
+      "drakebond:tungsten_pickaxe",
+      "drakebond:tungsten_axe",
+      "drakebond:tungsten_shovel",
+      "drakebond:tungsten_hoe",
+      "drakebond:tungsten_helmet",
+      "drakebond:tungsten_chestplate",
+      "drakebond:tungsten_leggings",
+      "drakebond:tungsten_boots"
+    ]
+  }
+}

@@ -4,6 +4,10 @@
     "drakebond:bismuth_helmet",
     "drakebond:bismuth_chestplate",
     "drakebond:bismuth_leggings",
-    "drakebond:bismuth_boots"
+    "drakebond:bismuth_boots",
+    "drakebond:tungsten_helmet",
+    "drakebond:tungsten_chestplate",
+    "drakebond:tungsten_leggings",
+    "drakebond:tungsten_boots"
   ]
 }

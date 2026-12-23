@@ -11,20 +11,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /** Use the live, paletted sprites from the client atlas. Keep vanilla poses, trims and glint. */
-final class BismuthArmorRenderer implements IClientItemExtensions {
-    static final BismuthArmorRenderer INSTANCE=new BismuthArmorRenderer();
-    private static final ResourceLocation OUTER=layer(1), INNER=layer(2);
+final class MetalArmorRenderer implements IClientItemExtensions {
+    static final MetalArmorRenderer INSTANCE=new MetalArmorRenderer();
+    private static final ResourceLocation[] BISMUTH={layer("bismuth",1),layer("bismuth",2)};
+    private static final ResourceLocation[] TUNGSTEN={layer("tungsten",1),layer("tungsten",2)};
 
-    private static ResourceLocation layer(int index){
-        return ResourceLocation.fromNamespaceAndPath("minecraft","models/armor/iron_layer_"+index+"_drakebond_bismuth");
+    private static ResourceLocation layer(String name,int index){
+        return ResourceLocation.fromNamespaceAndPath("minecraft","models/armor/iron_layer_"+index+"_drakebond_"+name);
     }
 
     @Override public Model getGenericArmorModel(LivingEntity entity,ItemStack stack,EquipmentSlot slot,HumanoidModel<?> original){
+        var layers=((ArmorItem)stack.getItem()).getMaterial()==MetalGear.TUNGSTEN?TUNGSTEN:BISMUTH;
         var sprite=Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                .apply(slot==EquipmentSlot.LEGS?INNER:OUTER);
+                .apply(layers[slot==EquipmentSlot.LEGS?1:0]);
         return new Model(RenderType::armorCutoutNoCull) {
             private boolean base=true;
             @Override public void renderToBuffer(PoseStack pose,VertexConsumer out,int light,int overlay,

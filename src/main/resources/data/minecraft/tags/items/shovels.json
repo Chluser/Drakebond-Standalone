@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "drakebond:bismuth_shovel"
+    "drakebond:bismuth_shovel",
+    "drakebond:tungsten_shovel"
   ]
 }

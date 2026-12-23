@@ -91,7 +91,8 @@ public final class DragonRealm {
         BLOCKS.register(bus);
         TILES.register(bus);
         ITEMS.register(bus);
-        BismuthGear.register(bus);
+        MetalGear.register(bus);
+        DragonFurnace.register(bus);
         MinecraftForge.EVENT_BUS.addListener(OreHarvest::onBreak);
         MinecraftForge.EVENT_BUS.addListener(OreHarvest::onSpeed);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
