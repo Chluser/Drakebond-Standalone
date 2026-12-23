@@ -297,7 +297,31 @@ with zipfile.ZipFile(p) as z:
   assert struct.unpack('>IIBB',b[16:26])==(256,256,8,6),k
  en,ru=(obj('assets/drakebond/lang/'+locale+'.json') for locale in ('en_us','ru_ru'))
  assert en.keys()==ru.keys(),en.keys()^ru.keys()
+ # A key missing in both files still breaks the English client. Derive the
+ # required entries from the packaged resources as well as the two locale maps.
+ assert obj('pack.mcmeta')['pack']['description']['translate'] in en
+ for path in files:
+  if path.startswith('assets/drakebond/models/item/') and path.endswith('.json'):
+   assert any(f'{kind}.drakebond.{Path(path).stem}' in en for kind in ('block','item')),path
+  if path.startswith('assets/drakebond/blockstates/') and path.endswith('.json'):
+   assert 'block.drakebond.'+Path(path).stem in en,path
+  if path.startswith('data/drakebond/advancements/') and path.endswith('.json'):
+   display=obj(path).get('display')
+   if display:
+    for field in ('title','description'):
+     assert display[field]['translate'] in en,(path,field)
+ for sound,event in sounds.items():
+  if 'subtitle' in event:
+   assert event['subtitle'] in en,sound
+ for breed in breeds:
+  assert en['drakebond.breed.'+breed]==en['dragon_breed.drakebond.'+breed],breed
+ for stage in range(4):
+  assert f'block.drakebond.dragon_egg.hatch_stage.{stage}' in en
+ for i in range(1,4):
+  assert f'key.drakebond.slot_{i}' in en
+  assert f'drakebond.element.rank{i}' in en
  for key in en:
+  assert not re.search(r'[\u0400-\u04ff\ufffd]',en[key]),(key,en[key])
   assert en[key].strip() and ru[key].strip(),key
   assert sorted(re.findall(r'%(?:\d+\$)?[sd]',en[key]))==sorted(re.findall(r'%(?:\d+\$)?[sd]',ru[key])),key
  for key in ('block.drakebond.dragon_egg','item.drakebond.spawn_egg'):
