@@ -36,6 +36,17 @@ public final class DragonRealm {
     public static final RegistryObject<Block> TUFF=rock("ash_tuff",Blocks.TUFF,false);
     public static final RegistryObject<Block> SHALE=rock("lilac_shale",Blocks.DEEPSLATE,true);
     public static final RegistryObject<Block> BASALT=rock("night_basalt",Blocks.BASALT,true);
+    static final List<RegistryObject<Block>> ROCKS=List.of(STONE,TUFF,SHALE,BASALT);
+    static final java.util.EnumMap<OreBand,List<RegistryObject<Block>>> ORES=oreVariants();
+
+    private static java.util.EnumMap<OreBand,List<RegistryObject<Block>>> oreVariants(){
+        var ores=new java.util.EnumMap<OreBand,List<RegistryObject<Block>>>(OreBand.class);
+        for(var band:OreBand.values()){
+            ores.put(band,ROCKS.stream().map(host->rock(host.getId().getPath()+"_"+band.id+"_ore",
+                    Blocks.DIAMOND_ORE,host==SHALE || host==BASALT)).toList());
+        }
+        return ores;
+    }
 
     private static RegistryObject<Block> rock(String id,Block analogue,boolean layered){
         var type=BLOCKS.register(id,()->{
@@ -73,8 +84,10 @@ public final class DragonRealm {
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)event.accept(HEART.get());
-            if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS)
-                for(var rock:List.of(STONE,TUFF,SHALE,BASALT))event.accept(rock.get());
+            if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS){
+                for(var rock:ROCKS)event.accept(rock.get());
+                for(var variants:ORES.values())for(var ore:variants)event.accept(ore.get());
+            }
             if(event.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES)event.accept(CRYSTAL_ITEM.get());
         });
         MinecraftForge.EVENT_BUS.addListener(RealmTravel::endTick);

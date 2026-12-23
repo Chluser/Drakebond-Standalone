@@ -170,6 +170,26 @@ with zipfile.ZipFile(p) as z:
  assert not obj('data/drakebond/worldgen/biome/dragon_crags.json')['features']
  stone_root='assets/drakebond/'
  picks=obj('data/minecraft/tags/blocks/mineable/pickaxe.json')['values']
+ assert 'ru/drakebond/realm/OreBand.class' in files
+ for mineral in ('adamant','tungsten','bismuth','draconite'):
+  for rock in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
+   ore=f'{rock}_{mineral}_ore'
+   item='drakebond:'+ore
+   assert item in picks
+   layered=rock in ('lilac_shale','night_basalt')
+   states=obj(stone_root+'blockstates/'+ore+'.json')['variants']
+   assert set(states)==({'axis=y','axis=x','axis=z'} if layered else {''})
+   model='drakebond:block/'+ore
+   assert all(v['model']==model for v in states.values())
+   assert obj(stone_root+'models/item/'+ore+'.json')['parent']==model
+   tex=obj(stone_root+'models/block/'+ore+'.json')['textures']
+   assert tex==({'side':model,'end':model+'_top'} if layered else {'all':model})
+   for name in tex.values():
+    assert struct.unpack_from('>II',z.read(stone_root+'textures/'+name.split(':')[1]+'.png'),16)==(16,16)
+   pool,=obj('data/drakebond/loot_tables/blocks/'+ore+'.json')['pools']
+   assert pool['rolls']==1 and pool['entries']==[{'type':'minecraft:item','name':item}]
+   for locale in ('ru_ru','en_us'):
+    assert obj(stone_root+'lang/'+locale+'.json')['block.drakebond.'+ore]
  for stone in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
   assert 'drakebond:'+stone in picks
   states=obj(stone_root+'blockstates/'+stone+'.json')['variants']

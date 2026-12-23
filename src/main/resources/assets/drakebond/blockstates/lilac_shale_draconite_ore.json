@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "drakebond:block/lilac_shale_draconite_ore"
+    },
+    "axis=x": {
+      "model": "drakebond:block/lilac_shale_draconite_ore",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "drakebond:block/lilac_shale_draconite_ore",
+      "x": 90
+    }
+  }
+}

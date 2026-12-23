@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "drakebond:block/night_basalt_bismuth_ore",
+    "end": "drakebond:block/night_basalt_bismuth_ore_top"
+  }
+}

@@ -2,13 +2,16 @@ package ru.drakebond.realm;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -95,6 +98,40 @@ public final class CragGenerator extends ChunkGenerator {
             result[i]=blocks[j<0||j>=column.length?CragTerrain.AIR:column[j]];
         }
         return new NoiseColumn(world.getMinBuildHeight(),result);
+    }
+
+    @Override public void applyBiomeDecoration(WorldGenLevel world,ChunkAccess chunk,StructureManager structures){
+        super.applyBiomeDecoration(world,chunk,structures);
+        if(world.getLevel().dimension()!=DragonRealm.KEY)return;
+        // During decoration the neighbouring terrain, including cave mouths
+        // across chunk boundaries, is available. The vein radius is two blocks.
+        var tile=chunk.getPos();
+        OreBand.generate(world.getSeed(),tile.x,tile.z,(ore,x,y,z)->{
+            var pos=new BlockPos(x,y,z);
+            if(!world.ensureCanWrite(pos))return;
+            var state=world.getBlockState(pos);
+            for(int i=0;i<DragonRealm.ROCKS.size();i++){
+                if(!state.is(DragonRealm.ROCKS.get(i).get()))continue;
+                if(y==CragTerrain.LEDGE && Math.abs(x-CragTerrain.PORTAL_X)<=2
+                        && Math.abs(z-CragTerrain.PORTAL_Z)<=2)return;
+                if(ore==OreBand.DRACONITE && !buried(world,pos))return;
+                // Select the host per voxel. One connected vein can change
+                // matrix several times without changing its mineral pattern.
+                var placed=DragonRealm.ORES.get(ore).get(i).get().defaultBlockState();
+                if(state.hasProperty(RotatedPillarBlock.AXIS))
+                    placed=placed.setValue(RotatedPillarBlock.AXIS,state.getValue(RotatedPillarBlock.AXIS));
+                world.setBlock(pos,placed,2);
+                return;
+            }
+        });
+    }
+
+    private static boolean buried(WorldGenLevel world,BlockPos pos){
+        for(Direction face:Direction.values()){
+            BlockPos neighbor=pos.relative(face);
+            if(!world.getBlockState(neighbor).isSolidRender(world,neighbor))return false;
+        }
+        return true;
     }
 
     @Override public void applyCarvers(WorldGenRegion w,long seed,RandomState random,BiomeManager biomes,

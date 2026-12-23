@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "drakebond:block/night_basalt_bismuth_ore"
+    },
+    "axis=x": {
+      "model": "drakebond:block/night_basalt_bismuth_ore",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "drakebond:block/night_basalt_bismuth_ore",
+      "x": 90
+    }
+  }
+}

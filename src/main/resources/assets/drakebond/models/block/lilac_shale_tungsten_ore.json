@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "drakebond:block/lilac_shale_tungsten_ore",
+    "end": "drakebond:block/lilac_shale_tungsten_ore_top"
+  }
+}

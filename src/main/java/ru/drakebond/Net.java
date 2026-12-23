@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 final class Net {
     static final int OPEN=0, SAVE=1, SYNC=2;
     static final int OK=0, AWAY=1, BUSY=2, STALE=3, INVALID=4;
-    private static final String VERSION="29";
+    private static final String VERSION="30";
     static final SimpleChannel CH=NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(Drakebond.ID,"main"),()->VERSION,
         NetworkRegistry.acceptMissingOr(VERSION),NetworkRegistry.acceptMissingOr(VERSION));
