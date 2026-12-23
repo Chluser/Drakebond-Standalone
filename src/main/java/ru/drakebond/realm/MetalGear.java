@@ -25,6 +25,7 @@ final class MetalGear implements ArmorMaterial {
     static final MetalGear BISMUTH=new MetalGear("bismuth",Tiers.NETHERITE,4);
     static final MetalGear TUNGSTEN=new MetalGear("tungsten",BISMUTH.tier,5);
     static final MetalGear ADAMANT=new MetalGear("adamant",TUNGSTEN.tier,6);
+    static final MetalGear DRACONITE=new MetalGear("draconite",ADAMANT.tier,7);
 
     private final String metal;
     private final int rank;
@@ -65,6 +66,7 @@ final class MetalGear implements ArmorMaterial {
             BISMUTH.populate(event);
             TUNGSTEN.populate(event);
             ADAMANT.populate(event);
+            DRACONITE.populate(event);
         });
     }
 
@@ -84,8 +86,14 @@ final class MetalGear implements ArmorMaterial {
 
     private static int retained(int value){return value-value/10;}
     private static int boosted(float value){return (int)Math.ceil(value*1.2);}
-    private int scale(int bismuth){int tungsten=boosted(bismuth);
-        return rank==4?bismuth:rank==5?tungsten:(tungsten*13+9)/10;}
+    // Round at each step so bonuses apply to the previous set's displayed values.
+    private int scale(int bismuth){
+        if(rank==4)return bismuth;
+        int tungsten=boosted(bismuth);
+        if(rank==5)return tungsten;
+        int adamant=(tungsten*13+9)/10;
+        return rank==6?adamant:(adamant*3+1)/2;
+    }
 
     // Scale the totals the player sees before subtracting player and tier bonuses.
     private int damage(int total){return scale(total)-1-(int)tier.getAttackDamageBonus();}

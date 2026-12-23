@@ -83,6 +83,10 @@ final class ForgeTiles {
             ".01224311754420.",".07654324332210.",".05443211103210.","..032123544210..",
             "...0104322110...",".....0211000....","......000.......","................");
         int[] violet={0x32154d,0x52207b,0x7728ac,0x9032c6,0xb357f0,0xd78eff,0xf1c3ff,0xffefff};
+        palette("draconite_tools",violet[0],violet[2],violet[3],violet[4],violet[5],violet[5],violet[6],violet[7]);
+        palette("draconite_armor",violet[0],violet[1],violet[2],violet[3],violet[4],violet[6],violet[7]);
+        palette("draconite_worn",violet[1],violet[2],violet[3],violet[4],violet[5],violet[6],violet[7]);
+        palette("draconite_ingot",violet);
         tile("item/raw_draconite",violet,
                 "................","........00......",".......0750.....","...00.06540.....",
                 "..074065531.00..","..0650453210640.","..0542353216530.",".01332343215320.",

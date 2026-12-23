@@ -18,6 +18,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 final class MetalArmorRenderer implements IClientItemExtensions {
     static final MetalArmorRenderer INSTANCE=new MetalArmorRenderer();
     private static final ResourceLocation[] BISMUTH={layer("bismuth",1),layer("bismuth",2)};
+    private static final ResourceLocation[] DRACONITE={layer("draconite",1),layer("draconite",2)};
     private static final ResourceLocation[] ADAMANT={layer("adamant",1),layer("adamant",2)};
     private static final ResourceLocation[] TUNGSTEN={layer("tungsten",1),layer("tungsten",2)};
 
@@ -27,7 +28,8 @@ final class MetalArmorRenderer implements IClientItemExtensions {
 
     @Override public Model getGenericArmorModel(LivingEntity entity,ItemStack stack,EquipmentSlot slot,HumanoidModel<?> original){
         var material=((ArmorItem)stack.getItem()).getMaterial();
-        var layers=material==MetalGear.ADAMANT?ADAMANT:material==MetalGear.TUNGSTEN?TUNGSTEN:BISMUTH;
+        var layers=material==MetalGear.DRACONITE?DRACONITE:
+                material==MetalGear.ADAMANT?ADAMANT:material==MetalGear.TUNGSTEN?TUNGSTEN:BISMUTH;
         var sprite=Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
                 .apply(layers[slot==EquipmentSlot.LEGS?1:0]);
         return new Model(RenderType::armorCutoutNoCull) {

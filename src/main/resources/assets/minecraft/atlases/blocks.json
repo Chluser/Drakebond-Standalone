@@ -13,7 +13,8 @@
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_tools",
         "drakebond_tungsten": "drakebond:palettes/tungsten_tools",
-        "drakebond_adamant": "drakebond:palettes/adamant_tools"
+        "drakebond_adamant": "drakebond:palettes/adamant_tools",
+        "drakebond_draconite": "drakebond:palettes/draconite_tools"
       }
     },
     {
@@ -28,7 +29,8 @@
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_armor",
         "drakebond_tungsten": "drakebond:palettes/tungsten_armor",
-        "drakebond_adamant": "drakebond:palettes/adamant_armor"
+        "drakebond_adamant": "drakebond:palettes/adamant_armor",
+        "drakebond_draconite": "drakebond:palettes/draconite_armor"
       }
     },
     {
@@ -41,7 +43,8 @@
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_worn",
         "drakebond_tungsten": "drakebond:palettes/tungsten_worn",
-        "drakebond_adamant": "drakebond:palettes/adamant_worn"
+        "drakebond_adamant": "drakebond:palettes/adamant_worn",
+        "drakebond_draconite": "drakebond:palettes/draconite_worn"
       }
     },
     {
@@ -52,7 +55,8 @@
       "palette_key": "drakebond:palettes/iron_ingot",
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_ingot",
-        "drakebond_tungsten": "drakebond:palettes/tungsten_ingot"
+        "drakebond_tungsten": "drakebond:palettes/tungsten_ingot",
+        "drakebond_draconite": "drakebond:palettes/draconite_ingot"
       }
     },
     {

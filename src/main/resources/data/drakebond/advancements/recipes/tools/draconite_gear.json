@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:draconite_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "drakebond:draconite_sword",
+      "drakebond:draconite_pickaxe",
+      "drakebond:draconite_axe",
+      "drakebond:draconite_shovel",
+      "drakebond:draconite_hoe",
+      "drakebond:draconite_helmet",
+      "drakebond:draconite_chestplate",
+      "drakebond:draconite_leggings",
+      "drakebond:draconite_boots"
+    ]
+  }
+}

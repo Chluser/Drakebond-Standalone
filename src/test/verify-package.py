@@ -195,12 +195,11 @@ with zipfile.ZipFile(p) as z:
     assert alternatives['type']=='minecraft:alternatives' and pool['rolls']==1
     assert silk['name']==item and silk['conditions'][0]['predicate']['enchantments'][0]['enchantment']=='minecraft:silk_touch'
     assert raw['name']=='drakebond:raw_bismuth' and raw['functions'][0]==dict(function='minecraft:apply_bonus',enchantment='minecraft:fortune',formula='minecraft:ore_drops')
-   elif mineral in ('tungsten','adamant'):
-    assert item in obj('data/drakebond/tags/blocks/needs_'+('bismuth' if mineral=='tungsten' else 'tungsten')+'_tool.json')['values']
+   else:
+    tier={'tungsten':'bismuth','adamant':'tungsten','draconite':'adamant'}[mineral]
+    assert item in obj('data/drakebond/tags/blocks/needs_'+tier+'_tool.json')['values']
     pool,=pools
     assert pool['rolls']==1 and pool['entries']==[{'type':'minecraft:item','name':item}]
-   else:
-    assert pools==[]
    for locale in ('ru_ru','en_us'):
     assert obj(stone_root+'lang/'+locale+'.json')['block.drakebond.'+ore]
  for cls in ('MetalGear','OreHarvest','MetalArmorRenderer','DragonFurnace','DragonFurnace$Tile','DragonFurnace$Refining'):
@@ -213,13 +212,16 @@ with zipfile.ZipFile(p) as z:
    def palette_size(name):
     return struct.unpack_from('>II',z.read(stone_root+'textures/'+name.split(':')[1]+'.png'),16)
    assert palette_size(src['palette_key'])==palette_size(palette)
- for metal in ('bismuth','tungsten','adamant'):
+ for metal in ('bismuth','tungsten','adamant','draconite'):
   if metal=='adamant':
    assert obj(stone_root+'models/item/raw_adamant.json')['textures']['layer0'] in sprites
   else:
    furnace=obj('data/drakebond/recipes/'+metal+'_ingot.json')
    assert furnace['type']=='minecraft:smelting' and furnace['result']=='drakebond:'+metal+'_ingot'
    input_item=dict(item='drakebond:raw_'+metal)
+   if metal in ('tungsten','draconite'):
+    blast=obj('data/drakebond/recipes/'+metal+'_ingot_from_blasting.json')
+    assert blast['type']=='minecraft:blasting' and blast['ingredient']==input_item and blast['result']==furnace['result']
    assert input_item in furnace['ingredient'] if metal=='bismuth' else input_item==furnace['ingredient']
    assert obj(stone_root+'models/item/'+metal+'_ingot.json')['textures']['layer0'] in sprites
   for layer in (1,2):

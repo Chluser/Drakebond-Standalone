@@ -21,10 +21,10 @@ final class OreHarvest {
                     case BISMUTH -> "netherite";
                     case ADAMANT -> "tungsten";
                     case TUNGSTEN -> "bismuth";
-                    default -> "locked";
+                    case DRACONITE -> "adamant";
                 };
                 lines.add(Component.translatable("drakebond.ore."+key)
-                        .withStyle(key.equals("locked")?ChatFormatting.RED:ChatFormatting.GRAY));
+                        .withStyle(ChatFormatting.GRAY));
                 if(band!=OreBand.BISMUTH)
                     lines.add(Component.translatable("drakebond.ore.furnace").withStyle(ChatFormatting.DARK_AQUA));
             }

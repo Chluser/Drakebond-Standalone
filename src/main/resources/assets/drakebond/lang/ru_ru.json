@@ -274,7 +274,6 @@
   "drakebond.furnace.speed": "Плавит вдвое быстрее обычной печи.",
   "drakebond.furnace.refine": "Извлекает руду из блоков Драконьего края.",
   "drakebond.ore.netherite": "Нужна незеритовая кирка или лучше.",
-  "drakebond.ore.locked": "Пока ничего не выпадает при разрушении.",
   "block.drakebond.dragon_crystal": "Драконий кристалл",
   "block.drakebond.dragon_portal": "Портал в Драконий край",
   "drakebond.realm.build": "Постройте фонтан Края из 41 блока обсидиана.",
@@ -780,5 +779,16 @@
   "item.drakebond.adamant_chestplate": "Адамантовый нагрудник",
   "item.drakebond.adamant_leggings": "Адамантовые поножи",
   "item.drakebond.adamant_boots": "Адамантовые ботинки",
-  "drakebond.ore.tungsten": "Для добычи нужна вольфрамовая кирка или лучше."
+  "drakebond.ore.tungsten": "Для добычи нужна вольфрамовая кирка или лучше.",
+  "item.drakebond.draconite_ingot": "Драконитовый слиток",
+  "item.drakebond.draconite_sword": "Драконитовый меч",
+  "item.drakebond.draconite_pickaxe": "Драконитовая кирка",
+  "item.drakebond.draconite_axe": "Драконитовый топор",
+  "item.drakebond.draconite_shovel": "Драконитовая лопата",
+  "item.drakebond.draconite_hoe": "Драконитовая мотыга",
+  "item.drakebond.draconite_helmet": "Драконитовый шлем",
+  "item.drakebond.draconite_chestplate": "Драконитовый нагрудник",
+  "item.drakebond.draconite_leggings": "Драконитовые поножи",
+  "item.drakebond.draconite_boots": "Драконитовые ботинки",
+  "drakebond.ore.adamant": "Для добычи нужна адамантовая кирка или лучше."
 }

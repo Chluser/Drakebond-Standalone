@@ -315,7 +315,6 @@
   "drakebond.furnace.speed": "Smelts twice as fast as a furnace.",
   "drakebond.furnace.refine": "Refines ore blocks from Dragon's End.",
   "drakebond.ore.netherite": "Requires a netherite pickaxe or better.",
-  "drakebond.ore.locked": "Currently drops nothing when broken.",
   "block.drakebond.dragon_crystal": "Dragon Crystal",
   "block.drakebond.dragon_portal": "Portal to Dragon's End",
   "drakebond.realm.build": "Build the End fountain with 41 obsidian blocks.",
@@ -780,5 +779,16 @@
   "item.drakebond.adamant_chestplate": "Adamant Chestplate",
   "item.drakebond.adamant_leggings": "Adamant Leggings",
   "item.drakebond.adamant_boots": "Adamant Boots",
-  "drakebond.ore.tungsten": "Drops with a tungsten pickaxe or better."
+  "drakebond.ore.tungsten": "Drops with a tungsten pickaxe or better.",
+  "item.drakebond.draconite_ingot": "Draconite Ingot",
+  "item.drakebond.draconite_sword": "Draconite Sword",
+  "item.drakebond.draconite_pickaxe": "Draconite Pickaxe",
+  "item.drakebond.draconite_axe": "Draconite Axe",
+  "item.drakebond.draconite_shovel": "Draconite Shovel",
+  "item.drakebond.draconite_hoe": "Draconite Hoe",
+  "item.drakebond.draconite_helmet": "Draconite Helmet",
+  "item.drakebond.draconite_chestplate": "Draconite Chestplate",
+  "item.drakebond.draconite_leggings": "Draconite Leggings",
+  "item.drakebond.draconite_boots": "Draconite Boots",
+  "drakebond.ore.adamant": "Drops with an adamant pickaxe or better."
 }
