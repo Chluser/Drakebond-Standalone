@@ -159,7 +159,7 @@ with zipfile.ZipFile(p) as z:
  assert placement['type']=='drakebond:black_crown' and placement['spacing']==500
  assert placement['locate_offset']==[8,0,-8]
  assert 'ru/drakebond/worldgen/CrownPlacement.class' in files
- for name in ('DragonRealm','DragonCrystal','DragonPortal','RealmTravel','RealmRenderers','Fountain','CragTerrain','CragGenerator','TwilightSky'):
+ for name in ('DragonRealm','DragonCrystal','DragonPortal','RealmTravel','RealmRenderers','Fountain','CragTerrain','CragLandscape','CragFlora','CragGenerator','TwilightSky'):
   assert 'ru/drakebond/realm/'+name+'.class' in files
  realm=obj('data/drakebond/dimension/dragon_realm.json')
  dims=obj('data/drakebond/dimension_type/dragon_realm.json')

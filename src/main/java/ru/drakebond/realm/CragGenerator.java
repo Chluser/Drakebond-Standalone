@@ -35,43 +35,33 @@ public final class CragGenerator extends ChunkGenerator {
     @Override public int getGenDepth(){return CragTerrain.HEIGHT;}
     @Override public int getSeaLevel(){return CragTerrain.MIN+1;}
 
-    private static BlockState[] palette(){
-        return new BlockState[]{Blocks.AIR.defaultBlockState(),Blocks.BEDROCK.defaultBlockState(),
-                DragonRealm.STONE.get().defaultBlockState(),DragonRealm.TUFF.get().defaultBlockState(),
-                DragonRealm.SHALE.get().defaultBlockState(),DragonRealm.BASALT.get().defaultBlockState()};
-    }
-    private static CragTerrain terrain(RandomState random,int x,int z){
+    private static CragLandscape terrain(RandomState random,int x,int z,int size){
         long seed=random.getOrCreateRandomFactory(DragonRealm.KEY.location()).at(0,0,0).nextLong();
-        return new CragTerrain(seed,x & ~15,z & ~15);
+        return new CragLandscape(seed,x,z,size);
     }
     @Override public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender,
             RandomState random, StructureManager structures,ChunkAccess chunk){
         int left=chunk.getPos().getMinBlockX(),back=chunk.getPos().getMinBlockZ();
-        var sampler=terrain(random,left,back);
-        var blocks=palette();
-        byte[] column=new byte[CragTerrain.HEIGHT];
+        var sampler=terrain(random,left,back,16);
+        var column=new BlockState[CragTerrain.HEIGHT];
         var surface=chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         var floor=chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
-        // ChunkStatus already runs this stage on a generation worker. All blocks
-        // are inert solids, with no fluid updates or luminous blocks to enqueue.
+        // One generation worker owns the chunk. The light pass scans the completed
+        // sections. Pools contain only enclosed source blocks, with no flowing edges.
         var sections=chunk.getSections();
         for(var section:sections)section.acquire();
         try{
             for(int z=0;z<16;z++)for(int x=0;x<16;x++){
-                int top=sampler.column(left+x,back+z,column);
+                int top=CragFlora.paint(sampler,x,z,column);
                 int max=Math.min(top,chunk.getMaxBuildHeight()-1);
                 int min=Math.max(CragTerrain.MIN,chunk.getMinBuildHeight());
                 for(int y=min;y<=max;y++){
-                    byte value=column[y-CragTerrain.MIN];
-                    if(value!=CragTerrain.AIR)
-                        sections[chunk.getSectionIndex(y)].setBlockState(x,y&15,z,blocks[value],false);
+                    BlockState state=column[y-CragTerrain.MIN];
+                    if(!state.isAir())
+                        sections[chunk.getSectionIndex(y)].setBlockState(x,y&15,z,state,false);
                 }
-                while(max>=min && column[max-CragTerrain.MIN]==CragTerrain.AIR)max--;
-                if(max>=min){
-                    var state=blocks[column[max-CragTerrain.MIN]];
-                    surface.update(x,max,z,state);
-                    floor.update(x,max,z,state);
-                }
+                update(surface,Heightmap.Types.WORLD_SURFACE_WG,column,x,z,min,max);
+                update(floor,Heightmap.Types.OCEAN_FLOOR_WG,column,x,z,min,max);
             }
         }finally{
             for(var section:sections)section.release();
@@ -79,23 +69,32 @@ public final class CragGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
 
+    private static void update(Heightmap map,Heightmap.Types type,BlockState[] column,int x,int z,int min,int max){
+        for(int y=max;y>=min;y--){
+            var state=column[y-CragTerrain.MIN];
+            if(type.isOpaque().test(state)){
+                map.update(x,y,z,state);
+                return;
+            }
+        }
+    }
+
     @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor world,RandomState random){
-        var column=new byte[CragTerrain.HEIGHT];
-        int top=terrain(random,x,z).column(x,z,column);
+        var column=new BlockState[CragTerrain.HEIGHT];
+        int top=CragFlora.paint(terrain(random,x,z,1),0,0,column);
         int min=Math.max(world.getMinBuildHeight(),CragTerrain.MIN);
         for(int y=Math.min(top,world.getMaxBuildHeight()-1);y>=min;y--)
-            if(column[y-CragTerrain.MIN]!=CragTerrain.AIR)return y+1;
+            if(type.isOpaque().test(column[y-CragTerrain.MIN]))return y+1;
         return world.getMinBuildHeight();
     }
 
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor world,RandomState random){
-        var column=new byte[CragTerrain.HEIGHT];
-        terrain(random,x,z).column(x,z,column);
+        var column=new BlockState[CragTerrain.HEIGHT];
+        int top=CragFlora.paint(terrain(random,x,z,1),0,0,column);
         var result=new BlockState[world.getHeight()];
-        var blocks=palette();
         for(int i=0;i<result.length;i++){
-            int j=i+world.getMinBuildHeight()-CragTerrain.MIN;
-            result[i]=blocks[j<0||j>=column.length?CragTerrain.AIR:column[j]];
+            int y=i+world.getMinBuildHeight();
+            result[i]=y<CragTerrain.MIN || y>top?Blocks.AIR.defaultBlockState():column[y-CragTerrain.MIN];
         }
         return new NoiseColumn(world.getMinBuildHeight(),result);
     }

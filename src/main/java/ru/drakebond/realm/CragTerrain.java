@@ -19,27 +19,37 @@ final class CragTerrain {
     CragTerrain(long seed,int minX,int minZ){
         this.seed=seed;
         int left=minX-PORTAL_X, back=minZ-PORTAL_Z;
-        // A broad pass and an arch are always visible on first arrival. The far
-        // skyline, strata and details of the pass are different in every seed.
-        add(left,back,-51,65, 28,94+unit(seed,0,1)*26,.88,.68);
-        add(left,back, 62,90, 34,124+unit(seed,1,1)*33,2.44,.82);
-        add(left,back, 73,52, 23,66+unit(seed,2,1)*14,2.71,.50);
-        add(left,back,-63,28, 25,75+unit(seed,3,1)*29,1.3,.60);
-        add(left,back,-37,114, 28,72+unit(seed,3,2)*32,.48,.65);
-        for(int i=Math.floorDiv(left-114,CELL);i<=Math.floorDiv(left+129,CELL);i++)
-            for(int j=Math.floorDiv(back-114,CELL);j<=Math.floorDiv(back+129,CELL);j++){
+        // Leave the flight corridor open. Each bank gets its own sequence of
+        // heights, spacing and lean, including the first ridges seen from the gate.
+        if(left<160 && left>-175 && back<220 && back>-108){
+            for(int side=-1;side<=1;side+=2){
+                long ridge=mix(seed,side,29);
+                int z=19+(int)(unit(ridge,0,1)*24);
+                for(int n=1;z<137;n++){
+                    double radius=21+unit(ridge,n,2)*14;
+                    int x=side*(int)(radius+21+unit(ridge,n,3)*27);
+                    double height=65+unit(ridge,n,4)*84;
+                    double angle=(side==1?Math.PI:0)+(unit(ridge,n,5)-.5)*2.65;
+                    add(left,back,x,z,radius,height,angle,.44+unit(ridge,n,6)*.46);
+                    z+=31+(int)(unit(ridge,n,7)*27);
+                }
+            }
+        }
+        for(int i=Math.floorDiv(left-115,CELL);i<=Math.floorDiv(left+130,CELL);i++)
+            for(int j=Math.floorDiv(back-115,CELL);j<=Math.floorDiv(back+130,CELL);j++){
                 long site=mix(seed+31337,i,j);
                 int x=i*CELL+14+(int)(unit(site,1,0)*60);
                 int z=j*CELL+14+(int)(unit(site,2,0)*60);
                 if(Math.abs(x)<105 && z>-51 && z<129)continue;
-                if(unit(site,3,0)<.18)continue;
+                double crags=ramp(-.63,.66,noise(90,x,z,206)+.31*noise(91,x,z,86));
+                if(unit(site,3,0)<.04+.36*(1-crags))continue;
                 double r=22+unit(site,4,0)*28;
                 double strength=unit(site,5,0);
                 double summit=73+strength*strength*181;
                 double angle=unit(site,6,0)*Math.PI*2;
                 double lean=.45+unit(site,7,0)*.52;
                 add(left,back,x,z,r,summit,angle,lean);
-                if(strength>.35){
+                if(strength>.65-.55*crags){
                     // Smaller secondary fangs share the direction of their parent ridge.
                     add(left,back,x-(int)(Math.sin(angle)*r*.69),z+(int)(Math.cos(angle)*r*.69),
                             r*.59,summit*.64,angle+.23,lean);
@@ -49,7 +59,8 @@ final class CragTerrain {
 
     private void add(int x,int z,int cx,int cz,double radius,double height,double angle,double lean){
         double reach=radius*1.65+12;
-        if(cx<x-reach || cx>x+15+reach || cz<z-reach || cz>z+15+reach)return;
+        // Include a one-block slope stencil on all four sides of the tile.
+        if(cx<x-1-reach || cx>x+16+reach || cz<z-1-reach || cz>z+16+reach)return;
         spires.add(new Spire(cx,cz,radius,height,Math.cos(angle),Math.sin(angle),lean));
     }
 
@@ -91,17 +102,28 @@ final class CragTerrain {
     private static long mix(long salt,int i,int j){
         return RandomSupport.mixStafford13(salt + i*341873128712L + j*132897987541L);
     }
-    private static double unit(long salt,int i,int j){return (mix(salt,i,j)>>>11)*0x1.0p-53;}
+    static double unit(long salt,int i,int j){return (mix(salt,i,j)>>>11)*0x1.0p-53;}
     private static double ease(double t){return t*t*(3-2*t);}
-    private static double ramp(double a,double b,double v){return ease(Math.min(1,Math.max(0,(v-a)/(b-a))));}
-    private static double lerp(double a,double b,double t){return a+(b-a)*t;}
-    private double noise(int id,double x,double z,double scale){
+    static double ramp(double a,double b,double v){return ease(Math.min(1,Math.max(0,(v-a)/(b-a))));}
+    static double lerp(double a,double b,double t){return a+(b-a)*t;}
+    double noise(int id,double x,double z,double scale){
         double u=x/scale,v=z/scale;
         int i=(int)Math.floor(u),j=(int)Math.floor(v);
         long key=seed+id*73428767L;
         double t=ease(u-i);
         return 2*lerp(lerp(unit(key,i,j),unit(key,i+1,j),t),
                 lerp(unit(key,i,j+1),unit(key,i+1,j+1),t),ease(v-j))-1;
+    }
+
+    // Independent long wavelengths: neighbouring valleys can share a climate
+    // without sharing the same ground cover, flowers or cave formations.
+    record Climate(double heat,double wet,double bloom){}
+    Climate climate(int x,int z){
+        double u=x+noise(81,x,z,74)*38, v=z+noise(82,x,z,87)*47;
+        double heat=ramp(.15,.64,noise(83,u,v,176)+.26*noise(84,u,v,69));
+        double wet=ramp(-.52,.46,noise(85,u,v,148)+.31*noise(86,u,v,55));
+        double flower=ramp(-.42,.51,noise(87,u,v,107));
+        return new Climate(heat,wet*(1-heat),flower);
     }
 
     /** Returns the top solid Y and writes the column bottom to top, including cavities. */
@@ -128,10 +150,13 @@ final class CragTerrain {
         double cleft=Math.abs(branch-337*Math.floor((branch+168.5)/337));
         bank*=1-away*(1-ramp(5,22,cleft+2*grain))*ramp(-.72,.05,noise(9,x,z,141));
         double floor=-61+wide*11+noise(10,x,z,23)*6;
-        double land=22+wide*32+noise(11,x,z,38)*14+shelf*6;
+        double rolling=ramp(-.65,.62,noise(90,x,z,206));
+        double land=22+wide*32+(noise(11,x,z,38)*14+shelf*6)*(.4+.83*rolling);
         double raw=lerp(floor,land,bank);
         double rough=grain*1.42+noise(12,x,z,9)*2.8;
-        double terraced=lerp(raw,Math.floor(raw/6)*6,.45)+rough;
+        // Keep the terraced canyon walls. Fine sediment softens the high plains.
+        double meadow=ramp(.73,1,bank);
+        double terraced=lerp(raw,Math.floor(raw/6)*6,.45*(1-meadow))+rough*(1-.83*meadow);
         // A tongue of rock joins the arrival shelf to the plateau behind it.
         double approach=1-ramp(11,32+7*shelf,dist);
         approach=Math.max(approach,(1-ramp(7,42,Math.abs(x+shelf*4)))*(1-ramp(24,92,-z))*(1-ramp(-12,19,z)));
@@ -223,8 +248,9 @@ final class CragTerrain {
         // Two intersecting tunnel levels. Their floors stay above the unbroken bedrock.
         int deep=(int)(-60+18*noise(15,x,z,59));
         int low=(int)(-27+24*noise(16,x,z,71));
-        hollow(out,deep,13-43*Math.abs(noise(17,x,z,42))+grain*1.5);
-        double chamber=15-55*Math.abs(noise(18,x,z,53))+shelf*3;
+        double caverns=noise(92,x,z,136);
+        hollow(out,deep,13+4*caverns-43*Math.abs(noise(17,x,z,42))+grain*1.5);
+        double chamber=15-5*caverns-55*Math.abs(noise(18,x,z,53))+shelf*3;
         // Leave headroom under the approach so a cavern cannot sever it.
         if(x>=-12 && x<49 && z>=-12 && z<75)chamber=Math.min(chamber,-low);
         hollow(out,low,chamber);
