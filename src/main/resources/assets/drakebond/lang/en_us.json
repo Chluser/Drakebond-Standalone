@@ -790,5 +790,10 @@
   "item.drakebond.draconite_chestplate": "Draconite Chestplate",
   "item.drakebond.draconite_leggings": "Draconite Leggings",
   "item.drakebond.draconite_boots": "Draconite Boots",
-  "drakebond.ore.adamant": "Drops with an adamant pickaxe or better."
+  "drakebond.ore.adamant": "Drops with an adamant pickaxe or better.",
+  "block.drakebond.dragon_blood": "Dragon Blood",
+  "item.drakebond.dragon_blood_bucket": "Bucket of Dragon Blood",
+  "block.drakebond.solidified_dragon_blood": "Solidified Dragon Blood",
+  "drakebond.blood.cooling": "In the Overworld, a source solidifies in 3–8 minutes.",
+  "drakebond.blood.fuel": "Fuel for 240 standard smelts."
 }

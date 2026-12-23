@@ -65,6 +65,8 @@ public final class Client {
         var mc=Minecraft.getInstance();
         var p=mc.player;
         if(p==null||mc.level==null)return;
+        if(p.containerMenu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu furnace)
+            ru.drakebond.realm.BloodFuelGauge.update(furnace);
         if(mc.level.dimension()==ru.drakebond.realm.DragonRealm.KEY){
             // After a warp the visibility graph can predate the newly arrived
             // vertical sections. Re-evaluate visibility once the meshes settle.

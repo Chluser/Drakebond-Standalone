@@ -14,7 +14,7 @@ public final class MeadowCheck {
     }
 
     public static void main(String[] args){
-        long[] totals=new long[CINDERS+1];
+        long[] totals=new long[BLOOD+1];
         var fingerprints=new HashSet<Long>();
         int exposedWater=0,caveWater=0,hot=0,columns=0;
         for(int i=1;i<=8;i++){
@@ -35,6 +35,8 @@ public final class MeadowCheck {
                         check(top+MIN==LEDGE && line[top]==STONE,"portal floor");
                     for(int j=1;j<=top;j++){
                         byte b=line[j];
+                        if(j+MIN<=BLOOD_LEVEL)check(b!=AIR && b!=LAVA && b!=WATER,"deep pool");
+                        else check(b!=BLOOD,"blood above the deep layer");
                         totals[b]++;
                         if(!fluid(b))continue;
                         bank(b,line[j-1],wx,j+MIN,wz);
@@ -46,7 +48,7 @@ public final class MeadowCheck {
                             signature=signature*31+wx*257+wz;
                             if(j==top)exposedWater++;
                             else if(line[j+1]==AIR)caveWater++;
-                        }else if(j+MIN>-80)hot++;
+                        }else if(b==LAVA)hot++;
                     }
                     for(int j=top+1;j<HEIGHT;j++)check(line[j]==AIR,"block above reported surface");
                     columns++;
@@ -55,6 +57,7 @@ public final class MeadowCheck {
             check(fingerprints.add(signature),"identical lake footprint across seeds");
         }
         check(exposedWater>500 && caveWater>500 && hot>500,"pools");
+        check(totals[BLOOD]>1000 && BLOOD_LEVEL==-80,"deep blood");
         check(totals[TURF]>8000 && totals[DIRT]>8000 && totals[MOSS]>300 && totals[CINDERS]>300,"soil");
         var climates=new HashSet<String>();
         var regions=new CragTerrain(159891341L,0,0);

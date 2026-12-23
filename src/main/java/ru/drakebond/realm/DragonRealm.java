@@ -92,6 +92,7 @@ public final class DragonRealm {
         ITEMS.register(bus);
         MetalGear.register(bus);
         DragonFurnace.register(bus);
+        DragonBlood.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)event.accept(HEART.get());
             if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS){

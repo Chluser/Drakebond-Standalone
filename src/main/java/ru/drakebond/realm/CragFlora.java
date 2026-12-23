@@ -18,7 +18,8 @@ final class CragFlora {
             Blocks.GRASS_BLOCK.defaultBlockState(),Blocks.DIRT.defaultBlockState(),Blocks.COARSE_DIRT.defaultBlockState(),
             Blocks.MOSS_BLOCK.defaultBlockState(),Blocks.CLAY.defaultBlockState(),Blocks.CALCITE.defaultBlockState(),
             Blocks.BLACKSTONE.defaultBlockState(),Blocks.MAGMA_BLOCK.defaultBlockState(),
-            Blocks.WATER.defaultBlockState(),Blocks.LAVA.defaultBlockState(),Blocks.CRIMSON_NYLIUM.defaultBlockState()
+            Blocks.WATER.defaultBlockState(),Blocks.LAVA.defaultBlockState(),Blocks.CRIMSON_NYLIUM.defaultBlockState(),
+            DragonBlood.POOL.get().defaultBlockState()
     };
     private static final Block[] FLOWERS={Blocks.ALLIUM,Blocks.BLUE_ORCHID,Blocks.AZURE_BLUET,
             Blocks.CORNFLOWER,Blocks.WHITE_TULIP,Blocks.LILY_OF_THE_VALLEY};
@@ -119,7 +120,7 @@ final class CragFlora {
         double damp=t.noise(211,x,z,23)+patch*.44+(y<-54?-.21:.12)
                 +.94*(climate.wet()-.48)-.57*climate.heat();
         boolean wet=floor==WATER;
-        boolean hot=floor==LAVA || floor==MAGMA || floor==CHAR;
+        boolean hot=floor==LAVA || floor==BLOOD || floor==MAGMA || floor==CHAR;
         boolean lush=!hot && (wet || damp>-.06);
         int hanging=0;
         if(lush){

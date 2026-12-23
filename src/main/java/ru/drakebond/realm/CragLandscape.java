@@ -9,7 +9,8 @@ import static ru.drakebond.realm.CragTerrain.*;
 /** The surface pass samples a one-column border. Only the centre is written to the chunk. */
 final class CragLandscape {
     static final byte TURF=6, DIRT=7, COARSE=8, MOSS=9, CLAY=10, CALCITE=11,
-            CHAR=12, MAGMA=13, WATER=14, LAVA=15, CINDERS=16;
+            CHAR=12, MAGMA=13, WATER=14, LAVA=15, CINDERS=16, BLOOD=17;
+    static final int BLOOD_LEVEL=-80;
     private static final int GRID=44, REACH=42;
     private final Climate[] climate;
     final long seed;
@@ -41,10 +42,9 @@ final class CragLandscape {
             byte[] line=columns[idx];
             int top=terrain.column(x,z,line);
             for(int i=0;i<pools.size();i++)top=pools.get(i).shape(terrain,x,z,line,top);
-            // The very lowest open pockets in the night basalt share a lava
-            // level. Filling all connected air below it leaves no loose edges.
-            for(int y=MIN+1;y<=-80;y++)if(line[y-MIN]==AIR)line[y-MIN]=LAVA;
-            tops[idx]=Math.max(top,-80);
+            // Only fill deep cavities. Higher volcanic pools keep their lava.
+            for(int y=MIN+1;y<=BLOOD_LEVEL;y++)if(line[y-MIN]==AIR)line[y-MIN]=BLOOD;
+            tops[idx]=Math.max(top,BLOOD_LEVEL);
         }
         for(int dz=0;dz<size;dz++)for(int dx=0;dx<size;dx++)soil(dx,dz);
     }
@@ -52,7 +52,7 @@ final class CragLandscape {
     private int index(int x,int z){return (z+1)*stride+x+1;}
     byte[] column(int x,int z){return columns[index(x,z)];}
     int top(int x,int z){return tops[index(x,z)];}
-    static boolean fluid(byte b){return b==WATER || b==LAVA;}
+    static boolean fluid(byte b){return b==WATER || b==LAVA || b==BLOOD;}
 
     Climate climate(int dx,int dz){return climate[dz*(stride-2)+dx];}
 

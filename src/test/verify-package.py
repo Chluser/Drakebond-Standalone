@@ -171,6 +171,17 @@ with zipfile.ZipFile(p) as z:
  stone_root='assets/drakebond/'
  picks=obj('data/minecraft/tags/blocks/mineable/pickaxe.json')['values']
  assert 'ru/drakebond/realm/OreBand.class' in files
+ assert 'ru/drakebond/realm/DragonBlood.class' in files
+ bucket=obj(stone_root+'models/item/dragon_blood_bucket.json')
+ assert bucket['fluid']=='drakebond:dragon_blood' and bucket['loader']=='forge:fluid_container'
+ for variant,size in [('still',16),('flow',32)]:
+  name=stone_root+'textures/block/dragon_blood_'+variant+'.png'
+  assert struct.unpack_from('>II',z.read(name),16)==(size,32*size)
+  assert obj(name+'.mcmeta')['animation']['frametime']>0
+ solid='solidified_dragon_blood'
+ assert 'drakebond:'+solid in obj('data/minecraft/tags/blocks/mineable/pickaxe.json')['values']
+ assert obj('data/drakebond/loot_tables/blocks/'+solid+'.json')['pools'][0]['entries'][0]['name']=='drakebond:'+solid
+ assert struct.unpack_from('>II',z.read(stone_root+'textures/block/'+solid+'.png'),16)==(16,16)
  for mineral in ('adamant','tungsten','bismuth','draconite'):
   for rock in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
    ore=f'{rock}_{mineral}_ore'

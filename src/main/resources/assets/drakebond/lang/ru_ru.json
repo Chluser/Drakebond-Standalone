@@ -790,5 +790,10 @@
   "item.drakebond.draconite_chestplate": "Драконитовый нагрудник",
   "item.drakebond.draconite_leggings": "Драконитовые поножи",
   "item.drakebond.draconite_boots": "Драконитовые ботинки",
-  "drakebond.ore.adamant": "Для добычи нужна адамантовая кирка или лучше."
+  "drakebond.ore.adamant": "Для добычи нужна адамантовая кирка или лучше.",
+  "block.drakebond.dragon_blood": "Кровь драконов",
+  "item.drakebond.dragon_blood_bucket": "Ведро крови драконов",
+  "block.drakebond.solidified_dragon_blood": "Застывшая кровь драконов",
+  "drakebond.blood.cooling": "В обычном мире источник застывает за 3–8 минут.",
+  "drakebond.blood.fuel": "Топливо на 240 обычных переплавок."
 }
