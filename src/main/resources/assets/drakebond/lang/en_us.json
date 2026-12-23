@@ -795,5 +795,7 @@
   "item.drakebond.dragon_blood_bucket": "Bucket of Dragon Blood",
   "block.drakebond.solidified_dragon_blood": "Solidified Dragon Blood",
   "drakebond.blood.cooling": "In the Overworld, a source solidifies in 3–8 minutes.",
-  "drakebond.blood.fuel": "Fuel for 240 standard smelts."
+  "drakebond.blood.fuel": "Fuel for 240 standard smelts.",
+  "drakebond.wild.name": "%1$s · Lv. %2$s",
+  "drakebond.wild.untameable": "Dragons cannot be tamed in the Dragon Realm."
 }

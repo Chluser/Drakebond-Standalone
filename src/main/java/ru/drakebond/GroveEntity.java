@@ -142,7 +142,7 @@ public final class GroveEntity extends PathfinderMob {
     @Override public void tick(){
         if(swing>0)swing--;
         if(level() instanceof ServerLevel world){
-            if(caster==null||!Drakebond.pet(caster)||caster.level()!=world||!servesOwner()
+            if(caster==null||!Drakebond.caster(caster)||caster.level()!=world||!servesOwner()
                     ||world.getGameTime()>=expires){
                 if(caster!=null && caster.level()==world)
                     Sigils.fx(caster,GUARDS,rank,Elements.BREAK,position(),Vec3.ZERO);
@@ -154,7 +154,7 @@ public final class GroveEntity extends PathfinderMob {
             guard(server);
         }
     }
-    private boolean servesOwner(){return summoner!=null&&summoner.equals(caster.getOwnerUUID());}
+    private boolean servesOwner(){return java.util.Objects.equals(summoner,caster.getOwnerUUID());}
     private boolean enemy(LivingEntity v){
         return v!=null && v.level()==level() && Elements.enemy(caster,v)
                 && (v==caster.getTarget()||v instanceof Enemy||v instanceof Mob m && (m.getTarget()==caster

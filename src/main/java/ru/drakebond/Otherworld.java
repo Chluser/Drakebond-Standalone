@@ -75,8 +75,8 @@ final class Otherworld {
         if(!(v.level() instanceof ServerLevel w))return;
         var s=scenes.get(w);if(s==null)return;
         var mute=s.dry.get(v);
-        if(mute!=null && mute.expires>w.getGameTime() && Drakebond.pet(mute.dragon) && mute.dragon.level()==w
-                && mute.owner.equals(mute.dragon.getOwnerUUID()) && Elements.enemy(mute.dragon,v))e.setCanceled(true);
+        if(mute!=null && mute.expires>w.getGameTime() && Drakebond.caster(mute.dragon) && mute.dragon.level()==w
+                && Objects.equals(mute.owner,mute.dragon.getOwnerUUID()) && Elements.enemy(mute.dragon,v))e.setCanceled(true);
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST) public void death(LivingDeathEvent e){
@@ -84,7 +84,7 @@ final class Otherworld {
                 ||!Revenant.eligible(mob))return;
         // Only remember deaths close to an eligible pet. Never serialize gear, UUIDs, AI, inventories or loot.
         if(w.getEntitiesOfClass(EndDrake.class,mob.getBoundingBox().inflate(40),
-                d->Drakebond.pet(d)&&School.of(d)==School.GHOST).isEmpty())return;
+                d->Drakebond.caster(d)&&School.of(d)==School.GHOST).isEmpty())return;
         var q=scene(w).dead;
         if(q.size()>=64)q.removeFirst();
         q.addLast(new Remnant(mob.getType(),mob.position(),w.getGameTime()+600));
@@ -130,7 +130,7 @@ final class Otherworld {
 
     @SubscribeEvent public void impact(ProjectileImpactEvent e){
         if(!(e.getProjectile().level() instanceof ServerLevel)||!(e.getProjectile().getOwner() instanceof EndDrake d)
-                ||!Drakebond.pet(d)||!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit))return;
+                ||!Drakebond.caster(d)||!(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit))return;
         if(EndCombat.parent(hit.getEntity()) instanceof LivingEntity v&&!Elements.enemy(d,v))
             e.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
     }
@@ -150,7 +150,7 @@ final class Otherworld {
         var source=e.getSource();
         if(source.getEntity() instanceof LivingEntity attacker){
             if(afraid(s,attacker)){e.setCanceled(true);return;}
-            if(source.getDirectEntity() instanceof Projectile && attacker instanceof EndDrake d && Drakebond.pet(d)
+            if(source.getDirectEntity() instanceof Projectile && attacker instanceof EndDrake d && Drakebond.caster(d)
                     && !Elements.enemy(d,e.getEntity())){e.setCanceled(true);return;}
             EndDrake ghost=veiled(attacker);
             if(ghost!=null&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)

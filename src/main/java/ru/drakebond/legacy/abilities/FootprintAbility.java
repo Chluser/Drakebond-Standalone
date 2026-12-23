@@ -9,6 +9,7 @@ public abstract class FootprintAbility implements Ability
     @Override
     public void onMove(TameableDragon dragon)
     {
+        if (dragon instanceof ru.drakebond.EndDrake drake && drake.isWild()) return;
         if (dragon.getAgeProgress() < 0.5 || !dragon.onGround()) return;
         if (!ForgeEventFactory.getMobGriefingEvent(dragon.level(), dragon)) return;
 

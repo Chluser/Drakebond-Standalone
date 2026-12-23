@@ -53,7 +53,7 @@ final class ElementCast {
         radius=radius(id,rank,wet);
         armor=16*m;
     }
-    boolean active(){return Drakebond.pet(dragon)&&dragon.level()==world&&Objects.equals(owner,dragon.getOwnerUUID());}
+    boolean active(){return Drakebond.caster(dragon)&&dragon.level()==world&&Objects.equals(owner,dragon.getOwnerUUID());}
     private Vec3 middle(){return dragon.getBoundingBox().getCenter();}
     private Vec3 floor(){return dragon.position().add(0,.15,0);}
     private Vec3 forward() {

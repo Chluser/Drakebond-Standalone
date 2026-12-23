@@ -795,5 +795,7 @@
   "item.drakebond.dragon_blood_bucket": "Ведро крови драконов",
   "block.drakebond.solidified_dragon_blood": "Застывшая кровь драконов",
   "drakebond.blood.cooling": "В обычном мире источник застывает за 3–8 минут.",
-  "drakebond.blood.fuel": "Топливо на 240 обычных переплавок."
+  "drakebond.blood.fuel": "Топливо на 240 обычных переплавок.",
+  "drakebond.wild.name": "%1$s · Ур. %2$s",
+  "drakebond.wild.untameable": "В Драконьем крае нельзя приручить дракона."
 }

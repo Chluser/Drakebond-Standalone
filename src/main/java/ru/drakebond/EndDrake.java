@@ -2,6 +2,9 @@ package ru.drakebond;
 
 import ru.drakebond.legacy.dragon.TameableDragon;
 import ru.drakebond.legacy.dragon.breed.*;
+import ru.drakebond.realm.DragonRealm;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -41,13 +44,16 @@ public final class EndDrake extends TameableDragon {
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> VEILED =
         SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> WILD_LEVEL =
+        SynchedEntityData.defineId(EndDrake.class, EntityDataSerializers.INT);
+    WildDragon wild;
     final CompanionCombat combat = new CompanionCombat(this);
     private final FlightBank turn = new FlightBank();
     private final SaddleLayout saddle = new SaddleLayout();
 
     @Override public void tick() {
         super.tick();
-        turn.update(position(), isTame() && isFlying() && isAlive());
+        turn.update(position(), (isTame() || isWild()) && isFlying() && isAlive());
         saddle.update(position(),isFlying());
         if(isServer() && isAlive() && isVehicle() && getControllingPassenger()==null){
             // A disconnect can leave the guests on board. Land first. An
@@ -60,6 +66,50 @@ public final class EndDrake extends TameableDragon {
     }
 
     public float bank(float partial) { return turn.angle(partial); }
+
+    public boolean isWild(){return entityData.get(WILD_LEVEL)>0;}
+    void makeWild(CompoundTag state){
+        if(wild!=null || isTame() || !isServer())return;
+        // Natural adults have their own schedule, never the hatchling hunting goals.
+        goalSelector.removeAllGoals(g->true);
+        targetSelector.removeAllGoals(g->true);
+        entityData.set(WILD_LEVEL,Rules.level(Drakebond.xp(Drakebond.data(this))));
+        wild=new WildDragon(this,state);
+    }
+
+    @Override protected Component getTypeName(){
+        return isWild()?Component.translatable("drakebond.wild.name",super.getTypeName(),entityData.get(WILD_LEVEL)):super.getTypeName();
+    }
+    @Override public boolean shouldRenderAtSqrDistance(double distance){
+        return isWild()?distance<512*512:super.shouldRenderAtSqrDistance(distance);
+    }
+    private boolean untameable(){return isWild() || level().dimension()==DragonRealm.KEY;}
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand){
+        if(!isTame() && untameable()){
+            if(player instanceof ServerPlayer p && getBreed()!=null &&
+                    getBreed().tamingItems().contains(player.getItemInHand(hand).getItem().builtInRegistryHolder()))
+                p.displayClientMessage(Component.translatable("drakebond.wild.untameable"),true);
+            return InteractionResult.PASS;
+        }
+        return super.mobInteract(player,hand);
+    }
+    @Override public void tamedFor(Player player,boolean success){
+        if(!untameable())super.tamedFor(player,success);
+    }
+    @Override public void tame(Player player){
+        if(!untameable())super.tame(player);
+    }
+    @Override public boolean canBeLeashed(Player player){return !isWild() && super.canBeLeashed(player);}
+    @Override public boolean hurt(DamageSource source,float damage){
+        boolean accepted=super.hurt(source,damage);
+        if(accepted && wild!=null && isAlive() && source.getEntity() instanceof LivingEntity attacker)
+            wild.provoke(attacker);
+        return accepted;
+    }
+    @Override protected void customServerAiStep(){
+        super.customServerAiStep();
+        if(wild!=null)wild.tick();
+    }
 
     @Override public Player getControllingPassenger(){
         // Packet replay and a returning owner can change vanilla passenger order.
@@ -162,6 +212,7 @@ public final class EndDrake extends TameableDragon {
         entityData.define(RUSH, new Vector3f());
         entityData.define(WARD, 0);
         entityData.define(VEILED, false);
+        entityData.define(WILD_LEVEL,0);
     }
 
     void armor(int id) { entityData.set(WARD,id); }
@@ -243,9 +294,9 @@ public final class EndDrake extends TameableDragon {
     }
 
     @Override public boolean shouldFly() {
-        if(rushing() && isTame() && School.of(this)==School.AETHER)return true;
+        if(rushing() && (isTame()||isWild()) && School.of(this)==School.AETHER)return true;
         // A low pursuit may never cross the usual height threshold on a remote client.
-        if (!isServer() && isTame() && !hasLocalDriver()) return entityData.get(FLYING);
+        if (!isServer() && (isTame()||isWild()) && !hasLocalDriver()) return entityData.get(FLYING);
         return super.shouldFly();
     }
 
@@ -265,6 +316,10 @@ public final class EndDrake extends TameableDragon {
         var breed = BreedRegistry.registry(level().registryAccess()).get(DragonBreed.BuiltIn.END);
         if (breed != null) setBreed(breed);
     }
+    @Override public void addAdditionalSaveData(CompoundTag tag){
+        super.addAdditionalSaveData(tag);
+        if(wild!=null)tag.put("WildRoam",wild.save());
+    }
     @Override public void readAdditionalSaveData(CompoundTag original) {
         boolean legacy = !original.contains(NBT_BREED, 8)
             && (original.contains("Harness") || original.contains("Clutches") || original.contains("GrowthDuration"));
@@ -278,6 +333,7 @@ public final class EndDrake extends TameableDragon {
             if (ticks < 0 && previous > 0) tag.putInt("Age", Math.round(Math.max(-1f,ticks/(float)previous)*BASE_GROWTH_TIME));
         }
         super.readAdditionalSaveData(tag);
+        if(tag.contains("WildRoam",10))makeWild(tag.getCompound("WildRoam"));
         if (legacy && tag.contains("Health",99))
             setHealth(net.minecraft.util.Mth.clamp(tag.getFloat("Health"),0F,getMaxHealth()));
     }

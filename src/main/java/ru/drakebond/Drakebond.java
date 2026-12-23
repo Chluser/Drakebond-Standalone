@@ -53,10 +53,15 @@ public final class Drakebond {
         MinecraftForge.EVENT_BUS.register(new SpellEngine());
         MinecraftForge.EVENT_BUS.register(new Elements());
         MinecraftForge.EVENT_BUS.register(new Otherworld());
+        MinecraftForge.EVENT_BUS.register(new WildPopulation());
     }
 
     static boolean pet(EndDrake d) {
         return !d.level().isClientSide && d.isAlive() && d.isTame() && d.getOwnerUUID()!=null;
+    }
+    // Permission to execute a spell never grants ownership, cargo access or orders.
+    static boolean caster(EndDrake d) {
+        return pet(d) || d.wild!=null && d.isAlive() && !d.isRemoved();
     }
     static CompoundTag data(EndDrake d) {
         CompoundTag root=d.getPersistentData();
@@ -94,7 +99,7 @@ public final class Drakebond {
     }
     @SubscribeEvent
     public void join(EntityJoinLevelEvent e) {
-        if(e.getEntity() instanceof EndDrake d && pet(d) && d.getPersistentData().contains(KEY,10))
+        if(e.getEntity() instanceof EndDrake d && caster(d) && d.getPersistentData().contains(KEY,10))
             apply(d,ranks(data(d)),false);
     }
     private static void grant(EndDrake d,CompoundTag t,int amount) {
@@ -142,8 +147,8 @@ public final class Drakebond {
         LivingEntity victim=e.getEntity();
         if(victim.level().isClientSide||e.getAmount()<=0)return;
         if((e.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK) || e.getSource().is(EndCombat.MELEE))
-                && e.getSource().getDirectEntity() instanceof EndDrake d && pet(d)
-                && e.getSource().getEntity()==d && victim instanceof Enemy && !d.isAlliedTo(victim)){
+                && e.getSource().getDirectEntity() instanceof EndDrake d && caster(d)
+                && e.getSource().getEntity()==d && (victim instanceof Enemy || d.wild!=null && d.getTarget()==victim) && !d.isAlliedTo(victim)){
             CompoundTag t=data(d);
             int[] r=ranks(t);
             t.putLong("RestAt",d.level().getGameTime()+200);
@@ -154,7 +159,7 @@ public final class Drakebond {
             }
             if(mul!=1)e.setAmount(e.getAmount()*mul);
         }
-        if(victim instanceof EndDrake d && pet(d) && d.getHealth()<=d.getMaxHealth()*.5f
+        if(victim instanceof EndDrake d && caster(d) && d.getHealth()<=d.getMaxHealth()*.5f
                 && ranks(data(d))[6]==2 && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_RESISTANCE))
             e.setAmount(e.getAmount()*.8f);
     }

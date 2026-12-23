@@ -10,6 +10,7 @@ final class Targeting {
     static boolean allowed(EndDrake d,LivingEntity v,boolean pvp,boolean friends){
         if(v==d || !v.isAlive() || EndCombat.dying(v) || v.isSpectator() || v.isInvulnerable() || v.isPassengerOfSameVehicle(d)
             || v instanceof ArmorStand || v.getUUID().equals(d.getOwnerUUID())|| !v.isAttackable())return false;
+        if(d.wild!=null)return d.wild.hostileTo(v);
         var owner=d.getOwner();
         if(v instanceof GroveEntity g && g.serves(d))return false;
         if(v instanceof Revenant shade && shade.serves(d))return false;

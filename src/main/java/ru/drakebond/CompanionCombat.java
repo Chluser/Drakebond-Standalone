@@ -41,7 +41,7 @@ final class CompanionCombat {
     boolean ready(Entity v) {
         return v != null && v != d && !v.getUUID().equals(d.getOwnerUUID()) && v.level() == d.level()
             && v.isAlive() && !EndCombat.dying(v) && !v.isSpectator() && !v.isInvulnerable() && !v.isPassengerOfSameVehicle(d)
-            && d.isAlive() && d.isTame() && !d.isHatchling() && !d.isNoAi()
+            && d.isAlive() && (d.isTame() || d.wild!=null && v==d.getTarget()) && !d.isHatchling() && !d.isNoAi()
             && !d.isVehicle() && !d.isPassenger() && !d.isOrderedToSit() && !d.isInSittingPose();
     }
 

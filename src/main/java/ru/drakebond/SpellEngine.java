@@ -55,6 +55,7 @@ final class SpellEngine {
         cast(d,i,rank,dir,victim,true);
     }
     static boolean allies(EndDrake d,LivingEntity x){
+        if(d.wild!=null)return x==d;
         return x.isAlive() && !x.isSpectator() && !(x instanceof ArmorStand) &&
                 (x==d || x instanceof Player || x instanceof TamableAnimal a && a.isTame() ||
                 !(x instanceof Enemy) && (!(x instanceof Mob m)||m.getTarget()==null||m.getTarget() instanceof Enemy));
@@ -67,7 +68,7 @@ final class SpellEngine {
         return owner!=null&&owner.distanceToSqr(d)<=range*range && owner.getHealth()<owner.getMaxHealth()*.7;
     }
     @SubscribeEvent public void tick(LivingEvent.LivingTickEvent e){
-        if(!(e.getEntity() instanceof EndDrake d)||d.tickCount%5!=0||!Drakebond.pet(d)||config==null)return;
+        if(!(e.getEntity() instanceof EndDrake d)||d.tickCount%5!=0||!Drakebond.caster(d)||config==null)return;
         if(d.getControllingPassenger() instanceof ServerPlayer p){
             if(d.tickCount%10==0)sendBar(d,p);return;
         }
@@ -158,7 +159,7 @@ final class SpellEngine {
     private final ThreadLocal<Burst> blast=new ThreadLocal<>();
     private void detonate(ServerLevel l,EndDrake d,Vec3 pos,int rank,boolean manual){
         DamageSource damage=l.damageSources().explosion(d,d);
-        boolean terrain=config.breakBlocks&&(manual||config.autoBreakBlocks)&&ForgeEventFactory.getMobGriefingEvent(l,d);
+        boolean terrain=d.wild==null && config.breakBlocks&&(manual||config.autoBreakBlocks)&&ForgeEventFactory.getMobGriefingEvent(l,d);
         blast.set(new Burst(d,damage,pos,rank));
         try{
             l.explode(d,damage,null,pos.x,pos.y,pos.z,blastRadius(rank)*.5f,false,
@@ -201,7 +202,7 @@ final class SpellEngine {
             breath=channel(id)?new BreathCast(d,id,rank,target,manual):null;
         }
         boolean step(ServerLevel l){
-            if(!d.isAlive()||d.level()!=l||!d.isTame()||!Objects.equals(owner,d.getOwnerUUID())||++age>100) {
+            if(!Drakebond.caster(d)||d.level()!=l||!Objects.equals(owner,d.getOwnerUUID())||++age>100) {
                 if(breath!=null)breath.finish();
                 return false;
             }

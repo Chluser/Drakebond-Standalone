@@ -19,6 +19,8 @@ with zipfile.ZipFile(p) as z:
    return value
   return json.loads(read(k),object_pairs_hook=unique)
  assert 'ru/drakebond/EndDrake.class' in files
+ for name in ('WildPopulation','WildDragon','SkyRoute'):
+  assert 'ru/drakebond/'+name+'.class' in files
  assert 'ru/drakebond/EndCombat.class' in files
  damage='data/minecraft/tags/damage_type/'
  dragon_tag=obj(damage+'always_hurts_ender_dragons.json')

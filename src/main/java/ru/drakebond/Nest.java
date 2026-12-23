@@ -26,7 +26,7 @@ public final class Nest extends Block {
     static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,"drakebond");
     static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(ForgeRegistries.BLOCKS,"drakebond");
     static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,"drakebond");
-    public static final RegistryObject<EntityType<EndDrake>> DRAKE=TYPES.register("end_drake",()->EntityType.Builder.of(EndDrake::new,MobCategory.CREATURE).sized(EndDrake.BASE_WIDTH,EndDrake.BASE_HEIGHT).clientTrackingRange(10).updateInterval(3).build("drakebond:end_drake"));
+    public static final RegistryObject<EntityType<EndDrake>> DRAKE=TYPES.register("end_drake",()->EntityType.Builder.of(EndDrake::new,MobCategory.CREATURE).sized(EndDrake.BASE_WIDTH,EndDrake.BASE_HEIGHT).clientTrackingRange(24).updateInterval(3).build("drakebond:end_drake"));
     public static final RegistryObject<Nest> EGG=BLOCKS.register("astral_egg",Nest::new);
     static final RegistryObject<Item> SHELL=ITEMS.register("astral_egg",()->new BlockItem(EGG.get(),new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     static final RegistryObject<Item> SPAWN=ITEMS.register("end_drake_spawn_egg",()->new ForgeSpawnEggItem(DRAKE,0x211c39,0xc98bff,new Item.Properties()));

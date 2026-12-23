@@ -95,7 +95,7 @@ final class Elements {
                 v->friend(d,v)&&inRange(d,v,point,radius));
     }
     static boolean hit(EndDrake d, LivingEntity v, Vec3 point, float amount){
-        if(!enemy(d,v)||amount<=0||!Drakebond.pet(d)||v.level()!=d.level())return false;
+        if(!enemy(d,v)||amount<=0||!Drakebond.caster(d)||v.level()!=d.level())return false;
         return EndCombat.hurt(EndCombat.nearest(v,point),EndCombat.source(d,ELEMENTAL),amount);
     }
     static void impulse(LivingEntity v,Vec3 force,double max) {
@@ -268,7 +268,7 @@ final class Elements {
         if(!(v.level() instanceof ServerLevel w))return;
         var s=scenes.get(w);if(s==null)return;
         Infection inf=s.infected.remove(v);
-        if(inf==null||inf.until<=w.getGameTime()||inf.generation>=2||!Drakebond.pet(inf.dragon)||inf.dragon.level()!=w)return;
+        if(inf==null||inf.until<=w.getGameTime()||inf.generation>=2||!Drakebond.caster(inf.dragon)||inf.dragon.level()!=w)return;
         var point=v.getBoundingBox().getCenter();
         Sigils.fx(inf.dragon,SPORES,inf.rank,BURST,point,Vec3.ZERO);
         int count=0;

@@ -51,7 +51,7 @@ final class RealmCast {
         radius=ElementRules.radius(art,rank,false);wind=ElementRules.windup(art);
     }
     boolean valid(){
-        return !closed && dragon.level()==world && Drakebond.pet(dragon) && owner.equals(dragon.getOwnerUUID())
+        return !closed && dragon.level()==world && Drakebond.caster(dragon) && java.util.Objects.equals(owner,dragon.getOwnerUUID())
                 && !dragon.isRemoved() && School.of(dragon).index(id)>=0;
     }
     boolean active(){return started && valid() && !settled;}

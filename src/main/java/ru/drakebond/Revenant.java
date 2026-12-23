@@ -138,8 +138,8 @@ public final class Revenant extends PathfinderMob {
     }
     @Override public void tick(){
         if(swing>0)swing--;
-        if(level() instanceof ServerLevel w && (caster==null || !Drakebond.pet(caster)||caster.level()!=w ||
-                !owner.equals(caster.getOwnerUUID())||w.getGameTime()>=expires || distanceToSqr(caster)>100*100)){
+        if(level() instanceof ServerLevel w && (caster==null || !Drakebond.caster(caster)||caster.level()!=w ||
+                !java.util.Objects.equals(owner,caster.getOwnerUUID())||w.getGameTime()>=expires || distanceToSqr(caster)>100*100)){
             dissolve();return;
         }
         super.tick();
