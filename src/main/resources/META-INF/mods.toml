@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="[47,48)"
 license="GPL-3.0-only"
-issueTrackerURL="https://github.com/Chluser/Drakebond/issues"
+issueTrackerURL="https://github.com/Chluser/Drakebond-Standalone/issues"
 
 [[mods]]
 modId="drakebond"

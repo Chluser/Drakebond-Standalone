@@ -1,4 +1,4 @@
-# Drakebond 2.0.9
+# Drakebond 2.1.0
 
 Use Forge 47.4.20 on Minecraft 1.20.1 with Java 17. Put one standalone Drakebond JAR in the profile. Use the same version on both sides of a multiplayer connection.
 
@@ -11,7 +11,7 @@ Use Forge 47.4.20 on Minecraft 1.20.1 with Java 17. Put one standalone Drakebond
 
 ## Building and checking
 
-Run `./gradlew clean build` on JDK 17. Verify the reobfuscated JAR with `python3 src/test/verify-package.py build/libs/drakebond-2.0.9.jar`. See [QA.txt](QA.txt) for the scope of the checks.
+Run `./gradlew clean build` on JDK 17. Verify the reobfuscated JAR with `python3 src/test/verify-package.py build/libs/drakebond-2.1.0.jar`. See [QA.txt](QA.txt) for the scope of earlier checks.
 
 ## Sources
 

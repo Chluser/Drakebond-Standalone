@@ -117,4 +117,4 @@
 
 Для пересборки иконок выполните `java tools/ElementIcons.java`, для текстур дерева — `java tools/GroveTiles.java` на JDK 17. Для второй части атласа выполните `javac -d build/icons tools/ElementIcons.java tools/RealmIcons.java` и `java -cp build/icons RealmIcons`. Оригинальные пространственные звуки генерируют `tools/element_sounds.py` и `tools/realm_sounds.py` с NumPy, SciPy и SoundFile. Готовые текстуры и аудио включены в ресурсы мода.
 
-Задачи Gradle `checkSchools`, `checkRealms` и `checkSlots` проверяют каталог, обмен способностями, перенос ячеек, перезарядки и пределы урона. Команда `python src/test/verify-package.py build/libs/drakebond-2.0.9-triad-dev.jar --dev` проверяет тестовую сборку, её 144 рецепта, русские и английские строки, текстуры дерева и звуки.
+Задачи Gradle `checkSchools`, `checkRealms` и `checkSlots` проверяют каталог, обмен способностями, перенос ячеек, перезарядки и пределы урона. Команда `python src/test/verify-package.py build/libs/drakebond-2.1.0.jar` проверяет релизную сборку, её 144 рецепта, русские и английские строки, текстуры дерева и звуки.

@@ -1,3 +1,15 @@
+Drakebond 2.1.0
+
+Run the Gradle build on JDK 17, then run
+python3 src/test/verify-package.py build/libs/drakebond-2.1.0.jar
+
+The check task covers the breed catalog, slot migration, combat and flight,
+the Black Crown, the return fountain, terrain, ore distribution and sky routes.
+The package check inspects the final reobfuscated JAR, resources and translations.
+
+Earlier verification notes follow. Paths, versions and asset counts below refer
+to the corresponding builds at the time of each check.
+
 CURRENT SHARED MODEL: see tools/dragon_art/SHARED-MODEL.md for current verification.
 
 CURRENT FIRE GEOMETRY EDITION: model regression evidence and scope in tools/dragon_art/FIRE-PILOT.md. The notes below are historical checks of the predecessor and must not be interpreted as Minecraft verification of the new Fire geometry.
