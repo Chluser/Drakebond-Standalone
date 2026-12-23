@@ -1,0 +1,29 @@
+{
+  "parent": "drakebond:defeat_dragon_mother",
+  "display": {
+    "icon": {
+      "item": "drakebond:dragon_crystal"
+    },
+    "title": {
+      "translate": "advancements.drakebond.enter_dragon_realm.title"
+    },
+    "description": {
+      "translate": "advancements.drakebond.enter_dragon_realm.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "first_arrival": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "drakebond:dragon_realm"
+      }
+    }
+  },
+  "rewards": {
+    "function": "drakebond:dragon_realm/first_arrival"
+  }
+}

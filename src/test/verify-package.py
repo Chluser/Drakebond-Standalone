@@ -166,6 +166,17 @@ with zipfile.ZipFile(p) as z:
  realm=obj('data/drakebond/dimension/dragon_realm.json')
  dims=obj('data/drakebond/dimension_type/dragon_realm.json')
  assert realm['type']=='drakebond:dragon_realm' and realm['generator']['type']=='drakebond:dragon_crags'
+ arrival=obj('data/drakebond/advancements/enter_dragon_realm.json')
+ assert arrival['parent']=='drakebond:defeat_dragon_mother'
+ assert 'data/drakebond/advancements/defeat_dragon_mother.json' in files
+ assert arrival['criteria']=={'first_arrival':{'trigger':'minecraft:changed_dimension','conditions':{'to':realm['type']}}}
+ assert arrival['display']['frame']=='challenge' and arrival['display']['show_toast'] and arrival['display']['hidden']
+ assert arrival['rewards']['function']=='drakebond:dragon_realm/first_arrival'
+ assert 'data/drakebond/functions/dragon_realm/first_arrival.mcfunction' in files
+ for locale in ('ru_ru','en_us'):
+  labels=obj('assets/drakebond/lang/'+locale+'.json')
+  for field in ('title','description'):
+   assert labels[arrival['display'][field]['translate']]
  assert dims['min_y']==-96 and dims['height']==400 and dims['logical_height']==400
  assert dims['fixed_time']==12350 and dims['effects']=='drakebond:dragon_realm'
  assert realm['generator']['biome_source']==dict(type='minecraft:fixed',biome='drakebond:dragon_crags')

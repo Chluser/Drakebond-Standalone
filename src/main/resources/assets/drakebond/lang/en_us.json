@@ -381,6 +381,8 @@
   "drakebond.controls": "Lift — %s · descend — %s · menu — %s",
   "advancements.drakebond.defeat_dragon_mother.title": "Heir to the Black Crown",
   "advancements.drakebond.defeat_dragon_mother.description": "Defeat the Mother of Dragons in the Black Crown.",
+  "advancements.drakebond.enter_dragon_realm.title": "Where Wings Reign",
+  "advancements.drakebond.enter_dragon_realm.description": "Enter Dragon's End, where even the mountains have fangs.",
   "drakebond.crown.egg.ready": "The Mother of Dragons has fallen. You can now claim the egg.",
   "drakebond.crown.egg.sealed": "The Mother of Dragons still guards this egg.",
   "drakebond.crown.egg.survival": "Claim the egg in Survival or Adventure mode.",
