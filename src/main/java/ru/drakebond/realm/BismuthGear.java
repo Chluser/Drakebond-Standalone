@@ -1,7 +1,5 @@
 package ru.drakebond.realm;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
@@ -9,9 +7,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -29,17 +24,18 @@ final class BismuthGear {
     private static final RegistryObject<Item> RAW=ITEMS.register("raw_bismuth",()->new Item(new Item.Properties()));
     private static final RegistryObject<Item> INGOT=ITEMS.register("bismuth_ingot",()->new Item(new Item.Properties()));
     private static final Tier TOOLS=TierSortingRegistry.registerTier(
-            new ForgeTier(4,(int)Math.round(Tiers.DIAMOND.getUses()*.9),Tiers.DIAMOND.getSpeed()*1.2f,
+            new ForgeTier(4,retained(Tiers.DIAMOND.getUses()),boosted(Tiers.DIAMOND.getSpeed()),
                     Tiers.DIAMOND.getAttackDamageBonus(),Tiers.DIAMOND.getEnchantmentValue(),
                     BlockTags.create(id("needs_bismuth_tool")),BismuthGear::repair),
             id("bismuth"),List.of(Tiers.NETHERITE),List.of());
-    private static final RegistryObject<Item> SWORD=ITEMS.register("bismuth_sword",Blade::new);
+    private static final RegistryObject<Item> SWORD=ITEMS.register("bismuth_sword",()->
+            new SwordItem(TOOLS,weaponExtra(3),-2f,new Item.Properties()));
     private static final RegistryObject<Item> AXE=ITEMS.register("bismuth_axe",()->
-            new AxeItem(TOOLS,(float)weaponBonus(5)-TOOLS.getAttackDamageBonus(),-3f,new Item.Properties()));
+            new AxeItem(TOOLS,weaponExtra(5),-3f,new Item.Properties()));
     private static final RegistryObject<Item> PICK=ITEMS.register("bismuth_pickaxe",()->
-            new PickaxeItem(TOOLS,1,-2.8f,new Item.Properties()));
+            new PickaxeItem(TOOLS,1,-2f,new Item.Properties()));
     private static final RegistryObject<Item> SHOVEL=ITEMS.register("bismuth_shovel",()->
-            new ShovelItem(TOOLS,1.5f,-3f,new Item.Properties()));
+            new ShovelItem(TOOLS,2f,-3f,new Item.Properties()));
     private static final RegistryObject<Item> HOE=ITEMS.register("bismuth_hoe",()->
             new HoeItem(TOOLS,-3,0,new Item.Properties()));
     private static final List<RegistryObject<Item>> SUIT=java.util.Arrays.stream(ArmorItem.Type.values())
@@ -66,40 +62,27 @@ final class BismuthGear {
         });
     }
 
-    // The total shown for a player includes one base point. Scale the total first.
-    private static double weaponBonus(int diamondExtra){
-        return (1+Tiers.DIAMOND.getAttackDamageBonus()+diamondExtra)*1.2-1;
-    }
+    // Round per item, before summing equipment bonuses. For a positive integer,
+    // keeping 90% rounded up is exactly the same as removing its whole tenths.
+    private static int retained(int value){return value-value/10;}
+    private static int boosted(float value){return (int)Math.ceil(value*1.2);}
 
-    private static Multimap<Attribute,AttributeModifier> adjust(Multimap<Attribute,AttributeModifier> original,
-                                                                Attribute stat,double amount){
-        var result=ImmutableMultimap.<Attribute,AttributeModifier>builder();
-        original.forEach((key,value)->result.put(key,key==stat?
-                new AttributeModifier(value.getId(),value.getName(),amount,value.getOperation()):value));
-        return result.build();
-    }
-
-    private static final class Blade extends SwordItem {
-        private final Multimap<Attribute,AttributeModifier> modifiers;
-        Blade(){
-            super(TOOLS,3,-2.4f,new Item.Properties());
-            // SwordItem's constructor takes an integer extra, but the bonus here is fractional.
-            modifiers=adjust(super.getDefaultAttributeModifiers(EquipmentSlot.MAINHAND),Attributes.ATTACK_DAMAGE,weaponBonus(3));
-        }
-        @Override public float getDamage(){return (float)weaponBonus(3);}
-        @Override public Multimap<Attribute,AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot){
-            return slot==EquipmentSlot.MAINHAND?modifiers:super.getDefaultAttributeModifiers(slot);
-        }
+    // Round the displayed hit including the player's base point and the tier,
+    // then supply only the extra damage expected by SwordItem and AxeItem.
+    private static int weaponExtra(int diamondExtra){
+        int base=1+(int)TOOLS.getAttackDamageBonus();
+        return boosted(base+diamondExtra)-base;
     }
 
     private enum Metal implements ArmorMaterial {
         BISMUTH;
         @Override public int getDurabilityForType(ArmorItem.Type type){
-            return (int)Math.round(ArmorMaterials.DIAMOND.getDurabilityForType(type)*.9);
+            return retained(ArmorMaterials.DIAMOND.getDurabilityForType(type));
         }
-        double protection(ArmorItem.Type type){return ArmorMaterials.DIAMOND.getDefenseForType(type)*.9;}
-        @Override public int getDefenseForType(ArmorItem.Type type){return (int)Math.round(protection(type));}
-        @Override public float getToughness(){return ArmorMaterials.DIAMOND.getToughness()*.9f;}
+        @Override public int getDefenseForType(ArmorItem.Type type){
+            return retained(ArmorMaterials.DIAMOND.getDefenseForType(type));
+        }
+        @Override public float getToughness(){return (float)Math.ceil(ArmorMaterials.DIAMOND.getToughness()*.9);}
         @Override public float getKnockbackResistance(){return 0;}
         @Override public int getEnchantmentValue(){return ArmorMaterials.DIAMOND.getEnchantmentValue();}
         @Override public SoundEvent getEquipSound(){return ArmorMaterials.IRON.getEquipSound();}
@@ -108,15 +91,7 @@ final class BismuthGear {
     }
 
     private static final class Plate extends ArmorItem {
-        private final Multimap<Attribute,AttributeModifier> modifiers;
-        Plate(Type type){
-            super(Metal.BISMUTH,type,new Item.Properties());
-            // Keep the 10% reduction per piece even though ArmorMaterial reports whole points.
-            modifiers=adjust(super.getDefaultAttributeModifiers(type.getSlot()),Attributes.ARMOR,Metal.BISMUTH.protection(type));
-        }
-        @Override public Multimap<Attribute,AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot){
-            return slot==getEquipmentSlot()?modifiers:super.getDefaultAttributeModifiers(slot);
-        }
+        Plate(Type type){super(Metal.BISMUTH,type,new Item.Properties());}
         @Override public String getArmorTexture(ItemStack stack,Entity entity,EquipmentSlot slot,String type){
             return "minecraft:textures/atlas/blocks.png";
         }
