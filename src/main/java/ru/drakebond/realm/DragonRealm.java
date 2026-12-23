@@ -32,10 +32,12 @@ public final class DragonRealm {
     private static final DeferredRegister<BlockEntityType<?>> TILES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,Drakebond.ID);
     private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS=
             DeferredRegister.create(Registries.CHUNK_GENERATOR,Drakebond.ID);
-    public static final RegistryObject<Block> STONE=rock("dragonstone",Blocks.STONE,false);
-    public static final RegistryObject<Block> TUFF=rock("ash_tuff",Blocks.TUFF,false);
-    public static final RegistryObject<Block> SHALE=rock("lilac_shale",Blocks.DEEPSLATE,true);
-    public static final RegistryObject<Block> BASALT=rock("night_basalt",Blocks.BASALT,true);
+    private static final float ROCK_HARDNESS=Blocks.DEEPSLATE.defaultDestroyTime()*13f/10f;
+    private static final float BASALT_HARDNESS=Blocks.DEEPSLATE.defaultDestroyTime()*2f;
+    public static final RegistryObject<Block> STONE=rock("dragonstone",Blocks.STONE,false,ROCK_HARDNESS);
+    public static final RegistryObject<Block> TUFF=rock("ash_tuff",Blocks.TUFF,false,ROCK_HARDNESS);
+    public static final RegistryObject<Block> SHALE=rock("lilac_shale",Blocks.DEEPSLATE,true,ROCK_HARDNESS);
+    public static final RegistryObject<Block> BASALT=rock("night_basalt",Blocks.BASALT,true,BASALT_HARDNESS);
     static final List<RegistryObject<Block>> ROCKS=List.of(STONE,TUFF,SHALE,BASALT);
     static final java.util.EnumMap<OreBand,List<RegistryObject<Block>>> ORES=oreVariants();
 
@@ -43,14 +45,15 @@ public final class DragonRealm {
         var ores=new java.util.EnumMap<OreBand,List<RegistryObject<Block>>>(OreBand.class);
         for(var band:OreBand.values()){
             ores.put(band,ROCKS.stream().map(host->rock(host.getId().getPath()+"_"+band.id+"_ore",
-                    Blocks.DIAMOND_ORE,host==SHALE || host==BASALT)).toList());
+                    Blocks.DIAMOND_ORE,host==SHALE || host==BASALT,
+                    2f*(host==BASALT?BASALT_HARDNESS:ROCK_HARDNESS))).toList());
         }
         return ores;
     }
 
-    private static RegistryObject<Block> rock(String id,Block analogue,boolean layered){
+    private static RegistryObject<Block> rock(String id,Block analogue,boolean layered,float hardness){
         var type=BLOCKS.register(id,()->{
-            var properties=BlockBehaviour.Properties.copy(analogue).requiresCorrectToolForDrops();
+            var properties=BlockBehaviour.Properties.copy(analogue).destroyTime(hardness).requiresCorrectToolForDrops();
             return layered?new RotatedPillarBlock(properties):new Block(properties);
         });
         ITEMS.register(id,()->new BlockItem(type.get(),new Item.Properties()));
