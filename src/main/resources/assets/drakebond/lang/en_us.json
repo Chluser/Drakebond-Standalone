@@ -310,12 +310,12 @@
   "item.drakebond.raw_adamant": "Adamant",
   "item.drakebond.raw_draconite": "Raw Draconite",
   "block.drakebond.dragon_furnace": "Dragon Furnace",
-  "drakebond.ore.bismuth": "Requires a bismuth pickaxe.",
+  "drakebond.ore.bismuth": "Drops with a bismuth pickaxe or better.",
   "drakebond.ore.furnace": "Refine this block in the Dragon Furnace first.",
   "drakebond.furnace.speed": "Smelts twice as fast as a furnace.",
   "drakebond.furnace.refine": "Refines ore blocks from Dragon's End.",
   "drakebond.ore.netherite": "Requires a netherite pickaxe or better.",
-  "drakebond.ore.locked": "Cannot be mined in Survival yet.",
+  "drakebond.ore.locked": "Currently drops nothing when broken.",
   "block.drakebond.dragon_crystal": "Dragon Crystal",
   "block.drakebond.dragon_portal": "Portal to Dragon's End",
   "drakebond.realm.build": "Build the End fountain with 41 obsidian blocks.",
@@ -780,5 +780,5 @@
   "item.drakebond.adamant_chestplate": "Adamant Chestplate",
   "item.drakebond.adamant_leggings": "Adamant Leggings",
   "item.drakebond.adamant_boots": "Adamant Boots",
-  "drakebond.ore.tungsten": "Requires a tungsten pickaxe."
+  "drakebond.ore.tungsten": "Drops with a tungsten pickaxe or better."
 }

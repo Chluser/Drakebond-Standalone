@@ -175,7 +175,7 @@ with zipfile.ZipFile(p) as z:
   for rock in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
    ore=f'{rock}_{mineral}_ore'
    item='drakebond:'+ore
-   assert (item in picks)==(mineral in ('bismuth','tungsten','adamant'))
+   assert item in picks
    layered=rock in ('lilac_shale','night_basalt')
    states=obj(stone_root+'blockstates/'+ore+'.json')['variants']
    assert set(states)==({'axis=y','axis=x','axis=z'} if layered else {''})

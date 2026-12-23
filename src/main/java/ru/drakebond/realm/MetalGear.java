@@ -58,7 +58,6 @@ final class MetalGear implements ArmorMaterial {
     }
 
     private static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath(Drakebond.ID,key);}
-    boolean isPick(ItemStack stack){return stack.is(pick.get());}
 
     static void register(IEventBus bus){
         ITEMS.register(bus);

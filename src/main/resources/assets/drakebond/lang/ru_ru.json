@@ -269,12 +269,12 @@
   "item.drakebond.raw_adamant": "Адамант",
   "item.drakebond.raw_draconite": "Руда драконита",
   "block.drakebond.dragon_furnace": "Драконья печь",
-  "drakebond.ore.bismuth": "Добывается только висмутовой киркой.",
+  "drakebond.ore.bismuth": "Для добычи нужна висмутовая кирка или лучше.",
   "drakebond.ore.furnace": "Первая плавка — в драконьей печи.",
   "drakebond.furnace.speed": "Плавит вдвое быстрее обычной печи.",
   "drakebond.furnace.refine": "Извлекает руду из блоков Драконьего края.",
   "drakebond.ore.netherite": "Нужна незеритовая кирка или лучше.",
-  "drakebond.ore.locked": "В выживании пока не добывается.",
+  "drakebond.ore.locked": "Пока ничего не выпадает при разрушении.",
   "block.drakebond.dragon_crystal": "Драконий кристалл",
   "block.drakebond.dragon_portal": "Портал в Драконий край",
   "drakebond.realm.build": "Постройте фонтан Края из 41 блока обсидиана.",
@@ -780,5 +780,5 @@
   "item.drakebond.adamant_chestplate": "Адамантовый нагрудник",
   "item.drakebond.adamant_leggings": "Адамантовые поножи",
   "item.drakebond.adamant_boots": "Адамантовые ботинки",
-  "drakebond.ore.tungsten": "Добывается только вольфрамовой киркой."
+  "drakebond.ore.tungsten": "Для добычи нужна вольфрамовая кирка или лучше."
 }

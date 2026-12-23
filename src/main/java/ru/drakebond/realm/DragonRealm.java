@@ -58,7 +58,6 @@ public final class DragonRealm {
     private static RegistryObject<Block> rock(String id,Block analogue,boolean layered,float hardness,OreBand ore){
         var type=BLOCKS.register(id,()->{
             var properties=BlockBehaviour.Properties.copy(analogue).destroyTime(hardness).requiresCorrectToolForDrops();
-            if(ore!=null)return OreHarvest.create(properties,layered,ore);
             return layered?new RotatedPillarBlock(properties):new Block(properties);
         });
         ITEMS.register(id,()->ore==null ? new BlockItem(type.get(),new Item.Properties())
@@ -93,8 +92,6 @@ public final class DragonRealm {
         ITEMS.register(bus);
         MetalGear.register(bus);
         DragonFurnace.register(bus);
-        MinecraftForge.EVENT_BUS.addListener(OreHarvest::onBreak);
-        MinecraftForge.EVENT_BUS.addListener(OreHarvest::onSpeed);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)event.accept(HEART.get());
             if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS){
