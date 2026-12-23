@@ -1,0 +1,52 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_sword",
+        "minecraft:item/iron_pickaxe",
+        "minecraft:item/iron_axe",
+        "minecraft:item/iron_shovel",
+        "minecraft:item/iron_hoe"
+      ],
+      "palette_key": "drakebond:palettes/iron_tools",
+      "permutations": {
+        "drakebond_bismuth": "drakebond:palettes/bismuth_tools"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_helmet",
+        "minecraft:item/iron_chestplate",
+        "minecraft:item/iron_leggings",
+        "minecraft:item/iron_boots"
+      ],
+      "palette_key": "drakebond:palettes/iron_armor",
+      "permutations": {
+        "drakebond_bismuth": "drakebond:palettes/bismuth_armor"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:models/armor/iron_layer_1",
+        "minecraft:models/armor/iron_layer_2"
+      ],
+      "palette_key": "drakebond:palettes/iron_worn",
+      "permutations": {
+        "drakebond_bismuth": "drakebond:palettes/bismuth_worn"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/iron_ingot"
+      ],
+      "palette_key": "drakebond:palettes/iron_ingot",
+      "permutations": {
+        "drakebond_bismuth": "drakebond:palettes/bismuth_ingot"
+      }
+    }
+  ]
+}

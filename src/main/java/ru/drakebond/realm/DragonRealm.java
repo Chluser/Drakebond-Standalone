@@ -46,17 +46,23 @@ public final class DragonRealm {
         for(var band:OreBand.values()){
             ores.put(band,ROCKS.stream().map(host->rock(host.getId().getPath()+"_"+band.id+"_ore",
                     Blocks.DIAMOND_ORE,host==SHALE || host==BASALT,
-                    2f*(host==BASALT?BASALT_HARDNESS:ROCK_HARDNESS))).toList());
+                    2f*(host==BASALT?BASALT_HARDNESS:ROCK_HARDNESS),band)).toList());
         }
         return ores;
     }
 
     private static RegistryObject<Block> rock(String id,Block analogue,boolean layered,float hardness){
+        return rock(id,analogue,layered,hardness,null);
+    }
+
+    private static RegistryObject<Block> rock(String id,Block analogue,boolean layered,float hardness,OreBand ore){
         var type=BLOCKS.register(id,()->{
             var properties=BlockBehaviour.Properties.copy(analogue).destroyTime(hardness).requiresCorrectToolForDrops();
+            if(ore!=null)return OreHarvest.create(properties,layered,ore);
             return layered?new RotatedPillarBlock(properties):new Block(properties);
         });
-        ITEMS.register(id,()->new BlockItem(type.get(),new Item.Properties()));
+        ITEMS.register(id,()->ore==null ? new BlockItem(type.get(),new Item.Properties())
+                : OreHarvest.item(type.get(),ore));
         return type;
     }
     public static final RegistryObject<Block> CRYSTAL=BLOCKS.register("dragon_crystal",DragonCrystal::new);
@@ -85,6 +91,9 @@ public final class DragonRealm {
         BLOCKS.register(bus);
         TILES.register(bus);
         ITEMS.register(bus);
+        BismuthGear.register(bus);
+        MinecraftForge.EVENT_BUS.addListener(OreHarvest::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(OreHarvest::onSpeed);
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)event.accept(HEART.get());
             if(event.getTabKey()==CreativeModeTabs.NATURAL_BLOCKS){

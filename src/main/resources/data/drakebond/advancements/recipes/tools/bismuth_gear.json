@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:bismuth_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "drakebond:bismuth_sword",
+      "drakebond:bismuth_pickaxe",
+      "drakebond:bismuth_axe",
+      "drakebond:bismuth_shovel",
+      "drakebond:bismuth_hoe",
+      "drakebond:bismuth_helmet",
+      "drakebond:bismuth_chestplate",
+      "drakebond:bismuth_leggings",
+      "drakebond:bismuth_boots"
+    ]
+  }
+}

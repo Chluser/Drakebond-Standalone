@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "drakebond:bismuth_helmet",
+    "drakebond:bismuth_chestplate",
+    "drakebond:bismuth_leggings",
+    "drakebond:bismuth_boots"
+  ]
+}

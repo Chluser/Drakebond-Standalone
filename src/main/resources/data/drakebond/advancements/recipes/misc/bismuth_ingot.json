@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:raw_bismuth",
+              "drakebond:dragonstone_bismuth_ore",
+              "drakebond:ash_tuff_bismuth_ore",
+              "drakebond:lilac_shale_bismuth_ore",
+              "drakebond:night_basalt_bismuth_ore"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "drakebond:bismuth_ingot"
+    ]
+  }
+}
