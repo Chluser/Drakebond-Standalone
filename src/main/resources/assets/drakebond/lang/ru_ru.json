@@ -266,7 +266,7 @@
   "item.drakebond.tungsten_chestplate": "Вольфрамовый нагрудник",
   "item.drakebond.tungsten_leggings": "Вольфрамовые поножи",
   "item.drakebond.tungsten_boots": "Вольфрамовые ботинки",
-  "item.drakebond.raw_adamant": "Руда адаманта",
+  "item.drakebond.raw_adamant": "Адамант",
   "item.drakebond.raw_draconite": "Руда драконита",
   "block.drakebond.dragon_furnace": "Драконья печь",
   "drakebond.ore.bismuth": "Добывается только висмутовой киркой.",
@@ -770,5 +770,15 @@
   "drakebond.slot_name.miasma": "Дыхание Края",
   "drakebond.slot_name.gravity": "Гравитация",
   "drakebond.slot_name.seal": "Печать",
-  "drakebond.slot_name.collapse": "Коллапс"
+  "drakebond.slot_name.collapse": "Коллапс",
+  "item.drakebond.adamant_sword": "Адамантовый меч",
+  "item.drakebond.adamant_pickaxe": "Адамантовая кирка",
+  "item.drakebond.adamant_axe": "Адамантовый топор",
+  "item.drakebond.adamant_shovel": "Адамантовая лопата",
+  "item.drakebond.adamant_hoe": "Адамантовая мотыга",
+  "item.drakebond.adamant_helmet": "Адамантовый шлем",
+  "item.drakebond.adamant_chestplate": "Адамантовый нагрудник",
+  "item.drakebond.adamant_leggings": "Адамантовые поножи",
+  "item.drakebond.adamant_boots": "Адамантовые ботинки",
+  "drakebond.ore.tungsten": "Добывается только вольфрамовой киркой."
 }

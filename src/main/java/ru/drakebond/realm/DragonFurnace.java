@@ -61,7 +61,7 @@ public final class DragonFurnace extends FurnaceBlock {
 
     static void register(IEventBus bus){
         // Later tiers have a furnace output, but remain sealed in Survival.
-        for(String mineral:List.of("adamant","draconite"))
+        for(String mineral:List.of("draconite"))
             ITEMS.register("raw_"+mineral,()->new Item(new Item.Properties()));
         BLOCKS.register(bus);
         ITEMS.register(bus);

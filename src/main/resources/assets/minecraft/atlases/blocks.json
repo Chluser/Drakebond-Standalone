@@ -12,7 +12,8 @@
       "palette_key": "drakebond:palettes/iron_tools",
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_tools",
-        "drakebond_tungsten": "drakebond:palettes/tungsten_tools"
+        "drakebond_tungsten": "drakebond:palettes/tungsten_tools",
+        "drakebond_adamant": "drakebond:palettes/adamant_tools"
       }
     },
     {
@@ -26,7 +27,8 @@
       "palette_key": "drakebond:palettes/iron_armor",
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_armor",
-        "drakebond_tungsten": "drakebond:palettes/tungsten_armor"
+        "drakebond_tungsten": "drakebond:palettes/tungsten_armor",
+        "drakebond_adamant": "drakebond:palettes/adamant_armor"
       }
     },
     {
@@ -38,7 +40,8 @@
       "palette_key": "drakebond:palettes/iron_worn",
       "permutations": {
         "drakebond_bismuth": "drakebond:palettes/bismuth_worn",
-        "drakebond_tungsten": "drakebond:palettes/tungsten_worn"
+        "drakebond_tungsten": "drakebond:palettes/tungsten_worn",
+        "drakebond_adamant": "drakebond:palettes/adamant_worn"
       }
     },
     {
@@ -63,6 +66,16 @@
       "palette_key": "drakebond:palettes/furnace_stone",
       "permutations": {
         "drakebond_dragon": "drakebond:palettes/furnace_dragon"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/diamond"
+      ],
+      "palette_key": "drakebond:palettes/diamond",
+      "permutations": {
+        "drakebond_adamant": "drakebond:palettes/adamant_gem"
       }
     }
   ]

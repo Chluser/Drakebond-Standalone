@@ -31,6 +31,7 @@ final class OreHarvest {
             @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flags){
                 String key=switch(band){
                     case BISMUTH -> "netherite";
+                    case ADAMANT -> "tungsten";
                     case TUNGSTEN -> "bismuth";
                     default -> "locked";
                 };
@@ -61,6 +62,7 @@ final class OreHarvest {
 
     @SuppressWarnings("deprecation")
     static boolean suitable(OreBand band,BlockState state,ItemStack tool){
+        if(band==OreBand.ADAMANT)return tool!=null && MetalGear.TUNGSTEN.isPick(tool);
         if(band==OreBand.TUNGSTEN)return tool!=null && MetalGear.BISMUTH.isPick(tool);
         if(band!=OreBand.BISMUTH)return false;
         if(tool==null || tool.isEmpty() || !tool.isCorrectToolForDrops(state))return false;
@@ -87,7 +89,7 @@ final class OreHarvest {
 
     @SuppressWarnings("deprecation")
     static Block create(BlockBehaviour.Properties properties,boolean layered,OreBand ore){
-        if(ore!=OreBand.BISMUTH && ore!=OreBand.TUNGSTEN){
+        if(ore==OreBand.DRACONITE){
             properties.strength(-1,3600000).pushReaction(PushReaction.BLOCK).noLootTable();
             return layered?new RotatedPillarBlock(properties):new Block(properties);
         }

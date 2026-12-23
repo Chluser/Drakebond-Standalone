@@ -307,7 +307,7 @@
   "item.drakebond.tungsten_chestplate": "Tungsten Chestplate",
   "item.drakebond.tungsten_leggings": "Tungsten Leggings",
   "item.drakebond.tungsten_boots": "Tungsten Boots",
-  "item.drakebond.raw_adamant": "Raw Adamant",
+  "item.drakebond.raw_adamant": "Adamant",
   "item.drakebond.raw_draconite": "Raw Draconite",
   "block.drakebond.dragon_furnace": "Dragon Furnace",
   "drakebond.ore.bismuth": "Requires a bismuth pickaxe.",
@@ -770,5 +770,15 @@
   "drakebond.slot_name.miasma": "End Breath",
   "drakebond.slot_name.gravity": "Gravity",
   "drakebond.slot_name.seal": "Seal",
-  "drakebond.slot_name.collapse": "Collapse"
+  "drakebond.slot_name.collapse": "Collapse",
+  "item.drakebond.adamant_sword": "Adamant Sword",
+  "item.drakebond.adamant_pickaxe": "Adamant Pickaxe",
+  "item.drakebond.adamant_axe": "Adamant Axe",
+  "item.drakebond.adamant_shovel": "Adamant Shovel",
+  "item.drakebond.adamant_hoe": "Adamant Hoe",
+  "item.drakebond.adamant_helmet": "Adamant Helmet",
+  "item.drakebond.adamant_chestplate": "Adamant Chestplate",
+  "item.drakebond.adamant_leggings": "Adamant Leggings",
+  "item.drakebond.adamant_boots": "Adamant Boots",
+  "drakebond.ore.tungsten": "Requires a tungsten pickaxe."
 }

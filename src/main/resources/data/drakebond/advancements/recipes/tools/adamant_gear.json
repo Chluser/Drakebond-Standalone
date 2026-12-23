@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "drakebond:raw_adamant"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "drakebond:adamant_sword",
+      "drakebond:adamant_pickaxe",
+      "drakebond:adamant_axe",
+      "drakebond:adamant_shovel",
+      "drakebond:adamant_hoe",
+      "drakebond:adamant_helmet",
+      "drakebond:adamant_chestplate",
+      "drakebond:adamant_leggings",
+      "drakebond:adamant_boots"
+    ]
+  }
+}

@@ -19,24 +19,25 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import ru.drakebond.Drakebond;
 
-/** Both sets share the same crafting, repair and atlas conventions. */
+/** All sets share the same crafting, repair and atlas conventions. */
 final class MetalGear implements ArmorMaterial {
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,Drakebond.ID);
-    static final MetalGear BISMUTH=new MetalGear("bismuth",Tiers.NETHERITE,false);
-    static final MetalGear TUNGSTEN=new MetalGear("tungsten",BISMUTH.tier,true);
+    static final MetalGear BISMUTH=new MetalGear("bismuth",Tiers.NETHERITE,4);
+    static final MetalGear TUNGSTEN=new MetalGear("tungsten",BISMUTH.tier,5);
+    static final MetalGear ADAMANT=new MetalGear("adamant",TUNGSTEN.tier,6);
 
     private final String metal;
-    private final boolean stronger;
+    private final int rank;
     private final Tier tier;
     private final RegistryObject<Item> raw, ingot, sword, axe, pick, shovel, hoe;
     private final List<RegistryObject<Item>> suit;
 
-    private MetalGear(String metal,Tier previous,boolean stronger){
+    private MetalGear(String metal,Tier previous,int rank){
         this.metal=metal;
-        this.stronger=stronger;
+        this.rank=rank;
         raw=ITEMS.register("raw_"+metal,()->new Item(new Item.Properties()));
-        ingot=ITEMS.register(metal+"_ingot",()->new Item(new Item.Properties()));
-        tier=TierSortingRegistry.registerTier(new ForgeTier(stronger?5:4,
+        ingot=metal.equals("adamant")?raw:ITEMS.register(metal+"_ingot",()->new Item(new Item.Properties()));
+        tier=TierSortingRegistry.registerTier(new ForgeTier(rank,
                 scale(retained(Tiers.DIAMOND.getUses())),scale(boosted(Tiers.DIAMOND.getSpeed())),
                 scale((int)Tiers.DIAMOND.getAttackDamageBonus()),getEnchantmentValue(),
                 BlockTags.create(id("needs_"+metal+"_tool")),this::getRepairIngredient),
@@ -64,13 +65,14 @@ final class MetalGear implements ArmorMaterial {
         bus.addListener((BuildCreativeModeTabContentsEvent event)->{
             BISMUTH.populate(event);
             TUNGSTEN.populate(event);
+            ADAMANT.populate(event);
         });
     }
 
     private void populate(BuildCreativeModeTabContentsEvent e){
         if(e.getTabKey()==CreativeModeTabs.INGREDIENTS){
             e.accept(raw.get());
-            e.accept(ingot.get());
+            if(ingot!=raw)e.accept(ingot.get());
         }
         if(e.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES)
             for(var item:List.of(pick,shovel,axe,hoe))e.accept(item.get());
@@ -83,7 +85,8 @@ final class MetalGear implements ArmorMaterial {
 
     private static int retained(int value){return value-value/10;}
     private static int boosted(float value){return (int)Math.ceil(value*1.2);}
-    private int scale(int bismuth){return stronger?boosted(bismuth):bismuth;}
+    private int scale(int bismuth){int tungsten=boosted(bismuth);
+        return rank==4?bismuth:rank==5?tungsten:(tungsten*13+9)/10;}
 
     // Scale the totals the player sees before subtracting player and tier bonuses.
     private int damage(int total){return scale(total)-1-(int)tier.getAttackDamageBonus();}

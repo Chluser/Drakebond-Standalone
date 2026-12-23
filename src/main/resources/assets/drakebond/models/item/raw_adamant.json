@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "drakebond:item/raw_adamant"
+    "layer0": "minecraft:item/diamond_drakebond_adamant"
   }
 }

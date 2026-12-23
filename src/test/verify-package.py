@@ -175,7 +175,7 @@ with zipfile.ZipFile(p) as z:
   for rock in ('dragonstone','ash_tuff','lilac_shale','night_basalt'):
    ore=f'{rock}_{mineral}_ore'
    item='drakebond:'+ore
-   assert (item in picks)==(mineral in ('bismuth','tungsten'))
+   assert (item in picks)==(mineral in ('bismuth','tungsten','adamant'))
    layered=rock in ('lilac_shale','night_basalt')
    states=obj(stone_root+'blockstates/'+ore+'.json')['variants']
    assert set(states)==({'axis=y','axis=x','axis=z'} if layered else {''})
@@ -195,8 +195,8 @@ with zipfile.ZipFile(p) as z:
     assert alternatives['type']=='minecraft:alternatives' and pool['rolls']==1
     assert silk['name']==item and silk['conditions'][0]['predicate']['enchantments'][0]['enchantment']=='minecraft:silk_touch'
     assert raw['name']=='drakebond:raw_bismuth' and raw['functions'][0]==dict(function='minecraft:apply_bonus',enchantment='minecraft:fortune',formula='minecraft:ore_drops')
-   elif mineral=='tungsten':
-    assert item in obj('data/drakebond/tags/blocks/needs_bismuth_tool.json')['values']
+   elif mineral in ('tungsten','adamant'):
+    assert item in obj('data/drakebond/tags/blocks/needs_'+('bismuth' if mineral=='tungsten' else 'tungsten')+'_tool.json')['values']
     pool,=pools
     assert pool['rolls']==1 and pool['entries']==[{'type':'minecraft:item','name':item}]
    else:
@@ -213,12 +213,15 @@ with zipfile.ZipFile(p) as z:
    def palette_size(name):
     return struct.unpack_from('>II',z.read(stone_root+'textures/'+name.split(':')[1]+'.png'),16)
    assert palette_size(src['palette_key'])==palette_size(palette)
- for metal in ('bismuth','tungsten'):
-  furnace=obj('data/drakebond/recipes/'+metal+'_ingot.json')
-  assert furnace['type']=='minecraft:smelting' and furnace['result']=='drakebond:'+metal+'_ingot'
-  input_item=dict(item='drakebond:raw_'+metal)
-  assert input_item in furnace['ingredient'] if metal=='bismuth' else input_item==furnace['ingredient']
-  assert obj(stone_root+'models/item/'+metal+'_ingot.json')['textures']['layer0'] in sprites
+ for metal in ('bismuth','tungsten','adamant'):
+  if metal=='adamant':
+   assert obj(stone_root+'models/item/raw_adamant.json')['textures']['layer0'] in sprites
+  else:
+   furnace=obj('data/drakebond/recipes/'+metal+'_ingot.json')
+   assert furnace['type']=='minecraft:smelting' and furnace['result']=='drakebond:'+metal+'_ingot'
+   input_item=dict(item='drakebond:raw_'+metal)
+   assert input_item in furnace['ingredient'] if metal=='bismuth' else input_item==furnace['ingredient']
+   assert obj(stone_root+'models/item/'+metal+'_ingot.json')['textures']['layer0'] in sprites
   for layer in (1,2):
    assert f'minecraft:models/armor/iron_layer_{layer}_drakebond_{metal}' in sprites
   for key,count in dict(helmet=5,chestplate=8,leggings=7,boots=4,pickaxe=3,axe=3,shovel=1,hoe=2,sword=2).items():
@@ -226,11 +229,11 @@ with zipfile.ZipFile(p) as z:
    assert obj(stone_root+'models/item/'+name+'.json')['textures']['layer0'] in sprites
    recipe=obj('data/drakebond/recipes/'+name+'.json')
    assert recipe['type']=='minecraft:crafting_shaped' and recipe['result']==dict(item='drakebond:'+name)
-   assert recipe['key']['X']==dict(item='drakebond:'+metal+'_ingot') and ''.join(recipe['pattern']).count('X')==count
+   assert recipe['key']['X']==dict(item='drakebond:raw_adamant' if metal=='adamant' else 'drakebond:'+metal+'_ingot') and ''.join(recipe['pattern']).count('X')==count
    for locale in ('ru_ru','en_us'):
     assert obj(stone_root+'lang/'+locale+'.json')['item.drakebond.'+name]
  for mineral in ('bismuth','tungsten','adamant','draconite'):
-  assert struct.unpack_from('>II',z.read(stone_root+'textures/item/raw_'+mineral+'.png'),16)==(16,16)
+  if mineral!='adamant':assert struct.unpack_from('>II',z.read(stone_root+'textures/item/raw_'+mineral+'.png'),16)==(16,16)
   if mineral=='bismuth':continue
   refine=obj('data/drakebond/recipes/dragon_smelting/raw_'+mineral+'.json')
   assert refine['type']=='drakebond:dragon_smelting' and refine['result']=='drakebond:raw_'+mineral

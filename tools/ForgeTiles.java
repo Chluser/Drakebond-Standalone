@@ -45,6 +45,12 @@ final class ForgeTiles {
         palette("tungsten_armor",STEEL[0],STEEL[1],STEEL[2],STEEL[3],STEEL[4],STEEL[6],STEEL[7]);
         palette("tungsten_worn",STEEL[1],STEEL[2],STEEL[3],STEEL[4],STEEL[5],STEEL[6],STEEL[7]);
         palette("tungsten_ingot",STEEL);
+        int[] SUN={0x603408,0x874708,0xb96c05,0xe9a109,0xffcf0c,0xffec32,0xffff8c,0xffffed};
+        palette("diamond",0x145e53,0x11727a,0x1c919a,0x1aaaa7,0x20c5b5,0x2ce0d8,0x4aedd9,0xa1fbe8,0xd5fff6,0xffffff);
+        palette("adamant_gem",SUN[0],SUN[1],SUN[2],SUN[3],SUN[4],0xffdf12,SUN[5],SUN[6],0xffffc1,SUN[7]);
+        palette("adamant_tools",SUN[0],SUN[2],SUN[3],SUN[4],SUN[5],SUN[5],SUN[6],SUN[7]);
+        palette("adamant_armor",SUN[0],SUN[1],SUN[2],SUN[3],SUN[4],SUN[6],SUN[7]);
+        palette("adamant_worn",SUN[1],SUN[2],SUN[3],SUN[4],SUN[5],SUN[6],SUN[7]);
         palette("furnace_stone",0x111111,0x212121,0x3c3b3b,0x504e4e,0x5d5b5b,0x686868,0x777777,
                 0x7f7f7f,0x858585,0x919191,0x9d9d9d,0xa8a8a8,0xb0b0b0,0xc5c5c5,
                 0xc35d1b,0xff8f00,0xffd800,0xffff97,0xffffff);
@@ -77,13 +83,10 @@ final class ForgeTiles {
             ".01224311754420.",".07654324332210.",".05443211103210.","..032123544210..",
             "...0104322110...",".....0211000....","......000.......","................");
         int[] violet={0x32154d,0x52207b,0x7728ac,0x9032c6,0xb357f0,0xd78eff,0xf1c3ff,0xffefff};
-        int[] gold={0x603911,0x90510b,0xad6d09,0xd99512,0xffcc11,0xf6ed1d,0xfffb6c,0xfffecd};
-        for(boolean gem:new boolean[]{false,true}){
-            tile(gem?"item/raw_adamant":"item/raw_draconite",gem?gold:violet,
+        tile("item/raw_draconite",violet,
                 "................","........00......",".......0750.....","...00.06540.....",
                 "..074065531.00..","..0650453210640.","..0542353216530.",".01332343215320.",
                 ".0753223224320..",".0543221243210..","..03221124310...","...011223210....",
                 "....0212110.....",".....01100......","......00........","................");
-        }
     }
 }
